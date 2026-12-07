@@ -13,6 +13,7 @@ import {
   Bell,
   BellOff,
   Trash2,
+  Download,
 } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import {
@@ -48,6 +49,8 @@ export default function Account({ setScreen, lang, user, profile, onChanged }) {
   const [pushError, setPushError] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
 
   useEffect(() => {
     if (!isUpgraded) return;
@@ -127,6 +130,41 @@ export default function Account({ setScreen, lang, user, profile, onChanged }) {
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     setScreen("home");
+  };
+
+  // --- EXPORT DES DONNÉES (RGPD, droit à la portabilité — 11.3) ---
+  // Tout ce que l'utilisateur a le droit de lire lui-même (RLS) :
+  // son profil et l'intégralité de sa collection, en JSON brut.
+  const handleExport = async () => {
+    setExporting(true);
+    setExportError("");
+    try {
+      const [{ data: helmets, error: helmetsError }, { data: profileRow }] = await Promise.all([
+        supabase.from("helmets").select("*").order("created_at", { ascending: false }),
+        supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      ]);
+      if (helmetsError) throw helmetsError;
+
+      const exportPayload = {
+        exported_at: new Date().toISOString(),
+        account: { id: user.id, email: user.email || null, is_anonymous: user.is_anonymous },
+        profile: profileRow || null,
+        helmets: helmets || [],
+      };
+      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `helmet-legends-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setExportError(error.message);
+    } finally {
+      setExporting(false);
+    }
   };
 
   // --- SUPPRESSION DE COMPTE DEPUIS L'APP (RGPD / exigence store) ---
@@ -252,6 +290,13 @@ export default function Account({ setScreen, lang, user, profile, onChanged }) {
               <LogOut size={16} />
               {isFr ? "Se déconnecter" : "Sign out"}
             </button>
+
+            <ExportDataZone
+              isFr={isFr}
+              exporting={exporting}
+              exportError={exportError}
+              onExport={handleExport}
+            />
 
             <DeleteAccountZone
               isFr={isFr}
@@ -425,6 +470,13 @@ export default function Account({ setScreen, lang, user, profile, onChanged }) {
               </>
             )}
 
+            <ExportDataZone
+              isFr={isFr}
+              exporting={exporting}
+              exportError={exportError}
+              onExport={handleExport}
+            />
+
             <DeleteAccountZone
               isFr={isFr}
               deleting={deleting}
@@ -437,6 +489,24 @@ export default function Account({ setScreen, lang, user, profile, onChanged }) {
     </div>
   );
 }
+
+const ExportDataZone = ({ isFr, exporting, exportError, onExport }) => (
+  <div className="pt-2 space-y-2">
+    <button
+      onClick={onExport}
+      disabled={exporting}
+      className="w-full py-4 flex items-center justify-center gap-2 border border-amber-700/40 text-amber-400 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-amber-900/10 disabled:opacity-40 transition-colors"
+    >
+      {exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+      {isFr ? "Exporter mes données" : "Export my data"}
+    </button>
+    {exportError && (
+      <p className="flex items-center gap-2 text-xs text-red-400">
+        <AlertCircle size={14} /> {exportError}
+      </p>
+    )}
+  </div>
+);
 
 const DeleteAccountZone = ({ isFr, deleting, deleteError, onDelete }) => (
   <div className="pt-6 border-t border-amber-900/20 space-y-3">

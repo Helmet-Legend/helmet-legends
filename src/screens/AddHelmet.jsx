@@ -348,7 +348,7 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
         images: { ...prev.images, [type]: url },
       }));
     } catch (error) {
-      alert(isFr ? "Erreur upload image" : "Image upload error");
+      alert((isFr ? "Erreur upload image : " : "Image upload error: ") + error.message);
       console.error(error);
     } finally {
       setUploading((prev) => ({ ...prev, [type]: false }));
