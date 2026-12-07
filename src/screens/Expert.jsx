@@ -13,12 +13,31 @@ import m35HeroImg from "../assets/m35-hero.webp";
 import m40HeroImg from "../assets/m40-hero.webp";
 import m42HeroImg from "../assets/m42-hero.webp";
 
-import { X, Microscope, ArrowLeft, ChevronRight } from "lucide-react";
+import { X, Microscope, ArrowLeft, ChevronRight, AlertTriangle } from "lucide-react";
+
+// --- SOURCE DOCUMENTAIRE (9.4) ---
+// Les deux critères utilisés (bord de coque, type d'évent) viennent de
+// ce document ; toute évolution des règles ci-dessous doit rester
+// traçable à une source vérifiable, pas à une règle inventée.
+const SOURCE_REFERENCE =
+  "Encyclopédie et Synthèse d'Expertise des Casques Allemands (1934-1945), chapitres 1-2 (bord de coque et évents)";
+
+// --- NIVEAU DE CONFIANCE PAR COMBINAISON (9.1) ---
+// "typical" : association bord/évent standard et largement documentée.
+// "atypical" : combinaison rare/anormale pour ces deux seuls critères —
+// signalée explicitement plutôt que présentée avec la même assurance.
+const RESULT_RULES = {
+  "retournee|bushing": { model: "M35", confidence: "typical" },
+  "retournee|stamped": { model: "M40", confidence: "typical" },
+  "brute|bushing": { model: "M42 (V)", confidence: "atypical" },
+  "brute|stamped": { model: "M42", confidence: "typical" },
+};
 
 export default function Expert({ setScreen, setSelectedHelmet, lang }) {
   const [step, setStep] = useState(1);
   const [choices, setChoices] = useState({ border: "", vent: "" });
-  const [identifiedModel, setIdentifiedModel] = useState("");
+  const [result, setResult] = useState(null);
+  const identifiedModel = result?.model || "";
   const isFr = lang === "fr";
 
   // Fonction pour récupérer l'image globale selon le résultat
@@ -51,8 +70,10 @@ export default function Expert({ setScreen, setSelectedHelmet, lang }) {
     setScreen("add");
   };
 
-  const showResult = (modelName) => {
-    setIdentifiedModel(modelName);
+  const showResult = (vent) => {
+    const rule = RESULT_RULES[`${choices.border}|${vent}`];
+    setChoices((prev) => ({ ...prev, vent }));
+    setResult(rule);
     setStep(3);
   };
 
@@ -170,11 +191,7 @@ export default function Expert({ setScreen, setSelectedHelmet, lang }) {
 
               <div className="grid grid-cols-1 gap-6">
                 <button
-                  onClick={() =>
-                    showResult(
-                      choices.border === "retournee" ? "M35" : "M42 (V)"
-                    )
-                  }
+                  onClick={() => showResult("bushing")}
                   className="group relative flex flex-col bg-black/50 border-2 border-amber-900/30 rounded-[2.5rem] overflow-hidden hover:border-amber-500 transition-all duration-300 shadow-2xl"
                 >
                   <img
@@ -198,9 +215,7 @@ export default function Expert({ setScreen, setSelectedHelmet, lang }) {
                 </button>
 
                 <button
-                  onClick={() =>
-                    showResult(choices.border === "retournee" ? "M40" : "M42")
-                  }
+                  onClick={() => showResult("stamped")}
                   className="group relative flex flex-col bg-black/50 border-2 border-amber-900/30 rounded-[2.5rem] overflow-hidden hover:border-amber-500 transition-all duration-300 shadow-2xl"
                 >
                   <img
@@ -248,15 +263,92 @@ export default function Expert({ setScreen, setSelectedHelmet, lang }) {
                   <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div>
                 </div>
 
-                {/* Texte Verdict Immense */}
+                {/* Résultat provisoire, pas un verdict (9.1) */}
                 <div className="relative z-10 bg-black pb-12 pt-4 px-8 text-center border-t border-amber-900/30">
                   <p className="text-sm uppercase font-black text-amber-500 mb-2 tracking-[0.5em] opacity-90">
-                    {isFr ? "Verdict Expertise" : "Expert Verdict"}
+                    {isFr ? "Hypothèse d'identification" : "Identification hypothesis"}
                   </p>
                   <h3 className="text-[9rem] font-black italic uppercase text-white tracking-tighter leading-none drop-shadow-2xl">
                     {identifiedModel}
                   </h3>
                 </div>
+              </div>
+
+              {/* --- 9.1 : indices / manquant / source / confiance / limites --- */}
+              <div className="w-full px-2 mb-8 space-y-4">
+                <div className="p-5 bg-black/40 border border-amber-900/20 rounded-2xl">
+                  <p className="text-[10px] uppercase font-black text-amber-600 tracking-widest mb-3">
+                    {isFr ? "Indices observés" : "Observed indicators"}
+                  </p>
+                  <ul className="text-xs space-y-1 opacity-90">
+                    <li>
+                      {isFr ? "Bord de coque : " : "Shell edge: "}
+                      <span className="font-bold text-amber-400">
+                        {choices.border === "retournee"
+                          ? isFr ? "retourné" : "rolled"
+                          : isFr ? "brut" : "raw"}
+                      </span>
+                    </li>
+                    <li>
+                      {isFr ? "Évent : " : "Vent: "}
+                      <span className="font-bold text-amber-400">
+                        {choices.vent === "bushing"
+                          ? isFr ? "riveté" : "bushing"
+                          : isFr ? "frappé" : "stamped"}
+                      </span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="p-5 bg-black/40 border border-amber-900/20 rounded-2xl">
+                  <p className="text-[10px] uppercase font-black text-amber-600 tracking-widest mb-2">
+                    {isFr ? "Informations manquantes" : "Missing information"}
+                  </p>
+                  <p className="text-xs opacity-70 leading-relaxed">
+                    {isFr
+                      ? "Fabricant, numéro de lot, type de décalcomanie, taille de coque et mesures physiques ne sont pas pris en compte ici. Renseigne-les dans la fiche pour affiner l'analyse."
+                      : "Manufacturer, lot number, decal type, shell size and physical measurements are not considered here. Fill them in on the record to refine the analysis."}
+                  </p>
+                </div>
+
+                <div
+                  className={`p-5 rounded-2xl border ${
+                    result?.confidence === "atypical"
+                      ? "bg-orange-950/30 border-orange-700/40"
+                      : "bg-black/40 border-amber-900/20"
+                  }`}
+                >
+                  <p className="flex items-center gap-2 text-[10px] uppercase font-black tracking-widest mb-2">
+                    {result?.confidence === "atypical" && (
+                      <AlertTriangle size={14} className="text-orange-400" />
+                    )}
+                    <span className={result?.confidence === "atypical" ? "text-orange-400" : "text-amber-600"}>
+                      {isFr ? "Niveau de confiance" : "Confidence level"}
+                    </span>
+                  </p>
+                  <p className="text-xs opacity-80 leading-relaxed">
+                    {result?.confidence === "atypical"
+                      ? isFr
+                        ? "Faible : cette combinaison (bord brut + évent riveté) est atypique et peu documentée pour ces deux seuls critères. Vérifie les autres éléments de la pièce avant toute conclusion."
+                        : "Low: this combination (raw edge + bushing vent) is atypical and only loosely documented for these two criteria alone. Check the piece's other features before drawing any conclusion."
+                      : isFr
+                      ? "Indicative : combinaison standard pour ces deux critères, mais basée sur seulement deux observations visuelles."
+                      : "Indicative: a standard pairing for these two criteria, but based on only two visual observations."}
+                  </p>
+                </div>
+
+                <div className="p-5 bg-black/40 border border-amber-900/20 rounded-2xl">
+                  <p className="text-[10px] uppercase font-black text-amber-600 tracking-widest mb-2">
+                    {isFr ? "Source documentaire" : "Documentary source"}
+                  </p>
+                  <p className="text-xs opacity-70 italic">{SOURCE_REFERENCE}</p>
+                </div>
+
+                <p className="text-[10px] italic leading-relaxed opacity-50 px-2">
+                  {isFr
+                    ? "Cet outil fournit une aide à l'analyse historique à partir de deux critères visuels. Il ne constitue en aucun cas une certification d'authenticité — ne jamais conclure à l'authenticité définitive d'un casque sur la base d'une seule photographie."
+                    : "This tool provides historical analysis assistance from two visual criteria. It does not constitute any certification of authenticity — never conclude a helmet's definitive authenticity from a single photograph."}
+                </p>
               </div>
 
               {/* Actions de fin */}
@@ -271,6 +363,7 @@ export default function Expert({ setScreen, setSelectedHelmet, lang }) {
                   onClick={() => {
                     setStep(1);
                     setChoices({ border: "", vent: "" });
+                    setResult(null);
                   }}
                   className="w-full py-4 flex items-center justify-center gap-3 text-sm font-black uppercase opacity-40 hover:opacity-100 transition-opacity text-amber-200 italic tracking-widest"
                 >
