@@ -12,6 +12,7 @@ import {
   AlertCircle,
   Bell,
   BellOff,
+  Trash2,
 } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import {
@@ -45,6 +46,8 @@ export default function Account({ setScreen, lang, user, profile, onChanged }) {
   const [pushSubscribed, setPushSubscribed] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     if (!isUpgraded) return;
@@ -123,6 +126,33 @@ export default function Account({ setScreen, lang, user, profile, onChanged }) {
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
+    setScreen("home");
+  };
+
+  // --- SUPPRESSION DE COMPTE DEPUIS L'APP (RGPD / exigence store) ---
+  // Délègue au RPC `delete_own_account` (SECURITY DEFINER) qui supprime
+  // la collection, le profil et la ligne auth.users elle-même. La
+  // session courante devient alors invalide ; signOut() + le listener
+  // onAuthStateChange de App.js recréent automatiquement une session
+  // anonyme fraîche, comme pour toute déconnexion normale.
+  const handleDeleteAccount = async () => {
+    const confirmed = window.confirm(
+      isFr
+        ? "Supprimer définitivement ton compte ? Ta collection, tes messages et toutes tes données seront perdus. Cette action est irréversible."
+        : "Permanently delete your account? Your collection, messages and all your data will be lost. This cannot be undone."
+    );
+    if (!confirmed) return;
+
+    setDeleting(true);
+    setDeleteError("");
+    const { error: rpcError } = await supabase.rpc("delete_own_account");
+    if (rpcError) {
+      setDeleting(false);
+      setDeleteError(rpcError.message);
+      return;
+    }
+    await supabase.auth.signOut();
+    setDeleting(false);
     setScreen("home");
   };
 
@@ -222,6 +252,13 @@ export default function Account({ setScreen, lang, user, profile, onChanged }) {
               <LogOut size={16} />
               {isFr ? "Se déconnecter" : "Sign out"}
             </button>
+
+            <DeleteAccountZone
+              isFr={isFr}
+              deleting={deleting}
+              deleteError={deleteError}
+              onDelete={handleDeleteAccount}
+            />
           </div>
         ) : (
           <div className="space-y-6">
@@ -387,9 +424,37 @@ export default function Account({ setScreen, lang, user, profile, onChanged }) {
                 </form>
               </>
             )}
+
+            <DeleteAccountZone
+              isFr={isFr}
+              deleting={deleting}
+              deleteError={deleteError}
+              onDelete={handleDeleteAccount}
+            />
           </div>
         )}
       </div>
     </div>
   );
 }
+
+const DeleteAccountZone = ({ isFr, deleting, deleteError, onDelete }) => (
+  <div className="pt-6 border-t border-amber-900/20 space-y-3">
+    <p className="text-[10px] uppercase font-black opacity-40 tracking-widest">
+      {isFr ? "Zone sensible" : "Danger zone"}
+    </p>
+    <button
+      onClick={onDelete}
+      disabled={deleting}
+      className="w-full py-4 flex items-center justify-center gap-2 border border-red-900/40 text-red-400 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-red-900/10 disabled:opacity-40 transition-colors"
+    >
+      {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+      {isFr ? "Supprimer mon compte" : "Delete my account"}
+    </button>
+    {deleteError && (
+      <p className="flex items-center gap-2 text-xs text-red-400">
+        <AlertCircle size={14} /> {deleteError}
+      </p>
+    )}
+  </div>
+);
