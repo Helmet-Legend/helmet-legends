@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { SearchX } from "lucide-react";
 import expertBg from "../assets/expert-bg.webp";
 import { supabase } from "../supabaseClient";
+import { colors, radii, shadows } from "../styles/tokens";
 
 // IMPORTATION DES ASSETS
 import heerImg from "../assets/heer_decal.webp";
@@ -427,13 +428,22 @@ const LotSearch = ({ setScreen, lang }) => {
   );
 };
 
+// --- PALETTE : système de design partagé (Phase 8.2) ---
+// Cet écran utilisait auparavant sa propre palette inline (#050505,
+// #d3791d, #c1b49a...), légèrement différente de celle utilisée
+// ailleurs dans l'app (amber-600 Tailwind, #1a1812, #d0c7a8...) — une
+// des violations concrètes visées par la règle "aucun écran ne doit
+// définir une palette différente en CSS inline". Remplacé par les
+// jetons partagés de src/styles/tokens.js ; seules les teintes de gris
+// purement décoratives (bordures/séparateurs très discrets) restent
+// locales, elles ne faisaient pas partie de la palette de marque.
 const styles = {
   container: {
     position: "relative",
     height: "100vh",
     overflowY: "auto",
-    backgroundColor: "#050505",
-    color: "#d1d1d1",
+    backgroundColor: colors.charcoal,
+    color: colors.warmGray,
     padding: "40px 20px",
     fontFamily: "Georgia, serif",
   },
@@ -463,7 +473,7 @@ const styles = {
   },
   mainTitle: {
     fontSize: "1.6rem",
-    color: "#c1b49a",
+    color: colors.warmGray,
     textTransform: "uppercase",
     letterSpacing: "3px",
     margin: 0,
@@ -476,8 +486,8 @@ const styles = {
   },
   backBtn: {
     background: "none",
-    border: "1px solid #c1b49a",
-    color: "#c1b49a",
+    border: `1px solid ${colors.warmGray}`,
+    color: colors.warmGray,
     padding: "8px 16px",
     cursor: "pointer",
     fontSize: "0.7rem",
@@ -485,17 +495,17 @@ const styles = {
   },
 
   accordionWrapper: {
-    background: "rgba(15, 15, 15, 0.95)",
+    background: "rgba(42, 40, 34, 0.95)",
     border: "1px solid #222",
     marginBottom: "25px",
-    boxShadow: "0 10px 30px rgba(0,0,0,0.5)",
+    boxShadow: shadows.lg,
   },
   accordionHeader: {
     width: "100%",
     padding: "15px 20px",
     background: "none",
     border: "none",
-    color: "#d3791d",
+    color: colors.copper,
     display: "flex",
     justifyContent: "space-between",
     cursor: "pointer",
@@ -513,7 +523,7 @@ const styles = {
   statsCol: { flex: 1, minWidth: "250px" },
   statsTitle: {
     fontSize: "0.65rem",
-    color: "#c1b49a",
+    color: colors.warmGray,
     marginBottom: "15px",
     borderBottom: "1px solid #333",
     display: "inline-block",
@@ -527,11 +537,11 @@ const styles = {
     fontSize: "0.75rem",
   },
   statLabel: { width: "100px", color: "#777" },
-  statValue: { fontWeight: "bold", color: "#fff", marginLeft: "auto" },
+  statValue: { fontWeight: "bold", color: colors.ivory, marginLeft: "auto" },
   progressBarBg: {
     flex: 1,
     height: "3px",
-    background: "#1a1a1a",
+    background: colors.graphite,
     borderRadius: "1px",
     overflow: "hidden",
   },
@@ -544,17 +554,17 @@ const styles = {
   },
 
   searchBox: {
-    background: "#111",
+    background: colors.graphite,
     padding: "30px",
     border: "1px solid #222",
     marginBottom: "30px",
-    borderRadius: "8px",
+    borderRadius: radii.md,
     boxShadow: "0 20px 40px rgba(0,0,0,0.6)",
   },
   fieldLabel: {
     display: "block",
     fontSize: "0.7rem",
-    color: "#d3791d",
+    color: colors.copper,
     fontWeight: "bold",
     marginBottom: "10px",
     letterSpacing: "1px",
@@ -571,22 +581,22 @@ const styles = {
     alignItems: "center",
     gap: "12px",
     fontSize: "0.75rem",
-    color: "#e67373",
+    color: colors.error,
   },
   retryBtn: {
     background: "transparent",
-    border: "1px solid #e67373",
-    color: "#e67373",
+    border: `1px solid ${colors.error}`,
+    color: colors.error,
     padding: "4px 12px",
     fontSize: "0.65rem",
     fontWeight: "bold",
     letterSpacing: "0.5px",
-    borderRadius: "4px",
+    borderRadius: radii.sm,
     cursor: "pointer",
   },
   resultsSummary: {
     fontSize: "0.75rem",
-    color: "#c1b49a",
+    color: colors.warmGray,
     letterSpacing: "0.5px",
     marginBottom: "15px",
   },
@@ -597,9 +607,9 @@ const styles = {
     textAlign: "center",
     gap: "12px",
     padding: "50px 20px",
-    background: "#111",
+    background: colors.graphite,
     border: "1px solid #222",
-    borderRadius: "8px",
+    borderRadius: radii.md,
     marginBottom: "30px",
   },
   emptyStateTitle: {
@@ -621,8 +631,8 @@ const styles = {
     display: "block",
     width: "100%",
     background: "none",
-    border: "1px solid #d3791d",
-    color: "#d3791d",
+    border: `1px solid ${colors.copper}`,
+    color: colors.copper,
     padding: "14px",
     marginTop: "5px",
     marginBottom: "30px",
@@ -630,46 +640,46 @@ const styles = {
     fontWeight: "bold",
     fontSize: "0.75rem",
     letterSpacing: "1px",
-    borderRadius: "4px",
+    borderRadius: radii.sm,
   },
   select: {
     width: "100%",
-    background: "#000",
-    color: "#fff",
+    background: colors.charcoal,
+    color: colors.ivory,
     border: "1px solid #333",
     padding: "12px",
     outline: "none",
-    borderRadius: "4px",
+    borderRadius: radii.sm,
   },
   input: {
     flex: 1,
-    background: "#000",
-    color: "#fff",
+    background: colors.charcoal,
+    color: colors.ivory,
     border: "1px solid #333",
     padding: "12px",
     outline: "none",
-    borderRadius: "4px",
+    borderRadius: radii.sm,
     fontSize: "1rem",
   },
   searchBtn: {
-    background: "#d3791d",
+    background: colors.copper,
     border: "none",
-    color: "#000",
+    color: colors.charcoal,
     padding: "0 25px",
     fontWeight: "bold",
     cursor: "pointer",
-    borderRadius: "4px",
+    borderRadius: radii.sm,
     transition: "0.2s",
   },
 
   expertCard: {
     position: "relative",
-    background: "#1a1a1a",
+    background: colors.graphite,
     padding: "30px",
     border: "1px solid #222",
     marginBottom: "20px",
-    borderRadius: "12px",
-    boxShadow: "0 10px 25px rgba(0,0,0,0.3)",
+    borderRadius: radii.lg,
+    boxShadow: shadows.sm,
   },
   cardSideDecoration: {
     position: "absolute",
@@ -693,7 +703,7 @@ const styles = {
   },
   helmetTitle: {
     fontSize: "1.6rem",
-    color: "#fff",
+    color: colors.ivory,
     margin: "8px 0 15px 0",
     letterSpacing: "-0.5px",
   },
@@ -702,13 +712,13 @@ const styles = {
     padding: "5px 12px",
     fontSize: "0.7rem",
     fontWeight: "bold",
-    color: "#fff",
+    color: colors.ivory,
     borderRadius: "3px",
     letterSpacing: "0.5px",
   },
   insigniaBadge: {
-    border: "1px solid #d3791d",
-    color: "#d3791d",
+    border: `1px solid ${colors.copper}`,
+    color: colors.copper,
     padding: "4px 12px",
     fontSize: "0.7rem",
     fontWeight: "bold",
@@ -722,11 +732,11 @@ const styles = {
     minWidth: "120px",
     background: "rgba(0,0,0,0.2)",
     padding: "15px",
-    borderRadius: "8px",
+    borderRadius: radii.md,
   },
   lotStamp: {
-    background: "#d3791d",
-    color: "#000",
+    background: colors.copper,
+    color: colors.charcoal,
     padding: "5px 15px",
     fontWeight: "900",
     fontSize: "1.1rem",

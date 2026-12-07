@@ -1,3 +1,65 @@
+/* --- SYSTÈME DE DESIGN HELMET LEGENDS (Phase 8.1 / 8.2) ---
+ * Jeton unique pour la direction artistique déjà en usage dans la
+ * majorité des écrans (noir charbon / graphite / bronze-cuivre / ivoire),
+ * centralisé ici pour que plus aucun écran n'ait à redéfinir sa propre
+ * palette. Les classes Tailwind utilitaires (chargées via CDN, pas de
+ * build-time config dans ce projet) peuvent référencer ces variables
+ * avec la syntaxe valeur arbitraire : bg-[var(--hl-charcoal)].
+ * Les écrans qui utilisent des objets `style={{...}}` bruts (ex.
+ * LotSearch.jsx) doivent utiliser src/styles/tokens.js, qui expose les
+ * mêmes valeurs côté JS.
+ */
+:root {
+  /* Couleurs */
+  --hl-charcoal: #1a1812; /* noir charbon — fond principal */
+  --hl-graphite: #2a2822; /* graphite — fond secondaire / cartes */
+  --hl-graphite-light: #3a3832; /* graphite clair — bordures, cartes surélevées */
+  --hl-bronze: #8a7f5d; /* bronze — bordures dorées discrètes */
+  --hl-copper: #d97706; /* cuivre — accent principal (= Tailwind amber-600) */
+  --hl-copper-light: #f59e0b; /* cuivre clair — accent hover (= amber-500) */
+  --hl-ivory: #f0ede0; /* blanc ivoire — texte principal sur fond sombre */
+  --hl-warm-gray: #d0c7a8; /* gris chaud — texte secondaire */
+  --hl-success: #22c55e; /* vert discret — validations (= green-500) */
+  --hl-error: #f87171; /* rouge — erreurs (= red-400) */
+
+  /* Espacements (échelle 4px) */
+  --hl-space-1: 4px;
+  --hl-space-2: 8px;
+  --hl-space-3: 12px;
+  --hl-space-4: 16px;
+  --hl-space-6: 24px;
+  --hl-space-8: 32px;
+
+  /* Rayons */
+  --hl-radius-sm: 4px;
+  --hl-radius-md: 8px;
+  --hl-radius-lg: 12px;
+  --hl-radius-xl: 16px;
+
+  /* Ombres */
+  --hl-shadow-sm: 0 4px 10px rgba(0, 0, 0, 0.3);
+  --hl-shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.5);
+
+  /* Points de rupture (référence — media queries CSS, Tailwind gère les siens) */
+  --hl-breakpoint-sm: 390px;
+  --hl-breakpoint-md: 768px;
+  --hl-breakpoint-lg: 1366px;
+}
+
+/* États communs (8.5 — focus/disabled visibles, zones tactiles ~44px) */
+.hl-focus-visible:focus-visible {
+  outline: 2px solid var(--hl-copper-light);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
 .App {
   font-family: sans-serif;
   text-align: center;
