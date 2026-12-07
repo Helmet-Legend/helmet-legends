@@ -12,6 +12,11 @@ jest.mock("../supabaseClient", () => ({
   },
 }));
 
+const mockLogEvent = jest.fn();
+jest.mock("../utils/analytics", () => ({
+  logEvent: (...args) => mockLogEvent(...args),
+}));
+
 const STATS = {
   total: 32668,
   branchCounts: { Heer: 14560, Luftwaffe: 7764, "Waffen-SS": 2338, Kriegsmarine: 879, Polizei: 1336 },
@@ -21,6 +26,7 @@ const STATS = {
 
 beforeEach(() => {
   mockInvoke.mockReset();
+  mockLogEvent.mockReset();
   mockInvoke.mockImplementation((_name, { body }) => {
     if (body.action === "stats") {
       return Promise.resolve({ data: { stats: STATS }, error: null });
@@ -67,4 +73,28 @@ test("delegates the search to the server and renders only the returned matches",
     })
   );
   expect(await screen.findByText(/1 résultat trouvé/)).toBeInTheDocument();
+});
+
+test("logs lot_search_performed on a successful search (Phase 15.2 weekly indicator)", async () => {
+  render(<LotSearch setScreen={() => {}} lang="fr" />);
+  fireEvent.change(screen.getByPlaceholderText("Ex: 124"), { target: { value: "124" } });
+  fireEvent.click(screen.getByText(/ANALYSER/i));
+
+  await waitFor(() =>
+    expect(mockLogEvent).toHaveBeenCalledWith("lot_search_performed", {
+      manufacturer: "ET",
+      result_count: 1,
+    })
+  );
+});
+
+test("logs lot_search_error when the search fails", async () => {
+  mockInvoke.mockResolvedValue({ data: null, error: { message: "down" } });
+  render(<LotSearch setScreen={() => {}} lang="fr" />);
+  fireEvent.change(screen.getByPlaceholderText("Ex: 124"), { target: { value: "124" } });
+  fireEvent.click(screen.getByText(/ANALYSER/i));
+
+  await waitFor(() =>
+    expect(mockLogEvent).toHaveBeenCalledWith("lot_search_error", { manufacturer: "ET" })
+  );
 });

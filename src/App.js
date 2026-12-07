@@ -166,7 +166,11 @@ export default function App() {
       ({ error } = await supabase.from("helmets").insert(payload));
     }
 
-    if (error) throw new Error(error.message);
+    if (error) {
+      // --- INDICATEUR HEBDOMADAIRE (Phase 15.2) : erreurs réelles ---
+      logEvent("helmet_save_error", { is_new: !helmetData.id });
+      throw new Error(error.message);
+    }
     // --- TUNNEL D'ACTIVATION : premier casque vs. modification ---
     logEvent("helmet_saved", {
       is_first_helmet: !helmetData.id && collection.length === 0,

@@ -3,6 +3,7 @@ import { SearchX } from "lucide-react";
 import expertBg from "../assets/expert-bg.webp";
 import { supabase } from "../supabaseClient";
 import { colors, radii, shadows } from "../styles/tokens";
+import { logEvent } from "../utils/analytics";
 
 // IMPORTATION DES ASSETS
 import heerImg from "../assets/heer_decal.webp";
@@ -90,9 +91,15 @@ const LotSearch = ({ setScreen, lang }) => {
       setResults(data?.results || []);
       setHasSearched(true);
       setVisibleCount(RESULTS_PAGE_SIZE);
+      // --- INDICATEUR HEBDOMADAIRE (Phase 15.2) : usage réel de la recherche ---
+      logEvent("lot_search_performed", {
+        manufacturer: selectedMfr,
+        result_count: data?.results?.length || 0,
+      });
     } catch (err) {
       console.error(err);
       setDbError(true);
+      logEvent("lot_search_error", { manufacturer: selectedMfr });
     } finally {
       setDbLoading(false);
     }
