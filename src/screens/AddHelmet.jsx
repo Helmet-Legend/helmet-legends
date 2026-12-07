@@ -130,13 +130,13 @@ export const getExpertise = (helmet, lang) => {
         ? "M35 : Standard double insignes."
         : "M35: Standard double decals."
     );
-  } else if (mdl.includes("M40") && dec.includes("Double")) {
+  } else if (mdl.includes("M40") && dec?.includes("Double")) {
     messages.push(
       isFr
         ? "ANOMALIE : Décret Mars 1940 (M40 mono-insigne)."
         : "ANOMALY: March 1940 Decree (M40 single decal)."
     );
-  } else if (mdl.includes("M42") && dec.includes("Double")) {
+  } else if (mdl.includes("M42") && dec?.includes("Double")) {
     messages.push(
       isFr
         ? "ALERTE : M42 double insignes aberrant (Risque de faux)."
