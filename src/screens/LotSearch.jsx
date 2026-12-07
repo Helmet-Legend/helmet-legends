@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { SearchX } from "lucide-react";
 import expertBg from "../assets/expert-bg.webp";
+import { supabase } from "../supabaseClient";
 
 // IMPORTATION DES ASSETS
 import heerImg from "../assets/heer_decal.webp";
@@ -9,35 +10,36 @@ import ssImg from "../assets/SS_decal.webp";
 import poliImg from "../assets/polize_decali.webp";
 import lwImg from "../assets/lw_decal.webp";
 
+// --- MISE EN PAGE UNIQUEMENT (visuel par branche) ---
+// Les effectifs (count) ne sont plus codés en dur ici : ils viennent
+// de l'Edge Function `search-lot-registry` (action "stats"), calculés
+// en direct sur la vraie base plutôt que figés à un instant donné
+// (voir KNOWN_ISSUES.md #3).
 const BRANCH_CONFIG = {
-  Heer: { bg: "#4a5d43", label: "HEER", img: heerImg, count: 14560 },
-  Luftwaffe: { bg: "#3c4e5e", label: "LUFTWAFFE", img: lwImg, count: 7764 },
-  "Waffen-SS": { bg: "#1a1a1a", label: "WAFFEN-SS", img: ssImg, count: 2338 },
-  Kriegsmarine: {
-    bg: "#8b7355",
-    label: "KRIEGSMARINE",
-    img: kmImg,
-    count: 879,
-  },
-  Polizei: { bg: "#2c3e50", label: "POLIZEI", img: poliImg, count: 1336 },
-  default: { bg: "#333", label: "À CONFIRMER", img: null, count: 5791 },
+  Heer: { bg: "#4a5d43", label: "HEER", img: heerImg },
+  Luftwaffe: { bg: "#3c4e5e", label: "LUFTWAFFE", img: lwImg },
+  "Waffen-SS": { bg: "#1a1a1a", label: "WAFFEN-SS", img: ssImg },
+  Kriegsmarine: { bg: "#8b7355", label: "KRIEGSMARINE", img: kmImg },
+  Polizei: { bg: "#2c3e50", label: "POLIZEI", img: poliImg },
+  default: { bg: "#333", label: "À CONFIRMER", img: null },
 };
 
-const MFR_STATS = [
-  { name: "ET (Thale)", nameEn: "ET (Thale)", count: 10797 },
-  { name: "EF (Fulda)", nameEn: "EF (Fulda)", count: 6334 },
-  { name: "SE (Berlin)", nameEn: "SE (Berlin)", count: 3769 },
-  { name: "NS (Esslingen)", nameEn: "NS (Esslingen)", count: 3600 },
-  { name: "CKL (Thale tardif)", nameEn: "CKL (Late Thale)", count: 3463 },
-  { name: "Q (Quist)", nameEn: "Q (Quist)", count: 2426 },
-  { name: "HKP (Berlin tardif)", nameEn: "HKP (Late Berlin)", count: 2144 },
-];
+const MFR_LABELS = {
+  ET: { name: "ET (Thale)", nameEn: "ET (Thale)" },
+  EF: { name: "EF (Fulda)", nameEn: "EF (Fulda)" },
+  SE: { name: "SE (Berlin)", nameEn: "SE (Berlin)" },
+  NS: { name: "NS (Esslingen)", nameEn: "NS (Esslingen)" },
+  CKL: { name: "CKL (Thale tardif)", nameEn: "CKL (Late Thale)" },
+  Q: { name: "Q (Quist)", nameEn: "Q (Quist)" },
+  HKP: { name: "HKP (Berlin tardif)", nameEn: "HKP (Late Berlin)" },
+};
+// Ordre d'affichage historique, conservé pour la cohérence visuelle.
+const MFR_DISPLAY_ORDER = ["ET", "EF", "SE", "NS", "CKL", "Q", "HKP"];
 
 const RESULTS_PAGE_SIZE = 20;
 
 const LotSearch = ({ setScreen, lang }) => {
   const isFr = lang === "fr";
-  const [db, setDb] = useState(null);
   const [dbLoading, setDbLoading] = useState(false);
   const [dbError, setDbError] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -46,47 +48,47 @@ const LotSearch = ({ setScreen, lang }) => {
   const [hasSearched, setHasSearched] = useState(false);
   const [visibleCount, setVisibleCount] = useState(RESULTS_PAGE_SIZE);
   const [isStatsOpen, setIsStatsOpen] = useState(false);
+  const [stats, setStats] = useState(null);
+  const [statsError, setStatsError] = useState(false);
 
-  const runSearch = (data) => {
-    const numericInput = searchTerm.replace(/\D/g, "");
-    const rawInput = searchTerm.trim().toUpperCase();
-    // Comparé en nombre (et non en chaîne) pour ignorer les zéros de tête :
-    // un lot stocké "0086" doit être trouvé en tapant "86".
-    const numericValue = numericInput ? parseInt(numericInput, 10) : null;
-    const matches = data.filter((item) => {
-      const mfrMatch =
-        item.manufacturer?.toUpperCase() === selectedMfr.toUpperCase();
-      if (!mfrMatch) return false;
-      const itemNumeric =
-        item.lot_number != null ? parseInt(item.lot_number, 10) : null;
-      const lotMatch =
-        (numericValue !== null &&
-          itemNumeric !== null &&
-          itemNumeric === numericValue) ||
-        item.lot_raw?.toUpperCase() === rawInput;
-      return lotMatch;
-    });
-    setResults(matches);
-    setHasSearched(true);
-    setVisibleCount(RESULTS_PAGE_SIZE);
-  };
+  // --- STATISTIQUES CALCULÉES CÔTÉ SERVEUR (Phase 6 V2) ---
+  // Chargées une seule fois à l'ouverture de l'écran (payload minuscule,
+  // contrairement à l'ancien téléchargement des 16 Mo de la base entière).
+  useEffect(() => {
+    let mounted = true;
+    supabase.functions
+      .invoke("search-lot-registry", { body: { action: "stats" } })
+      .then(({ data, error }) => {
+        if (!mounted) return;
+        if (error || !data?.stats) {
+          setStatsError(true);
+          return;
+        }
+        setStats(data.stats);
+      })
+      .catch(() => {
+        if (mounted) setStatsError(true);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
-  // La base (16 Mo / 32 668 entrées) n'est chargée qu'au premier lancement
-  // d'une recherche, pas à l'ouverture de l'écran.
+  // --- RECHERCHE : filtrage délégué à l'Edge Function (Phase 6 V2) ---
+  // Le client ne télécharge plus la base entière (16 Mo / 32 668
+  // entrées) : seuls les résultats correspondants sont renvoyés.
   const handleSearch = async () => {
     if (!searchTerm) return;
-    if (db) {
-      runSearch(db);
-      return;
-    }
     setDbLoading(true);
     setDbError(false);
     try {
-      const res = await fetch("/DATABASE_ULTIME_NORMALISEE.json");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setDb(data);
-      runSearch(data);
+      const { data, error } = await supabase.functions.invoke("search-lot-registry", {
+        body: { action: "search", manufacturer: selectedMfr, lotNumber: searchTerm },
+      });
+      if (error) throw error;
+      setResults(data?.results || []);
+      setHasSearched(true);
+      setVisibleCount(RESULTS_PAGE_SIZE);
     } catch (err) {
       console.error(err);
       setDbError(true);
@@ -106,8 +108,8 @@ const LotSearch = ({ setScreen, lang }) => {
               {isFr ? "Registre d'Expertise" : "Expertise Registry"}
             </h1>
             <p style={styles.subTitle}>
-              {db
-                ? `${db.length.toLocaleString()} ${
+              {stats
+                ? `${stats.total.toLocaleString()} ${
                     isFr ? "ENTRÉES RÉPERTORIÉES" : "LISTED ENTRIES"
                   }`
                 : isFr
@@ -139,84 +141,102 @@ const LotSearch = ({ setScreen, lang }) => {
 
           {isStatsOpen && (
             <div style={styles.accordionBody}>
-              <div style={styles.statsGrid}>
-                <div style={styles.statsCol}>
-                  <h4 style={styles.statsTitle}>
-                    {isFr ? "RÉPARTITION PAR ARME" : "BREAKDOWN BY BRANCH"}
-                  </h4>
-                  {Object.entries(BRANCH_CONFIG)
-                    .filter(([k]) => k !== "default")
-                    .map(([key, cfg]) => (
-                      <div key={key} style={styles.statRow}>
-                        <span style={styles.statLabel}>{cfg.label}</span>
-                        <div style={styles.progressBarBg}>
-                          <div
-                            style={{
-                              ...styles.progressBarFill,
-                              width: `${((cfg.count / 32668) * 100).toFixed(
-                                1
-                              )}%`,
-                              backgroundColor: cfg.bg,
-                            }}
-                          />
-                        </div>
-                        <span style={styles.statValue}>{cfg.count}</span>
-                      </div>
-                    ))}
-                  <div
-                    style={{
-                      ...styles.statRow,
-                      marginTop: "15px",
-                      borderTop: "1px solid #333",
-                      paddingTop: "10px",
-                    }}
-                  >
+              {statsError && (
+                <p style={styles.errorHint}>
+                  {isFr
+                    ? "Statistiques indisponibles pour le moment."
+                    : "Statistics unavailable right now."}
+                </p>
+              )}
+              {!statsError && !stats && (
+                <p style={styles.loadingHint}>
+                  {isFr ? "Calcul en cours…" : "Computing…"}
+                </p>
+              )}
+              {stats && (
+                <div style={styles.statsGrid}>
+                  <div style={styles.statsCol}>
                     <h4 style={styles.statsTitle}>
-                      {isFr ? "MODÈLES" : "MODELS"}
+                      {isFr ? "RÉPARTITION PAR ARME" : "BREAKDOWN BY BRANCH"}
                     </h4>
-                  </div>
-                  <div style={styles.statRow}>
-                    <span style={styles.statLabel}>M35</span>
-                    <span style={styles.statValue}>37.2%</span>
-                  </div>
-                  <div style={styles.statRow}>
-                    <span style={styles.statLabel}>M40</span>
-                    <span style={styles.statValue}>28.6%</span>
-                  </div>
-                  <div style={styles.statRow}>
-                    <span style={styles.statLabel}>M42</span>
-                    <span style={styles.statValue}>34.1%</span>
-                  </div>
-                </div>
-
-                <div style={styles.statsCol}>
-                  <h4 style={styles.statsTitle}>
-                    {isFr ? "PRINCIPALES USINES" : "MAIN FACTORIES"}
-                  </h4>
-                  {MFR_STATS.map((mfr, i) => (
-                    <div key={i} style={styles.statRow}>
-                      <span style={{ ...styles.statLabel, width: "110px" }}>
-                        {isFr ? mfr.name : mfr.nameEn}
-                      </span>
-                      <div style={styles.progressBarBg}>
-                        <div
-                          style={{
-                            ...styles.progressBarFill,
-                            width: `${((mfr.count / 10797) * 100).toFixed(1)}%`,
-                            backgroundColor: "#d3791d",
-                          }}
-                        />
-                      </div>
-                      <span style={styles.statValue}>{mfr.count}</span>
+                    {Object.entries(BRANCH_CONFIG)
+                      .filter(([k]) => k !== "default")
+                      .map(([key, cfg]) => {
+                        const count = stats.branchCounts[key] || 0;
+                        return (
+                          <div key={key} style={styles.statRow}>
+                            <span style={styles.statLabel}>{cfg.label}</span>
+                            <div style={styles.progressBarBg}>
+                              <div
+                                style={{
+                                  ...styles.progressBarFill,
+                                  width: `${((count / stats.total) * 100).toFixed(1)}%`,
+                                  backgroundColor: cfg.bg,
+                                }}
+                              />
+                            </div>
+                            <span style={styles.statValue}>{count}</span>
+                          </div>
+                        );
+                      })}
+                    <div
+                      style={{
+                        ...styles.statRow,
+                        marginTop: "15px",
+                        borderTop: "1px solid #333",
+                        paddingTop: "10px",
+                      }}
+                    >
+                      <h4 style={styles.statsTitle}>
+                        {isFr ? "MODÈLES" : "MODELS"}
+                      </h4>
                     </div>
-                  ))}
-                  <p style={styles.statsFooter}>
-                    {isFr
-                      ? "Données consolidées : Brian Ice, GHV & V3 Master."
-                      : "Consolidated data: Brian Ice, GHV & V3 Master."}
-                  </p>
+                    {["M35", "M40", "M42"].map((model) => {
+                      const count = stats.modelCounts[model] || 0;
+                      const pct = ((count / stats.total) * 100).toFixed(1);
+                      return (
+                        <div key={model} style={styles.statRow}>
+                          <span style={styles.statLabel}>{model}</span>
+                          <span style={styles.statValue}>{pct}%</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div style={styles.statsCol}>
+                    <h4 style={styles.statsTitle}>
+                      {isFr ? "PRINCIPALES USINES" : "MAIN FACTORIES"}
+                    </h4>
+                    {MFR_DISPLAY_ORDER.map((code) => {
+                      const count = stats.manufacturerCounts[code] || 0;
+                      const maxCount = stats.manufacturerCounts.ET || 1;
+                      const label = MFR_LABELS[code];
+                      return (
+                        <div key={code} style={styles.statRow}>
+                          <span style={{ ...styles.statLabel, width: "110px" }}>
+                            {isFr ? label.name : label.nameEn}
+                          </span>
+                          <div style={styles.progressBarBg}>
+                            <div
+                              style={{
+                                ...styles.progressBarFill,
+                                width: `${((count / maxCount) * 100).toFixed(1)}%`,
+                                backgroundColor: "#d3791d",
+                              }}
+                            />
+                          </div>
+                          <span style={styles.statValue}>{count}</span>
+                        </div>
+                      );
+                    })}
+                    <p style={styles.statsFooter}>
+                      {isFr
+                        ? "Données consolidées : Brian Ice, GHV & V3 Master."
+                        : "Consolidated data: Brian Ice, GHV & V3 Master."}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
         </div>
@@ -280,9 +300,7 @@ const LotSearch = ({ setScreen, lang }) => {
               </div>
               {dbLoading && (
                 <p style={styles.loadingHint}>
-                  {isFr
-                    ? "Chargement de la base de référence (32 668 entrées)…"
-                    : "Loading the reference database (32,668 entries)…"}
+                  {isFr ? "Recherche en cours…" : "Searching…"}
                 </p>
               )}
               {dbError && !dbLoading && (
