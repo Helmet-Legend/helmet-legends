@@ -32,12 +32,43 @@
     <div id="root"></div>
 
     <script>
+      // --- NOTIFICATION DE NOUVELLE VERSION (Phase 12.1) ---
+      // sw.js n'appelle plus skipWaiting() automatiquement : un nouveau
+      // Service Worker reste "en attente" tant qu'un onglet utilise
+      // l'ancienne version. On en informe l'utilisateur plutôt que de
+      // changer de version sous ses pieds sans prévenir.
       if ("serviceWorker" in navigator) {
+        let reloading = false;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (reloading) return;
+          reloading = true;
+          window.location.reload();
+        });
+
+        const promptUpdate = (registration) => {
+          if (
+            window.confirm(
+              "Une nouvelle version de Helmet Legends est disponible. Recharger maintenant ?"
+            )
+          ) {
+            registration.waiting?.postMessage({ type: "SKIP_WAITING" });
+          }
+        };
+
         window.addEventListener("load", () => {
           navigator.serviceWorker
             .register("./sw.js")
             .then((reg) => {
               console.log("PWA : Service Worker enregistré avec succès !");
+              if (reg.waiting) promptUpdate(reg);
+              reg.addEventListener("updatefound", () => {
+                const newWorker = reg.installing;
+                newWorker?.addEventListener("statechange", () => {
+                  if (newWorker.state === "installed" && reg.waiting) {
+                    promptUpdate(reg);
+                  }
+                });
+              });
             })
             .catch((err) => {
               console.error(
