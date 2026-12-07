@@ -1,19 +1,64 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   ChevronLeft,
   Edit3,
   Download,
   Printer,
-  ShieldCheck,
   HardHat,
   Loader2,
   EyeOff,
   Images,
   Banknote,
   Repeat,
+  History,
+  ChevronDown,
+  ChevronUp,
+  User,
+  BookOpen,
 } from "lucide-react";
 import { translations } from "../data/translations";
 import { generateHelmetPDF } from "../utils/pdfGenerator";
+import { supabase } from "../supabaseClient";
+
+// --- LIBELLÉS DES CHAMPS POUR L'HISTORIQUE (7.4) ---
+const HISTORY_FIELD_LABELS = {
+  fr: {
+    model: "Modèle",
+    manufacturer: "Fabricant",
+    lot_number: "Numéro de lot",
+    branch: "Branche",
+    shell_size: "Taille de coque",
+    liner_size: "Taille de coiffe",
+    paint_condition: "Peinture",
+    liner_condition: "État de la coiffe",
+    chinstrap_state: "Jugulaire",
+    decals: "Décalcomanie",
+    description: "Observations personnelles",
+    image_url_main: "Photo principale",
+    image_url_front: "Photo avant",
+    image_url_left: "Photo gauche",
+    image_url_right: "Photo droite",
+    image_url_interior: "Photo intérieure",
+  },
+  en: {
+    model: "Model",
+    manufacturer: "Manufacturer",
+    lot_number: "Lot number",
+    branch: "Branch",
+    shell_size: "Shell size",
+    liner_size: "Liner size",
+    paint_condition: "Paint",
+    liner_condition: "Liner condition",
+    chinstrap_state: "Chinstrap",
+    decals: "Decal",
+    description: "Personal observations",
+    image_url_main: "Main photo",
+    image_url_front: "Front photo",
+    image_url_left: "Left photo",
+    image_url_right: "Right photo",
+    image_url_interior: "Interior photo",
+  },
+};
 
 const statusFromHelmet = (helmet) =>
   helmet.listing_type === "vente"
@@ -40,6 +85,32 @@ export default function Details({
   );
   const [price, setPrice] = useState(helmet?.listing_price || "");
   const [wanted, setWanted] = useState(helmet?.listing_wanted || "");
+  const [history, setHistory] = useState([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  // --- HISTORIQUE DES MODIFICATIONS (Phase 7.4) ---
+  // Strictement privé (RLS : propriétaire uniquement), jamais exposé
+  // sur la fiche publique / le passeport.
+  useEffect(() => {
+    if (!historyOpen || !helmet?.id || history.length > 0) return;
+    let mounted = true;
+    setHistoryLoading(true);
+    supabase
+      .from("helmet_history")
+      .select("*")
+      .eq("helmet_id", helmet.id)
+      .order("changed_at", { ascending: false })
+      .then(({ data, error }) => {
+        if (!mounted) return;
+        if (!error) setHistory(data || []);
+        setHistoryLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [historyOpen, helmet?.id]);
 
   if (!helmet) return null;
 
@@ -195,26 +266,94 @@ export default function Details({
             ))}
           </div>
 
-          <div className="mb-10">
+          {/* --- 7.1 : séparation explicite déclaré / hypothèse automatique --- */}
+          <div className="mb-6">
             <div className="flex items-center gap-2 mb-3">
-              <ShieldCheck className="text-amber-600" size={16} />
+              <User className="text-amber-600" size={16} />
               <p className="text-[11px] uppercase font-black tracking-[0.2em] text-white">
-                {isFr ? "Expertise & Histoire" : "History & Notes"}
+                {isFr ? "Observations du propriétaire" : "Owner's observations"}
               </p>
             </div>
             <div className="p-5 bg-black/20 rounded-2xl border border-amber-900/10">
-              {helmet.expertise_message && (
-                <p className="text-xs italic text-amber-400 mb-3 leading-relaxed">
-                  {helmet.expertise_message}
-                </p>
-              )}
               <p className="text-sm italic leading-relaxed opacity-90 whitespace-pre-wrap font-serif">
                 {helmet.description ||
                   (isFr
-                    ? "Aucun historique documenté pour cette pièce."
-                    : "No documented history for this item.")}
+                    ? "Aucune observation personnelle renseignée pour cette pièce."
+                    : "No personal observation recorded for this item.")}
               </p>
             </div>
+          </div>
+
+          {helmet.expertise_message && (
+            <div className="mb-10">
+              <div className="flex items-center gap-2 mb-3">
+                <BookOpen className="text-amber-600" size={16} />
+                <p className="text-[11px] uppercase font-black tracking-[0.2em] text-white">
+                  {isFr ? "Hypothèse d'identification (automatique)" : "Identification hypothesis (automatic)"}
+                </p>
+              </div>
+              <div className="p-5 bg-black/20 rounded-2xl border border-amber-900/10">
+                <p className="text-xs italic text-amber-400 leading-relaxed">
+                  {helmet.expertise_message}
+                </p>
+                <p className="text-[9px] italic opacity-40 mt-3">
+                  {isFr
+                    ? "Généré automatiquement à partir des champs renseignés ci-dessus — une hypothèse, pas une certification."
+                    : "Generated automatically from the fields above — a hypothesis, not a certification."}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* --- 7.4 : historique des modifications, strictement privé --- */}
+          <div className="mb-10">
+            <button
+              onClick={() => setHistoryOpen((v) => !v)}
+              className="w-full flex items-center justify-between gap-2 mb-3"
+            >
+              <span className="flex items-center gap-2 text-[11px] uppercase font-black tracking-[0.2em] text-white">
+                <History className="text-amber-600" size={16} />
+                {isFr ? "Historique des modifications" : "Modification history"}
+              </span>
+              {historyOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            </button>
+            {historyOpen && (
+              <div className="p-5 bg-black/20 rounded-2xl border border-amber-900/10 space-y-2">
+                {historyLoading && (
+                  <p className="text-xs italic opacity-50">
+                    {isFr ? "Chargement…" : "Loading…"}
+                  </p>
+                )}
+                {!historyLoading && history.length === 0 && (
+                  <p className="text-xs italic opacity-50">
+                    {isFr
+                      ? "Aucune modification enregistrée depuis la création de la fiche."
+                      : "No changes recorded since this record was created."}
+                  </p>
+                )}
+                {history.map((entry) => {
+                  const fieldLabel =
+                    HISTORY_FIELD_LABELS[isFr ? "fr" : "en"][entry.field_name] || entry.field_name;
+                  return (
+                    <div
+                      key={entry.id}
+                      className="text-xs border-b border-amber-900/10 pb-2 last:border-b-0 last:pb-0"
+                    >
+                      <p className="text-amber-500 font-bold">
+                        {fieldLabel}
+                        <span className="text-[9px] opacity-40 font-normal ml-2">
+                          {new Date(entry.changed_at).toLocaleString(isFr ? "fr-FR" : "en-US")}
+                        </span>
+                      </p>
+                      <p className="opacity-70">
+                        {(entry.old_value || (isFr ? "(vide)" : "(empty)"))} →{" "}
+                        {entry.new_value || (isFr ? "(vide)" : "(empty)")}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <button
@@ -281,6 +420,14 @@ export default function Details({
                 {publishing && <Loader2 size={16} className="animate-spin" />}
                 {isFr ? "Enregistrer" : "Save"}
               </button>
+
+              {listingStatus !== "none" && (
+                <p className="text-[10px] italic leading-relaxed opacity-50 mt-4">
+                  {isFr
+                    ? "Ce document présente les informations enregistrées par le propriétaire et les sources associées. Il ne constitue pas, à lui seul, un certificat d'authenticité. Le partage reste révocable à tout moment en repassant sur « Privée »."
+                    : "This document presents the information recorded by the owner and the associated sources. On its own, it does not constitute a certificate of authenticity. Sharing stays revocable at any time by switching back to \"Private\"."}
+                </p>
+              )}
             </div>
           ) : (
             <p className="text-[10px] italic text-center opacity-40 mb-6">

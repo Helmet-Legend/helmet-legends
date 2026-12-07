@@ -269,8 +269,8 @@ export const generateHelmetPDF = async (helmet, lang = "fr") => {
   doc.setFontSize(7);
   doc.setTextColor(muted[0], muted[1], muted[2]);
   const disclaimer = isFr
-    ? "Cet outil fournit une aide à l'analyse historique et ne constitue en aucun cas une certification d'authenticité ou d'attribution. Toute conclusion finale relève de l'expertise humaine."
-    : "This tool provides historical analysis assistance and does not constitute any certification of authenticity. Final conclusions rely on human expertise.";
+    ? "Ce document présente les informations enregistrées par le propriétaire et les sources associées. Il ne constitue pas, à lui seul, un certificat d'authenticité. Toute conclusion finale relève de l'expertise humaine."
+    : "This document presents the information recorded by the owner and the associated sources. On its own, it does not constitute a certificate of authenticity. Final conclusions rely on human expertise.";
   const splitDisclaimer = doc.splitTextToSize(disclaimer, 170);
   doc.text(splitDisclaimer, 105, 280, { align: "center" });
 
