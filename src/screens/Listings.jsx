@@ -10,6 +10,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { supabase } from "../supabaseClient";
+import ReportButton from "../components/ReportButton";
 
 // Vente & Échange : les pièces marquées avec un type d'annonce
 // (listing_type non nul), toujours aussi visibles dans la Galerie
@@ -254,6 +255,7 @@ export default function Listings({ setScreen, lang, isAdmin, onContact }) {
                       {isFr ? "Masquer (modération)" : "Hide (moderation)"}
                     </button>
                   )}
+                  {!it.is_own && <ReportButton helmetId={it.id} lang={lang} />}
                 </div>
               </div>
             ))}

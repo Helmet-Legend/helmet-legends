@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import galleryHelmetIcon from "../assets/gallery-helmet-icon.webp";
 import { supabase } from "../supabaseClient";
+import ReportButton from "../components/ReportButton";
 
 const MODELS = ["M35", "M40", "M42"];
 const BRANCHES = ["Heer", "Luftwaffe", "Kriegsmarine", "Waffen-SS", "Polizei"];
@@ -265,6 +266,7 @@ export default function Gallery({ setScreen, lang, isAdmin, onContact }) {
                       {isFr ? "Masquer (modération)" : "Hide (moderation)"}
                     </button>
                   )}
+                  {!it.is_own && <ReportButton helmetId={it.id} lang={lang} />}
                 </div>
               </div>
             ))}
