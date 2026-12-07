@@ -20,7 +20,7 @@ Consolidation des constats de cette passe d'audit et des audits de sécurité/UX
 
 ### Architecture / dette technique
 
-1. **`src/hooks/useCollection.js` est du code mort** — logique dupliquée avec `App.js`, jamais importé. À supprimer ou à faire devenir la seule source de vérité (pas les deux), selon la règle du plan directeur de ne rien supprimer sans vérifier les références (fait ici : zéro référence active trouvée).
+1. ~~**`src/hooks/useCollection.js` est du code mort**~~ — **Supprimé en Phase 5 V2**, après revérification des références (toujours zéro import actif, seule occurrence restante : un commentaire dans `AddHelmet.jsx`, corrigé au passage). La logique de collection reste celle d'`App.js`.
 2. **Navigation par état `screen` sans URL réelle** — un seul lien profond existe (`/helmet/:id`). Bloque tout partage de lien vers un écran interne (ex. impossible d'envoyer un lien direct vers "Ma Collection"). Confirme la recommandation du plan directeur d'introduire un vrai routeur en Phase 1-2.
 3. **Statistiques codées en dur dans `LotSearch.jsx`** (`BRANCH_CONFIG`, `MFR_STATS`) au lieu d'être calculées depuis `DATABASE_ULTIME_NORMALISEE.json` ou une vue SQL. Risque de désynchronisation avec les données réelles au fil du temps.
 4. **Chaînes d'interface non centralisées** : seuls 4 écrans sur 16 (`Links`, `Details`, `AddHelmet`, `Home`) importent `src/data/translations.js`. Les 12 autres utilisent des ternaires `isFr ? "..." : "..."` dispersés dans le JSX (`Handbook.jsx` : 27 occurrences, `Dashboard.jsx` : 19, etc.). Fonctionnel aujourd'hui, mais contraire à la règle du plan directeur ("toute nouvelle chaîne doit passer par le système de traduction") et coûteux à maintenir en l'état.

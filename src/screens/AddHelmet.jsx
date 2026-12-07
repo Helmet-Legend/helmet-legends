@@ -355,7 +355,7 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
     }
   };
 
-  // Sauvegarde — délègue à useCollection via onSave (évite le double upsert)
+  // Sauvegarde — délègue à App.js via onSave (évite le double upsert)
   const handleSave = async () => {
     setSaving(true);
     try {
