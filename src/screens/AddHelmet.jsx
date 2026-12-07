@@ -11,6 +11,7 @@ import {
 import { TexturedButton } from "../components/TexturedButton";
 import { translations } from "../data/translations";
 import { uploadToCloudinary } from "../utils/cloudinary";
+import { logEvent } from "../utils/analytics";
 
 const MANUFACTURERS = {
   ET: "Eisenhüttenwerke, Thale",
@@ -299,6 +300,13 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
   // qu'un minimum à remplir. En modification d'une pièce existante, on
   // les montre d'emblée pour ne rien cacher de ce qui a déjà une valeur.
   const [advancedOpen, setAdvancedOpen] = useState(!!helmet);
+
+  // --- TUNNEL D'ACTIVATION : écran d'ajout affiché (uniquement pour une
+  // nouvelle pièce, pas en modification) ---
+  useEffect(() => {
+    if (!helmet) logEvent("add_helmet_screen_viewed");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [validation, setValidation] = useState({
     message: "",
     color: "text-gray-500",
@@ -424,7 +432,12 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
 
         <button
           type="button"
-          onClick={() => setAdvancedOpen((v) => !v)}
+          onClick={() =>
+            setAdvancedOpen((v) => {
+              if (!v) logEvent("add_helmet_advanced_opened");
+              return !v;
+            })
+          }
           className="w-full flex items-center justify-center gap-2 py-3 text-[10px] font-black uppercase tracking-widest text-amber-500/80 hover:text-amber-400 transition-colors"
         >
           {advancedOpen

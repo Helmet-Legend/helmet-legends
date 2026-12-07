@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { supabase } from "./supabaseClient";
+import { logEvent } from "./utils/analytics";
 import Home from "./screens/Home";
 import Registry from "./screens/Registry";
 import Stats from "./screens/Stats";
@@ -100,6 +101,7 @@ export default function App() {
   // la même collection sont conservés. Se déconnecter d'un tel compte
   // recrée automatiquement une session anonyme fraîche (l'app doit
   // toujours avoir une session pour fonctionner, RLS oblige).
+  const hasLoggedOpenRef = useRef(false);
   useEffect(() => {
     let mounted = true;
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -108,6 +110,11 @@ export default function App() {
         setAuthUser(session.user);
         fetchCollection();
         fetchProfile(session.user.id);
+        // --- TUNNEL D'ACTIVATION : ouverture de l'app (une fois par session) ---
+        if (!hasLoggedOpenRef.current) {
+          hasLoggedOpenRef.current = true;
+          logEvent("app_opened", { is_upgraded: session.user.is_anonymous === false });
+        }
       } else {
         setAuthUser(null);
         setCollection([]);
@@ -160,6 +167,11 @@ export default function App() {
     }
 
     if (error) throw new Error(error.message);
+    // --- TUNNEL D'ACTIVATION : premier casque vs. modification ---
+    logEvent("helmet_saved", {
+      is_first_helmet: !helmetData.id && collection.length === 0,
+      is_new: !helmetData.id,
+    });
     await fetchCollection();
   };
 
