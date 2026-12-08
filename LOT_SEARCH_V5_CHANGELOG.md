@@ -37,6 +37,22 @@
 - Intégration automatique d'une soumission acceptée dans le référentiel documentaire — reste une action éditoriale séparée.
 - Fusion automatique de fabricants, suppression de références existantes.
 
+## Phase 4 — Validation (2026-12-08, corrigée après audit indépendant)
+### Ajouté
+- 7 rapports de clôture Phase 4 (fonctionnel, sécurité, non-régression, performance, intégrité, restauration, final).
+- `LOT_SEARCH_V5_SECURITY_WARNINGS_REVIEW.md` — analyse individuelle des 28 avertissements Supabase, demandée par l'audit indépendant.
+- Séquence de rollback corrigée et vérifiée (`LOT_SEARCH_V5_MIGRATION_PLAN.md` §4.1).
+
+### Corrigé (suite à l'audit indépendant)
+- Incohérence de chiffre de non-régression (5801 vs 9123) harmonisée : 9123 assertions devient la référence unique, origine de l'écart expliquée.
+- Rapport de restauration corrigé (ne prétendait plus à tort qu'une correction documentaire restait en attente).
+- Désynchronisation entre `LOT_SEARCH_V5_SQL_PROPOSAL.sql` (dépôt) et le code réellement déployé (3 fonctions sans `search_path` explicite dans le fichier source) détectée et corrigée.
+
+### Finding critique identifié (non corrigé, consigne de non-modification de production)
+- **`purge_expired_submissions()` exécutable par un appelant non authentifié (`anon`), fonction `SECURITY DEFINER` sans vérification d'identité interne.** Impact actuel nul (table vide), mais risque réel démontré. Correctif proposé, non appliqué — à traiter en priorité dans une passe séparée. **La Phase 4 reste non close tant que ce point n'est pas résolu.**
+- Finding mineur complémentaire : `is_admin(uuid)` exposée en RPC public (oracle d'énumération).
+
 ## Référence de conformité
 - Build et lint vérifiés avant chaque commit.
 - Toutes les données de test créées en production (comptes, soumissions, médias) ont été supprimées après usage, vérifié à zéro résidu.
+- Toutes les vérifications de la Phase 4 (initiale et corrigée) sont restées en lecture seule sur le projet Supabase réel.

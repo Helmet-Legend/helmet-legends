@@ -1,57 +1,65 @@
-# LOT SEARCH V5 — Rapport final Phase 4 (Validation)
+# LOT SEARCH V5 — Rapport final Phase 4 (Validation, corrigé après audit indépendant)
 
-Date : 2026-12-08
-Statut : **Validation complète. Aucune nouvelle modification de production. Purge automatique toujours inactive.**
+Date : 2026-12-08 (version corrigée)
+Statut : **Phase 4 toujours NON close — un finding de sécurité réel reste ouvert (voir §2). Aucune nouvelle modification de production. Purge automatique toujours inactive.**
 
-## 1. Rappel de la consigne reçue
+## 1. Rappel de la consigne reçue et respect de celle-ci
 
-« Aucune nouvelle modification de production ni activation de purge automatique avant [l'] examen [de l'utilisateur]. » — **Respectée intégralement** : voir §6 pour le détail exact de ce qui a été fait où (production en lecture seule / environnement local jetable).
+« Aucune nouvelle modification de production ni activation de purge automatique avant [l'] examen [de l'utilisateur]. » — **Respectée intégralement dans cette passe de correction également** : toutes les analyses supplémentaires (recomptage de la non-régression, requêtes sur `pg_proc`/`information_schema.role_table_grants`/`has_function_privilege`) ont été effectuées en lecture seule.
 
-## 2. Dossier de clôture — 7 documents livrés
+## 2. Finding critique non résolu — à traiter avant toute validation de clôture
 
-| Document | Contenu | Méthode |
-|---|---|---|
-| `LOT_SEARCH_V5_FUNCTIONAL_TEST_REPORT.md` | 6 scénarios complémentaires (multi-photos, fichiers invalides, cycle de décision complet, refus+archivage, absence d'intégration automatique, doublons coexistants) | Local jetable |
-| `LOT_SEARCH_V5_SECURITY_FINAL_REPORT.md` | Audit Supabase consolidé (0 ERROR), état réel des tables sensibles, synthèse des 8 garanties de sécurité | Lecture seule production |
-| `LOT_SEARCH_V5_REGRESSION_REPORT.md` | 5801 cas rejoués (couverture élargie par rapport à la Phase 3), 0 faux positif, vérification d'empreinte du fichier source | Lecture seule locale |
-| `LOT_SEARCH_V5_PERFORMANCE_REPORT.md` | Cache chaud P50=135,6 ms / P95=163,4 ms / P99=171,2 ms ; cache froid observé naturellement (1176 ms, non forcé) | Invocation en lecture seule de la fonction existante |
-| `LOT_SEARCH_V5_DATA_INTEGRITY_REPORT.md` | Conservation intégrale confirmée : 32 668 références, répartition par fabricant identique à l'unité près | Lecture seule production + fichier local |
-| `LOT_SEARCH_V5_RESTORE_TEST_REPORT.md` | **Défaut réel trouvé et corrigé** dans la procédure de rollback (ordre `admin_users`/`is_admin()`), séquence complète re-testée avec succès | Local jetable |
-| Ce rapport | Synthèse de clôture | — |
+L'audit indépendant a demandé une analyse individuelle des 28 avertissements WARN de l'advisor Supabase, qui n'avait pas été faite dans la version initiale de ce dossier (seul le compte des ERROR, à 0, avait été vérifié). Cette analyse (`LOT_SEARCH_V5_SECURITY_WARNINGS_REVIEW.md`) a révélé que :
 
-## 3. Défaut réel trouvé et corrigé dans cette phase
+> **`purge_expired_submissions()` est une fonction `SECURITY DEFINER` exécutable par un appelant non authentifié (`anon`), sans aucune vérification d'identité interne.** Un appel RPC direct avec `dry_run=false` purgerait réellement des données en contournant la RLS. Impact actuel nul (table vide), mais le défaut est réel et doit être corrigé avant toute mise en service réelle de la fonction de purge.
 
-La séquence de retour arrière décrite en prose dans `LOT_SEARCH_V5_MIGRATION_PLAN.md` §4 n'avait jamais été testée avec un script SQL concret. Le test réel (Phase 4) a révélé qu'un ordre naïf (fonctions avant tables) échoue à cause d'une dépendance de politique RLS. **Correction apportée à la documentation** (`LOT_SEARCH_V5_MIGRATION_PLAN.md` §4.1, séquence complète ajoutée et vérifiée) — **aucune exécution de cette séquence sur le projet réel**, uniquement une correction du document et une validation sur environnement jetable.
+**Ce finding n'a pas été corrigé dans cette passe** (consigne explicite de ne pas modifier les privilèges de production). Un correctif précis est proposé (texte seul) dans `LOT_SEARCH_V5_SECURITY_WARNINGS_REVIEW.md` §3.3, avec son impact et son plan de test, prêt à être appliqué dans une passe séparée après autorisation explicite.
 
-## 4. Confirmation des exigences du cahier des charges
+**Recommandation** : ne pas considérer la Phase 4 close tant que ce correctif n'a pas été appliqué (en production, sous autorisation explicite) ou que la fonction n'a pas été rendue inoffensive d'une autre manière (ex. suppression pure et simple tant qu'elle n'est pas utilisée).
+
+## 3. Corrections apportées suite à l'audit indépendant
+
+| Incohérence signalée | Correction apportée |
+|---|---|
+| 5 801 vs 9 123 cas de non-régression | Harmonisé : **9 123** est désormais l'unique chiffre de référence dans tous les documents ; origine de l'écart expliquée (granularité de comptage, pas une divergence de résultat) dans `LOT_SEARCH_V5_REGRESSION_REPORT.md` §2 |
+| Rapport de restauration prétendant une correction « restant à appliquer » alors qu'elle l'était déjà | Corrigé : `LOT_SEARCH_V5_RESTORE_TEST_REPORT.md` précise désormais que la correction était déjà intégrée au commit audité, et sépare explicitement rollback SQL local (fait) / restauration réelle Supabase (non fait, hors périmètre) |
+| Absence d'analyse individuelle des 28 WARN | Fournie intégralement dans `LOT_SEARCH_V5_SECURITY_WARNINGS_REVIEW.md` (nouveau document), avec examen explicite de chaque table et fonction demandée |
+| Désynchronisation entre `LOT_SEARCH_V5_SQL_PROPOSAL.sql` (dépôt) et le code réellement déployé | Détectée (3 fonctions sans `search_path` explicite dans le fichier source, alors que la production les a) et corrigée — documentation uniquement, aucune ré-application en production nécessaire (déjà correct en production) |
+
+## 4. Rejeu complet de la non-régression (confirmation)
+
+9 123 assertions rejouées une seconde fois pour cette correction, résultat identique : 0 faux positif, 0 correspondance perdue, cohérence vérifiée automatiquement entre le résumé, le détail complet et la liste des échecs (vide).
+
+## 5. Confirmation des exigences du cahier des charges (mise à jour)
 
 | Exigence | Statut |
 |---|---|
-| Aucun changement du moteur Lot Search V4.1 | ✅ Confirmé (aucun commit ne touche les 3 fichiers du moteur ; 5801 cas de non-régression, 0 faux positif) |
-| Conservation intégrale des 32 668 références | ✅ Confirmé (lecture directe + comparaison à la ligne `lot_data_versions` enregistrée) |
-| Aucun dédoublonnage destructif | ✅ Confirmé (aucune fonction du schéma ne touche au référentiel) |
-| Aucune fusion automatique de fabricants | ✅ Confirmé (les 15 lignes `manufacturer_aliases` restent inchangées depuis leur création) |
-| Aucune modification du référentiel sans validation explicite | ✅ Confirmé (aucune table de modification directe accessible) |
-| Migrations SQL proposées, relues et testées hors production avant toute application | ✅ Le schéma complet a déjà été testé hors production (Phase 2) **et** appliqué en production (Phase 3, avec autorisation explicite) ; cette Phase 4 ajoute un test réel de la procédure de *retour arrière*, resté lui-même hors production |
-| RLS activée et vérifiée | ✅ Confirmé (12/12 tables, re-vérifié en lecture seule) |
-| Procédure de rollback documentée | ✅ Corrigée et complétée avec une séquence SQL concrète, testée avec succès |
+| Aucun changement du moteur Lot Search V4.1 | ✅ |
+| Conservation intégrale des 32 668 références | ✅ |
+| Aucun dédoublonnage destructif | ✅ |
+| Aucune fusion automatique de fabricants | ✅ |
+| Aucune modification du référentiel sans validation explicite | ✅ |
+| RLS activée et vérifiée | ✅ (vérification approfondie table par table, §2 de `LOT_SEARCH_V5_SECURITY_WARNINGS_REVIEW.md`) |
+| Procédure de rollback documentée, cohérente et testée | ✅ (cohérence désormais vérifiée explicitement entre les trois sources) |
+| **Aucune fonction exploitable sans autorisation** | ❌ **Non — voir §2, finding critique ouvert** |
 
-## 5. Points restés hors du périmètre de cette phase (assumés, documentés)
+## 6. Détail exact de ce qui a touché la production dans cette passe de correction
 
-- Aucune nouvelle donnée de test n'a été créée sur le projet Supabase réel (contrairement à la Phase 3) — les scénarios fonctionnels complémentaires (F1-F6) ont donc été exécutés sur l'environnement local jetable uniquement.
-- La mesure de cache froid reste partielle (un seul point, observé naturellement, aucun redéploiement forcé).
-- `check_reference_integrity()` n'a pas été exercée contre une seconde version réelle du référentiel (une seule version existe en production) — sa correction fonctionnelle reste validée par les tests synthétiques de la Phase 2.
-- L'étape d'intégration d'une soumission acceptée dans le référentiel documentaire (`historical_facts`) reste non automatisée, par choix délibéré déjà signalé en Phase 3.
+**Rien en écriture, strictement.** Opérations supplémentaires, toutes en lecture seule :
+- Requêtes `select` sur `pg_proc` (propriétés `security_definer`, `search_path` des 8 fonctions V5).
+- Requêtes `has_function_privilege()` (droits `EXECUTE` réels de `anon`/`authenticated` sur ces 8 fonctions).
+- Requête sur `information_schema.role_table_grants` (droits de table réels sur 10 tables V5).
+- Un nouveau passage de `mcp__Supabase__get_advisors`.
 
-## 6. Détail exact de ce qui a touché la production dans cette phase
+## 7. Points qui restent ouverts
 
-**Rien en écriture.** Seules des opérations suivantes ont touché le projet Supabase réel, toutes en lecture seule :
-- `mcp__Supabase__get_advisors` (audit de sécurité).
-- `select count(*)`/`select *` sur les tables V5 et sur `lot_data_versions` (vérification d'intégrité).
-- 20 invocations de l'Edge Function `search-lot-registry` en action `"search"` (mesure de performance — un appel de lecture identique à ceux que l'application produit normalement pour chaque utilisateur, aucune écriture).
+1. **[PRIORITAIRE]** `purge_expired_submissions()` exécutable sans autorisation — correctif proposé, non appliqué.
+2. `is_admin(uuid)` exposée en RPC public — oracle d'énumération mineur, correctif proposé, non appliqué.
+3. Vue `lot_submission_reviews_public` inutilisée (code mort) — à retirer ou documenter en Phase 5.
+4. Intégration automatique d'une soumission acceptée — non automatisée par choix de conception, reste à développer si souhaité.
+5. Mesure de cache froid limitée à un point d'observation naturelle.
+6. `check_reference_integrity()` non exercée contre deux versions réelles (une seule version existe).
 
-Toutes les autres opérations (tests fonctionnels, test de restauration) ont eu lieu sur un PostgreSQL local et jetable, détruit immédiatement après usage.
+## 8. Prochaine étape
 
-## 7. Prochaine étape
-
-Ce dossier est soumis à ton examen. Aucune action supplémentaire (activation de purge, nouvelle migration, intégration automatique) ne sera entreprise avant ta validation explicite, conformément à ta consigne.
+Ce dossier corrigé est soumis à un nouvel examen. **La Phase 4 ne peut être validée tant que le point 1 de la section 7 n'a pas reçu une décision explicite** (correction autorisée séparément, ou mitigation alternative, ou acceptation documentée du risque avec justification écrite).
