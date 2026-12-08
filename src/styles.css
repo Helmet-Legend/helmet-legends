@@ -9,30 +9,42 @@
  * LotSearch.jsx) doivent utiliser src/styles/tokens.js, qui expose les
  * mêmes valeurs côté JS.
  */
+/* Box-sizing universel : une largeur de 100% + padding ne doit jamais
+ * provoquer de débordement horizontal (règle de responsive design). */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 :root {
   /* Couleurs — direction "Musée Sombre / Archive Historique de Luxe" */
-  --hl-charcoal: #1c1a17; /* charbon éclairci — fond principal */
-  --hl-graphite: #2a2824; /* surface — fond secondaire / cartes */
+  --hl-charcoal: #171714; /* fond principal */
+  --hl-background-secondary: #201f1b; /* fond secondaire */
+  --hl-graphite: #292824; /* cartes */
   --hl-graphite-light: #34312c; /* surface surélevée */
-  --hl-bronze: #9a9893; /* texte secondaire / gris chaud */
-  --hl-copper: #c69255; /* or / bronze patiné — accent principal */
-  --hl-copper-light: #c9975b; /* dégradé CTA, point de départ */
-  --hl-copper-dark: #9e6e3b; /* dégradé CTA, point d'arrivée */
-  --hl-ivory: #f4f1ea; /* blanc ivoire — texte principal sur fond sombre */
-  --hl-warm-gray: #9a9893; /* gris chaud — texte secondaire */
+  --hl-surface-secondary: #23221f; /* cartes secondaires */
+  --hl-bronze: #a6a198; /* texte secondaire / gris chaud */
+  --hl-copper: #b98a50; /* bronze principal — accent */
+  --hl-copper-light: #d2a66b; /* bronze clair — dégradé CTA, hover */
+  --hl-copper-dark: #b98a50; /* dégradé CTA, point d'arrivée */
+  --hl-ivory: #f2eee5; /* texte principal sur fond sombre */
+  --hl-warm-gray: #a6a198; /* texte secondaire */
   --hl-text-tertiary: #6e6c68; /* placeholder / texte tertiaire */
   --hl-inactive: #8e8c87; /* icônes/texte nav inactifs */
-  --hl-border: rgba(255, 255, 255, 0.1); /* bordures subtiles */
-  --hl-success: #68b970;
-  --hl-success-bg: rgba(46, 125, 50, 0.18);
-  --hl-success-border: rgba(104, 185, 112, 0.3);
-  --hl-warning: #e2ae67;
-  --hl-warning-bg: rgba(198, 146, 85, 0.14);
-  --hl-warning-border: rgba(226, 174, 103, 0.35);
-  --hl-error: #f87171; /* rouge — erreurs (= red-400) */
+  --hl-border: #44413a; /* bordures */
+  --hl-success: #65a77b;
+  --hl-success-bg: rgba(101, 167, 123, 0.16);
+  --hl-success-border: rgba(101, 167, 123, 0.35);
+  --hl-warning: #d6a34e;
+  --hl-warning-bg: rgba(214, 163, 78, 0.14);
+  --hl-warning-border: rgba(214, 163, 78, 0.35);
+  --hl-error: #c96c68;
+  --hl-error-bg: rgba(201, 108, 104, 0.16);
+  --hl-error-border: rgba(201, 108, 104, 0.35);
 
   /* Typographie */
-  --hl-font-serif: "Playfair Display", Georgia, serif;
+  --hl-font-serif: "Cormorant Garamond", Georgia, serif;
   --hl-font-sans: "Inter", system-ui, -apple-system, sans-serif;
 
   /* Espacements (échelle 4px) */

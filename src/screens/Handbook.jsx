@@ -1107,7 +1107,7 @@ const Handbook = ({ setScreen, lang }) => {
           <BookOpen color="#c69255" size={30} className="shrink-0 mt-1" />
           <div>
             <h2
-              style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "26px", fontWeight: 600, letterSpacing: "-0.01em" }}
+              style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "26px", fontWeight: 600, letterSpacing: "-0.01em" }}
             >
               {isFr ? "Base documentaire" : "Documentation base"}
             </h2>
