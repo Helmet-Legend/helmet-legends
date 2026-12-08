@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import monFondExpert from "../assets/helmet-hero-museum.png";
+import monFondExpert from "../assets/helmet-hero-museum.webp";
 import galleryHelmetIcon from "../assets/gallery-helmet-icon.webp";
 import { TexturedButton } from "../components/TexturedButton";
 import BottomNav from "../components/BottomNav";
@@ -188,18 +188,24 @@ export default function Home({
       </div>
 
       {/* --- HERO BANNER --- */}
-      <div style={{ position: "relative", height: "230px", margin: "4px 0 0" }}>
+      <div style={{ position: "relative", height: "260px", margin: "4px 0 0" }}>
         <div
           style={{
             position: "absolute",
             inset: 0,
-            background: "radial-gradient(ellipse 85% 75% at 72% 55%, rgba(198,146,85,0.22), transparent 70%)",
+            background: "radial-gradient(ellipse 85% 75% at 60% 60%, rgba(198,146,85,0.2), transparent 70%)",
           }}
         />
         <img
           src={monFondExpert}
-          alt={isFr ? "Casque militaire historique" : "Historical military helmet"}
-          style={{ width: "100%", height: "100%", objectFit: "cover", filter: "brightness(0.78) contrast(1.08) saturate(1.05)" }}
+          alt={isFr ? "Casque militaire historique Helmet Legends" : "Historical military helmet Helmet Legends"}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            objectPosition: "center 46%",
+            filter: "brightness(0.85) contrast(1.08) saturate(1.05)",
+          }}
         />
         <div style={{ position: "absolute", inset: 0, background: `linear-gradient(100deg, ${colors.background} 18%, rgba(28,26,23,0.25) 48%, transparent 70%)` }} />
         <div style={{ position: "absolute", inset: 0, background: `linear-gradient(0deg, ${colors.background} 0%, transparent 42%)` }} />
