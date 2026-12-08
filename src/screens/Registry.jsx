@@ -74,6 +74,7 @@ export default function Registry({
       className="h-screen overflow-y-auto"
       style={{ background: colors.background, color: colors.textPrimary, fontFamily: colors.fontSans, paddingBottom: "84px" }}
     >
+      <div className="lg:max-w-5xl lg:mx-auto">
       <div style={{ padding: "20px 20px 14px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <h1 style={{ fontFamily: colors.fontSerif, fontSize: "30px", fontWeight: 600, letterSpacing: "-0.01em" }}>
           {isFr ? "Ma collection" : "My collection"}
@@ -213,6 +214,7 @@ export default function Registry({
             ))}
           </div>
         )}
+      </div>
       </div>
 
       <BottomNav active="registry" onNavigate={setScreen} />

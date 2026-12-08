@@ -105,7 +105,7 @@ export default function PublicHelmet({ helmetId }) {
       )}
 
       {status === "found" && helmet && (
-        <div style={{ display: "flex", flexDirection: "column" }} className="lg:flex-row">
+        <div style={{ display: "flex", flexDirection: "column" }} className="lg:flex-row lg:max-w-5xl lg:mx-auto">
           <div
             style={{ position: "relative", height: "50vh", background: "#000", borderBottom: `1px solid ${colors.border}` }}
             className="lg:w-1/2 lg:h-auto lg:border-b-0 lg:border-r"
