@@ -69,6 +69,14 @@ const LotSearch = ({ setScreen, lang }) => {
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [stats, setStats] = useState(null);
   const [statsError, setStatsError] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  // --- LIEN DE MODÉRATION (Lot Search V5, Phase 3) ---
+  // L'accès réel est contrôlé par RLS côté serveur (voir LotModeration.jsx),
+  // ce test côté client ne fait qu'éviter d'afficher un lien inutile.
+  useEffect(() => {
+    supabase.rpc("am_i_admin").then(({ data }) => setIsAdmin(!!data));
+  }, []);
 
   // --- STATISTIQUES CALCULÉES CÔTÉ SERVEUR (Phase 6 V2) ---
   // Chargées une seule fois à l'ouverture de l'écran (payload minuscule,
@@ -170,6 +178,32 @@ const LotSearch = ({ setScreen, lang }) => {
             {isFr ? "← RETOUR" : "← BACK"}
           </button>
         </header>
+
+        {/* --- CONTRIBUTION (Lot Search V5, Phase 3) --- */}
+        {/* Lien discret : ne surcharge pas l'écran principal, mène vers un
+            parcours entièrement séparé (voir LOT_SEARCH_V5_UI_MOCKUPS.md §9). */}
+        <div style={styles.contributeRow}>
+          <button
+            style={styles.contributeLink}
+            onClick={() => setScreen && setScreen("submitlotmarking")}
+          >
+            {isFr ? "Signaler un marquage manquant" : "Report a missing marking"}
+          </button>
+          <button
+            style={styles.contributeLink}
+            onClick={() => setScreen && setScreen("mylotsubmissions")}
+          >
+            {isFr ? "Mes contributions" : "My contributions"}
+          </button>
+          {isAdmin && (
+            <button
+              style={styles.contributeLink}
+              onClick={() => setScreen && setScreen("lotmoderation")}
+            >
+              {isFr ? "Modération" : "Moderation"}
+            </button>
+          )}
+        </div>
 
         {/* --- ACCORDÉON DES STATISTIQUES --- */}
         <div style={styles.accordionWrapper}>
@@ -562,6 +596,22 @@ function ResultCard({ item, isFr, nearReason }) {
 // purement décoratives (bordures/séparateurs très discrets) restent
 // locales, elles ne faisaient pas partie de la palette de marque.
 const styles = {
+  contributeRow: {
+    display: "flex",
+    gap: 16,
+    justifyContent: "center",
+    margin: "0 0 20px",
+    flexWrap: "wrap",
+  },
+  contributeLink: {
+    background: "none",
+    border: "none",
+    color: colors.copperLight,
+    fontSize: 12,
+    textDecoration: "underline",
+    cursor: "pointer",
+    padding: 4,
+  },
   container: {
     position: "relative",
     height: "100vh",

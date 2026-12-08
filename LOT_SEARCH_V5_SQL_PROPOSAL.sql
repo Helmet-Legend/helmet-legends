@@ -253,9 +253,17 @@ alter table public.lot_submission_media enable row level security;
 -- 7. lot_submission_reviews (journal append-only de modération)
 -- ----------------------------------------------------------------------------
 
+-- Phase 3 : submission_id n'est PAS une clé étrangère avec cascade. C'est une
+-- référence "douce" intentionnelle : le journal de modération doit survivre
+-- à la suppression (purge) de la soumission d'origine. Si la FK portait
+-- "on delete cascade", purger une soumission effacerait silencieusement son
+-- historique de décisions — contraire à l'exigence Phase 3 "le journal ne
+-- doit pas dépendre d'une suppression en cascade de lot_submission_reviews".
+-- L'intégrité (une review doit correspondre à une soumission qui a existé)
+-- est assurée à l'écriture par le trigger ci-dessous, pas par une FK stricte.
 create table if not exists public.lot_submission_reviews (
   id uuid primary key default gen_random_uuid(),
-  submission_id uuid not null references public.lot_submissions(id) on delete cascade,
+  submission_id uuid not null,
   reviewer_id uuid not null references auth.users(id),
   decision text not null check (decision in (
     'mise_en_attente', 'infos_demandees', 'acceptee', 'refusee', 'archivee'
@@ -277,6 +285,9 @@ begin
   if not public.is_admin(NEW.reviewer_id) then
     raise exception 'reviewer_id (%) doit être un administrateur', NEW.reviewer_id;
   end if;
+  if not exists (select 1 from public.lot_submissions where id = NEW.submission_id) then
+    raise exception 'submission_id (%) ne correspond à aucune soumission existante', NEW.submission_id;
+  end if;
   return NEW;
 end;
 $$;
@@ -285,6 +296,42 @@ create trigger trg_lot_submission_reviews_admin_only
   before insert on public.lot_submission_reviews
   for each row
   execute function public.check_reviewer_is_admin();
+
+-- Phase 3 : chaque décision de modération laisse automatiquement une trace
+-- durable dans lot_change_log — structurel (trigger), pas une convention
+-- applicative qui pourrait être oubliée. internal_notes n'est PAS copié
+-- (minimisation des données personnelles) ; seul public_comment (déjà
+-- destiné à être visible du soumetteur) est repris.
+create or replace function public.record_review_in_change_log()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.lot_change_log (actor_id, action_type, target_table, target_id, after_state, justification)
+  values (
+    NEW.reviewer_id,
+    'submission_review_recorded',
+    'lot_submissions',
+    NEW.submission_id,
+    jsonb_build_object(
+      'review_id', NEW.id,
+      'submission_id', NEW.submission_id,
+      'decision', NEW.decision,
+      'public_comment', NEW.public_comment,
+      'decided_at', NEW.created_at
+    ),
+    format('Décision "%s" enregistrée par l''administrateur sur la soumission %s.', NEW.decision, NEW.submission_id)
+  );
+  return NEW;
+end;
+$$;
+
+create trigger trg_lot_submission_reviews_log
+  after insert on public.lot_submission_reviews
+  for each row
+  execute function public.record_review_in_change_log();
 
 -- Vue filtrée exposée au soumetteur (jamais internal_notes ni reviewer_id).
 create or replace view public.lot_submission_reviews_public as
@@ -323,7 +370,8 @@ create table if not exists public.lot_change_log (
     'manufacturer_alias_validated', 'historical_fact_validated', 'historical_fact_rejected',
     'submission_accepted', 'submission_rejected', 'submission_info_requested',
     'reference_exception_authorized', 'source_archived',
-    'admin_role_granted', 'admin_role_revoked', 'submission_purged'
+    'admin_role_granted', 'admin_role_revoked', 'submission_purged',
+    'submission_media_deleted', 'submission_review_recorded'
   )),
   target_table text not null,
   target_id uuid,

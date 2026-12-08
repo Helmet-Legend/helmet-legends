@@ -11,12 +11,20 @@
 -- La purge NE DOIT JAMAIS toucher :
 --   - DATABASE_ULTIME_NORMALISEE.json (le référentiel officiel)
 --   - lot_reference_registry, historical_sources, historical_facts, manufacturer_aliases
---   - lot_submission_reviews (journal, conservation durable)
 --   - lot_data_versions, lot_change_log (journaux d'audit)
 --
+-- Phase 3 : lot_submission_reviews n'est plus liée par une clé étrangère en
+-- cascade à lot_submissions (voir LOT_SEARCH_V5_SQL_PROPOSAL.sql §7, mis à
+-- jour). Les lignes de review d'une soumission purgée SURVIVENT donc à sa
+-- suppression — elles deviennent des enregistrements autonomes, pointant
+-- par valeur vers un submission_id qui n'existe plus dans lot_submissions,
+-- ce qui est le comportement voulu pour un journal d'audit permanent.
+--
 -- Ce script N'EST PAS exécuté automatiquement. Aucun cron n'est activé par
--- ce fichier. Il doit être testé hors production (branche Supabase) avant
--- toute activation réelle, conformément à l'autorisation Phase 2.
+-- ce fichier. **La purge automatique n'est PAS activée en production
+-- pendant la Phase 3**, conformément à l'autorisation Phase 3 §1 et §9 —
+-- cette fonction reste disponible pour un déclenchement manuel futur,
+-- jamais planifiée.
 -- ============================================================================
 
 
@@ -61,6 +69,22 @@ begin
     if dry_run then
       action := format('DRY-RUN : purge éligible (%s média(s) associé(s), à retirer de Cloudinary avant suppression SQL)', media_count);
     else
+      -- Trace de la suppression des médias, SÉPARÉMENT de la trace de
+      -- purge de la soumission (exigence Phase 3 : "tracer séparément les
+      -- suppressions de médias").
+      if media_count > 0 then
+        insert into public.lot_change_log (actor_id, action_type, target_table, target_id, before_state, justification)
+        select
+          actor_id,
+          'submission_media_deleted',
+          'lot_submission_media',
+          m.id,
+          jsonb_build_object('submission_id', rec.id, 'media_type', m.media_type, 'public_id', m.public_id),
+          format('Média supprimé dans le cadre de la purge de la soumission %s (statut "%s" expiré).', rec.id, rec.status)
+        from public.lot_submission_media m
+        where m.submission_id = rec.id;
+      end if;
+
       -- Trace avant suppression — avant_state complet pour audit.
       insert into public.lot_change_log (actor_id, action_type, target_table, target_id, before_state, justification)
       values (
@@ -75,8 +99,11 @@ begin
       -- Suppression SQL. La suppression Cloudinary (public_id) doit être
       -- effectuée par l'appelant (Edge Function) AVANT cet appel en mode
       -- dry_run=false, en lisant lot_submission_media au préalable — cette
-      -- fonction SQL ne fait aucun appel réseau externe.
-      delete from public.lot_submissions where id = rec.id; -- cascade sur lot_submission_media
+      -- fonction SQL ne fait aucun appel réseau externe. lot_submission_media
+      -- est supprimé en cascade (prévu), lot_submission_reviews NE l'est PAS
+      -- (voir note en tête de fichier) : les décisions de modération
+      -- survivent à la purge.
+      delete from public.lot_submissions where id = rec.id; -- cascade sur lot_submission_media uniquement
 
       action := format('SUPPRIMÉ (%s média(s) — purge Cloudinary à confirmer séparément par l''appelant)', media_count);
     end if;
@@ -94,26 +121,27 @@ $$;
 
 
 -- ----------------------------------------------------------------------------
--- 2. Minimisation des données personnelles dans le journal de modération
---    (lot_submission_reviews est conservé durablement, mais les colonnes
---    personnelles indirectes — via la soumission supprimée — ne doivent pas
---    devenir orphelines de façon incohérente : reviewer_id reste valide
---    (c'est un administrateur, pas une donnée personnelle sensible au même
---    titre), mais submission_id pointe vers une ligne supprimée après purge.
---    Décision retenue : ON DELETE CASCADE sur lot_submission_reviews
---    (déjà dans LOT_SEARCH_V5_SQL_PROPOSAL.sql) fait disparaître l'historique
---    de modération AVEC la soumission purgée.
+-- 2. Résolution de l'arbitrage Phase 3 (point ouvert en Phase 2 — RÉSOLU)
 --
---    Ceci contredirait "conservation durable du journal de modération" si
---    appliqué sans distinction. Résolution : avant toute purge réelle,
---    archiver un résumé minimal (sans photo, sans commentaire libre
---    personnel) dans lot_change_log lui-même (déjà fait à l'étape 1
---    ci-dessus, before_state), qui LUI reste permanent. Le "journal de
---    modération" à conservation durable visé par l'arbitrage est donc
---    interprété comme : le résumé dans lot_change_log (permanent), pas
---    nécessairement chaque ligne lot_submission_reviews brute une fois la
---    soumission elle-même purgée. Point à reconfirmer explicitement avant
---    activation réelle de la purge (voir LOT_SEARCH_V5_PHASE2_REPORT.md).
+--    lot_submission_reviews n'est plus liée par une FK en cascade à
+--    lot_submissions (LOT_SEARCH_V5_SQL_PROPOSAL.sql §7). Chaque ligne de
+--    review garde donc TOUS ses champs intacts après la purge de la
+--    soumission d'origine (submission_id, decision, created_at,
+--    public_comment, reviewer_id) — c'est le journal lui-même qui est
+--    durable, pas seulement un résumé dans lot_change_log. Le trigger
+--    `trg_lot_submission_reviews_log` (SQL_PROPOSAL §7) copie en plus un
+--    résumé minimal (sans internal_notes, qui peut contenir des
+--    observations personnelles sur le contributeur) dans lot_change_log
+--    à chaque décision — deux traces indépendantes et redondantes de la
+--    même information durable, l'une riche (lot_submission_reviews),
+--    l'autre minimisée et centralisée (lot_change_log).
+--
+--    internal_notes (réservé aux administrateurs, jamais exposé au
+--    contributeur) N'EST PAS minimisé a posteriori par ce script : il
+--    reste dans lot_submission_reviews, protégé par RLS (lecture admin
+--    uniquement) et par l'absence de toute politique update/delete sur
+--    cette table — aucune modification ordinaire n'est possible une fois
+--    une décision enregistrée.
 -- ----------------------------------------------------------------------------
 
 
