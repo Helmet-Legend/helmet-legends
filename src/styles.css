@@ -11,9 +11,9 @@
  */
 :root {
   /* Couleurs — direction "Musée Sombre / Archive Historique de Luxe" */
-  --hl-charcoal: #0e0e0f; /* noir charbon profond — fond principal */
-  --hl-graphite: #1a1a1c; /* surface — fond secondaire / cartes */
-  --hl-graphite-light: #222225; /* surface surélevée */
+  --hl-charcoal: #1c1a17; /* charbon éclairci — fond principal */
+  --hl-graphite: #2a2824; /* surface — fond secondaire / cartes */
+  --hl-graphite-light: #34312c; /* surface surélevée */
   --hl-bronze: #9a9893; /* texte secondaire / gris chaud */
   --hl-copper: #c69255; /* or / bronze patiné — accent principal */
   --hl-copper-light: #c9975b; /* dégradé CTA, point de départ */
@@ -22,7 +22,7 @@
   --hl-warm-gray: #9a9893; /* gris chaud — texte secondaire */
   --hl-text-tertiary: #6e6c68; /* placeholder / texte tertiaire */
   --hl-inactive: #8e8c87; /* icônes/texte nav inactifs */
-  --hl-border: rgba(255, 255, 255, 0.08); /* bordures subtiles */
+  --hl-border: rgba(255, 255, 255, 0.1); /* bordures subtiles */
   --hl-success: #68b970;
   --hl-success-bg: rgba(46, 125, 50, 0.18);
   --hl-success-border: rgba(104, 185, 112, 0.3);

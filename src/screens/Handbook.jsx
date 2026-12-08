@@ -1092,14 +1092,14 @@ const Handbook = ({ setScreen, lang }) => {
   return (
     <div
       className="min-h-screen relative overflow-hidden"
-      style={{ background: "#0e0e0f", color: "#f4f1ea", fontFamily: "'Inter', system-ui, sans-serif" }}
+      style={{ background: "#1c1a17", color: "#f4f1ea", fontFamily: "'Inter', system-ui, sans-serif" }}
     >
       <div className="relative z-10 p-5 pb-32 max-w-2xl mx-auto h-screen overflow-y-auto custom-scrollbar">
         <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 20 }}>
           <button
             onClick={() => setScreen("home")}
             className="shrink-0 mt-1 w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95"
-            style={{ background: "#1a1a1c", border: "1px solid rgba(255,255,255,0.08)" }}
+            style={{ background: "#2a2824", border: "1px solid rgba(255,255,255,0.1)" }}
             aria-label={isFr ? "Retour" : "Back"}
           >
             <ArrowLeft size={16} color="#f4f1ea" />
@@ -1120,7 +1120,7 @@ const Handbook = ({ setScreen, lang }) => {
         </div>
 
         <div
-          style={{ display: "flex", alignItems: "center", gap: 8, background: "#1a1a1c", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12, height: 44, padding: "0 14px", marginBottom: 24 }}
+          style={{ display: "flex", alignItems: "center", gap: 8, background: "#2a2824", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, height: 44, padding: "0 14px", marginBottom: 24 }}
         >
           <Search size={16} strokeWidth={1.75} color="#8e8c87" />
           <input
@@ -1141,7 +1141,7 @@ const Handbook = ({ setScreen, lang }) => {
           {filteredSections.map((section) => (
             <div
               key={section.id}
-              style={{ background: "#1a1a1c", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 16, overflow: "hidden" }}
+              style={{ background: "#2a2824", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 16, overflow: "hidden" }}
             >
               <button
                 onClick={() => toggleSection(section.id)}
@@ -1161,7 +1161,7 @@ const Handbook = ({ setScreen, lang }) => {
               {openSection === section.id && (
                 <div
                   className="p-6 pt-0 text-base leading-relaxed"
-                  style={{ borderTop: "1px solid rgba(255,255,255,0.08)", color: "#c8c5be" }}
+                  style={{ borderTop: "1px solid rgba(255,255,255,0.1)", color: "#c8c5be" }}
                 >
                   {section.content}
                 </div>
@@ -1170,7 +1170,7 @@ const Handbook = ({ setScreen, lang }) => {
           ))}
         </div>
 
-        <div className="mt-8 p-5 rounded-2xl text-center" style={{ background: "#1a1a1c", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <div className="mt-8 p-5 rounded-2xl text-center" style={{ background: "#2a2824", border: "1px solid rgba(255,255,255,0.1)" }}>
           <p className="text-xs uppercase tracking-widest" style={{ color: "#6e6c68" }}>
             Helmet Legends Forensic Database v4.1 — Reference Sources
           </p>

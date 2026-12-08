@@ -5,10 +5,10 @@
 // LotSearch.jsx). Toute nouvelle couleur/espacement doit venir d'ici,
 // pas être redéfini localement dans un écran.
 export const colors = {
-  background: "#0e0e0f",
-  surface: "#1a1a1c",
-  surfaceElevated: "#222225",
-  border: "rgba(255, 255, 255, 0.08)",
+  background: "#1c1a17",
+  surface: "#2a2824",
+  surfaceElevated: "#34312c",
+  border: "rgba(255, 255, 255, 0.1)",
   accent: "#c69255",
   accentGradientFrom: "#c9975b",
   accentGradientTo: "#9e6e3b",

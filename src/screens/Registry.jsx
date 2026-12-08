@@ -100,9 +100,9 @@ export default function Registry({
                   fontSize: "12.5px",
                   whiteSpace: "nowrap",
                   fontWeight: active ? 700 : 500,
-                  background: active ? "#a87946" : "#161618",
+                  background: active ? "#a87946" : "#1f1d1a",
                   color: active ? colors.textPrimary : "#c8c5be",
-                  border: active ? "none" : "1px solid #333338",
+                  border: active ? "none" : "1px solid #3d3933",
                 }}
               >
                 {label}

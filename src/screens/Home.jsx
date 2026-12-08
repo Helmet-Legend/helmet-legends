@@ -189,12 +189,20 @@ export default function Home({
 
       {/* --- HERO BANNER --- */}
       <div style={{ position: "relative", height: "230px", margin: "4px 0 0" }}>
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "radial-gradient(ellipse 85% 75% at 72% 55%, rgba(198,146,85,0.22), transparent 70%)",
+          }}
+        />
         <img
           src={monFondExpert}
           alt={isFr ? "Casque militaire historique" : "Historical military helmet"}
-          style={{ width: "100%", height: "100%", objectFit: "cover", filter: "brightness(0.5) contrast(1.05)" }}
+          style={{ width: "100%", height: "100%", objectFit: "cover", filter: "brightness(0.78) contrast(1.08) saturate(1.05)" }}
         />
-        <div style={{ position: "absolute", inset: 0, background: `linear-gradient(0deg, ${colors.background} 0%, transparent 60%)` }} />
+        <div style={{ position: "absolute", inset: 0, background: `linear-gradient(100deg, ${colors.background} 18%, rgba(28,26,23,0.25) 48%, transparent 70%)` }} />
+        <div style={{ position: "absolute", inset: 0, background: `linear-gradient(0deg, ${colors.background} 0%, transparent 42%)` }} />
         <div style={{ position: "absolute", left: 20, top: 22, right: 90 }}>
           <div style={{ fontFamily: colors.fontSerif, fontSize: "28px", fontWeight: 700, lineHeight: 1.1 }}>
             {isFr ? "Votre collection" : "Your collection"}
