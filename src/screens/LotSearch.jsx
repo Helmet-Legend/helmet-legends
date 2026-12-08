@@ -41,13 +41,22 @@ const MFR_DISPLAY_ORDER = ["ET", "EF", "SE", "NS", "CKL", "Q", "HKP"];
 
 const RESULTS_PAGE_SIZE = 20;
 
+// --- STATUTS DE RÉSULTAT (Lot Search V4) — jamais confondus ---
+// Voir LOT_SEARCH_V4_SPEC.md section 4.
+const STATUS_LABELS = {
+  EXACT: { fr: "EXACT", en: "EXACT", color: "#5a9c6e" },
+  NORMALISE: { fr: "NORMALISÉ", en: "NORMALIZED", color: "#3c7ca8" },
+  PROCHE: { fr: "PROCHE — NON CONFIRMÉ", en: "CLOSE — UNCONFIRMED", color: "#b98a50" },
+};
+
 const LotSearch = ({ setScreen, lang }) => {
   const isFr = lang === "fr";
   const [dbLoading, setDbLoading] = useState(false);
   const [dbError, setDbError] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedMfr, setSelectedMfr] = useState("ET");
-  const [results, setResults] = useState([]);
+  const [selectedBranch, setSelectedBranch] = useState("");
+  const [searchResult, setSearchResult] = useState(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [visibleCount, setVisibleCount] = useState(RESULTS_PAGE_SIZE);
   const [isStatsOpen, setIsStatsOpen] = useState(false);
@@ -86,17 +95,29 @@ const LotSearch = ({ setScreen, lang }) => {
     setDbError(false);
     try {
       const { data, error } = await supabase.functions.invoke("search-lot-registry", {
-        body: { action: "search", manufacturer: selectedMfr, lotNumber: searchTerm },
+        body: {
+          action: "search",
+          manufacturer: selectedMfr,
+          lotNumber: searchTerm,
+          branch: selectedBranch || undefined,
+        },
       });
-      if (error) throw error;
-      setResults(data?.results || []);
+      // Une erreur réseau/serveur est une ERREUR TECHNIQUE, jamais un
+      // "aucun résultat" — ces deux états ne doivent jamais être confondus.
+      if (error || data?.status === "ERREUR_TECHNIQUE") throw error || new Error(data?.error);
+      setSearchResult(data);
       setHasSearched(true);
       setVisibleCount(RESULTS_PAGE_SIZE);
-      // --- INDICATEUR HEBDOMADAIRE (Phase 15.2) : usage réel de la recherche ---
+      const totalFound = (data?.exact?.length || 0) + (data?.normalized?.length || 0);
       logEvent("lot_search_performed", {
         manufacturer: selectedMfr,
-        result_count: data?.results?.length || 0,
+        status: data?.status,
+        result_count: totalFound,
+        near_count: data?.near?.length || 0,
       });
+      if (data?.status === "NON_TROUVE") {
+        logEvent("lot_search_no_result", { manufacturer: selectedMfr, lot_number: searchTerm });
+      }
     } catch (err) {
       console.error(err);
       setDbError(true);
@@ -282,6 +303,23 @@ const LotSearch = ({ setScreen, lang }) => {
                 <option value="EF">EF (Fulda)</option>
               </select>
             </div>
+            <div style={{ flex: 1 }}>
+              <label style={styles.fieldLabel}>
+                {isFr ? "BRANCHE (OPTIONNEL)" : "BRANCH (OPTIONAL)"}
+              </label>
+              <select
+                value={selectedBranch}
+                onChange={(e) => setSelectedBranch(e.target.value)}
+                style={styles.select}
+              >
+                <option value="">{isFr ? "— Non précisé —" : "— Unspecified —"}</option>
+                <option value="Heer">Heer</option>
+                <option value="Luftwaffe">Luftwaffe</option>
+                <option value="Kriegsmarine">Kriegsmarine</option>
+                <option value="Waffen-SS">Waffen-SS</option>
+                <option value="Polizei">Polizei</option>
+              </select>
+            </div>
             <div style={{ flex: 1.5 }}>
               <label style={styles.fieldLabel}>
                 {isFr ? "NUMÉRO DE LOT" : "LOT NUMBER"}
@@ -347,112 +385,160 @@ const LotSearch = ({ setScreen, lang }) => {
             }
           />
         )}
-        {hasSearched && results.length === 0 && (
-          <div style={styles.emptyState}>
-            <SearchX size={48} strokeWidth={1.5} color="#444" />
-            <p style={styles.emptyStateTitle}>
-              {isFr ? "Aucun résultat" : "No results"}
-            </p>
-            <p style={styles.emptyStateHint}>
-              {isFr
-                ? "Aucune entrée ne correspond à ce fabricant et ce numéro de lot. Vérifiez le numéro, ou essayez un autre fabricant."
-                : "No entry matches this manufacturer and lot number. Check the number, or try another manufacturer."}
-            </p>
-          </div>
-        )}
-        {hasSearched && results.length > 0 && (
-          <p style={styles.resultsSummary}>
-            {isFr
-              ? `${results.length} résultat${
-                  results.length > 1 ? "s" : ""
-                } trouvé${results.length > 1 ? "s" : ""}`
-              : `${results.length} result${
-                  results.length > 1 ? "s" : ""
-                } found`}
-          </p>
-        )}
-        <div style={styles.resultsContainer}>
-          {results.slice(0, visibleCount).map((item, idx) => {
-            const config = BRANCH_CONFIG[item.branch] || BRANCH_CONFIG.default;
-            return (
-              <div key={idx} style={styles.expertCard}>
-                <div
-                  style={{
-                    ...styles.cardSideDecoration,
-                    backgroundColor: config.bg,
-                  }}
-                />
-                <div style={styles.cardHeader}>
-                  <div style={{ flex: 1 }}>
-                    <span style={styles.sourceText}>
-                      {isFr ? "SOURCE" : "SOURCE"} : {item.sources[0]}
-                    </span>
-                    <h2 style={styles.helmetTitle}>
-                      {item.model} {item.manufacturer} {item.size || ""}
-                    </h2>
-                    <div style={styles.badgeRow}>
-                      <span
-                        style={{
-                          ...styles.branchBadge,
-                          backgroundColor: config.bg,
-                        }}
-                      >
-                        {config === BRANCH_CONFIG.default
-                          ? isFr
-                            ? "À CONFIRMER"
-                            : "TO CONFIRM"
-                          : config.label}
-                      </span>
-                      {item.insignia_type && (
-                        <span style={styles.insigniaBadge}>
-                          {item.insignia_type}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div style={styles.stampArea}>
-                    <div style={styles.lotStamp}>#{item.lot_raw}</div>
-                    {config.img && (
-                      <img
-                        src={config.img}
-                        alt="insigne"
-                        style={styles.largeMiniature}
-                      />
-                    )}
-                  </div>
+
+        {hasSearched && searchResult && (() => {
+          const { status, exact = [], normalized = [], near = [], compatibility } = searchResult;
+          const confirmed = [...exact, ...normalized];
+
+          return (
+            <>
+              {/* --- INCOHÉRENCE FABRICANT/BRANCHE : bandeau distinct, jamais mélangé au statut de correspondance --- */}
+              {compatibility && compatibility.level === "never" && (
+                <div style={styles.incoherenceBanner}>
+                  {isFr
+                    ? `INCOHÉRENCE MAJEURE — la combinaison fabricant/branche ne correspond pas aux règles de compatibilité documentées dans notre base.`
+                    : `MAJOR INCONSISTENCY — this manufacturer/branch combination does not match the compatibility rules documented in our database.`}
                 </div>
-                <div style={styles.dataSection}>
-                  <p style={styles.dataValue}>
-                    {item.decals?.description_brute ||
-                      (isFr ? "ND" : "N/A")}
+              )}
+              {compatibility && compatibility.level === "rare" && (
+                <div style={styles.vigilanceBanner}>
+                  {isFr
+                    ? `VIGILANCE — cette combinaison fabricant/branche est rare et documentée de façon limitée.`
+                    : `CAUTION — this manufacturer/branch combination is rare and only loosely documented.`}
+                </div>
+              )}
+
+              {status === "NON_TROUVE" && (
+                <div style={styles.emptyState}>
+                  <SearchX size={48} strokeWidth={1.5} color="#444" />
+                  <p style={styles.emptyStateTitle}>
+                    {isFr ? "Aucun résultat trouvé" : "No result found"}
                   </p>
-                  {item.decals?.notes && (
-                    <div style={styles.expertNotes}>
-                      <span style={{ color: "#d3791d", fontWeight: "bold" }}>
-                        {isFr ? "EXPERTISE :" : "EXPERT NOTE:"}
-                      </span>{" "}
-                      {item.decals.notes}
-                    </div>
-                  )}
+                  <p style={styles.emptyStateHint}>
+                    {isFr
+                      ? "Aucun numéro correspondant à votre recherche n'a été identifié dans notre base documentaire pour ce fabricant."
+                      : "No number matching your search was identified in our documentary database for this manufacturer."}
+                  </p>
+                  <p style={{ ...styles.emptyStateHint, marginTop: 8, fontStyle: "normal" }}>
+                    {isFr
+                      ? "Vérifiez le numéro, essayez un autre fabricant, ou recommencez une recherche."
+                      : "Check the number, try another manufacturer, or start a new search."}
+                  </p>
                 </div>
+              )}
+
+              {confirmed.length > 0 && (
+                <p style={styles.resultsSummary}>
+                  {isFr
+                    ? `${confirmed.length} résultat${confirmed.length > 1 ? "s" : ""} trouvé${confirmed.length > 1 ? "s" : ""}`
+                    : `${confirmed.length} result${confirmed.length > 1 ? "s" : ""} found`}
+                </p>
+              )}
+
+              <div style={styles.resultsContainer}>
+                {confirmed.slice(0, visibleCount).map((item, idx) => (
+                  <ResultCard key={idx} item={item} isFr={isFr} />
+                ))}
               </div>
-            );
-          })}
-        </div>
-        {visibleCount < results.length && (
-          <button
-            onClick={() => setVisibleCount((c) => c + RESULTS_PAGE_SIZE)}
-            style={styles.loadMoreBtn}
-          >
-            {isFr
-              ? `VOIR PLUS (${results.length - visibleCount} restants)`
-              : `SHOW MORE (${results.length - visibleCount} remaining)`}
-          </button>
-        )}
+
+              {confirmed.length > visibleCount && (
+                <button
+                  onClick={() => setVisibleCount((c) => c + RESULTS_PAGE_SIZE)}
+                  style={styles.loadMoreBtn}
+                >
+                  {isFr
+                    ? `VOIR PLUS (${confirmed.length - visibleCount} restants)`
+                    : `SHOW MORE (${confirmed.length - visibleCount} remaining)`}
+                </button>
+              )}
+
+              {/* --- NIVEAU 3 : références proches, jamais présentées comme confirmées --- */}
+              {confirmed.length === 0 && near.length > 0 && (
+                <div style={styles.nearSection}>
+                  <p style={styles.nearSectionTitle}>
+                    {isFr
+                      ? "Aucune correspondance exacte. Voici quelques références proches à examiner."
+                      : "No exact match. Here are some close references to examine."}
+                  </p>
+                  {near.map((item, idx) => (
+                    <ResultCard key={idx} item={item} isFr={isFr} nearReason={item.near_reason} />
+                  ))}
+                </div>
+              )}
+            </>
+          );
+        })()}
       </div>
     </div>
   );
 };
+
+// --- CARTE DE RÉSULTAT (Lot Search V4) ---
+// Affiche un badge de statut explicite (EXACT / NORMALISÉ / PROCHE) et,
+// pour un résultat NORMALISÉ, le numéro saisi à côté du numéro retrouvé
+// avec l'explication de la règle appliquée. Pour un résultat PROCHE,
+// affiche toujours la raison pour laquelle il est montré, et jamais
+// comme une correspondance confirmée.
+function ResultCard({ item, isFr, nearReason }) {
+  const config = BRANCH_CONFIG[item.branch] || BRANCH_CONFIG.default;
+  const statusKey = item.match_type === "exact" ? "EXACT" : item.match_type === "normalized" ? "NORMALISE" : "PROCHE";
+  const statusInfo = STATUS_LABELS[statusKey];
+
+  return (
+    <div style={styles.expertCard}>
+      <div style={{ ...styles.cardSideDecoration, backgroundColor: config.bg }} />
+      <div style={styles.cardHeader}>
+        <div style={{ flex: 1 }}>
+          <div style={styles.badgeRow}>
+            <span style={{ ...styles.statusBadge, backgroundColor: statusInfo.color }}>
+              {isFr ? statusInfo.fr : statusInfo.en}
+            </span>
+          </div>
+          <span style={styles.sourceText}>
+            {isFr ? "SOURCE" : "SOURCE"} : {item.sources?.[0] || (isFr ? "non documentée" : "undocumented")}
+          </span>
+          <h2 style={styles.helmetTitle}>
+            {item.model} {item.manufacturer} {item.size || ""}
+          </h2>
+          <div style={styles.badgeRow}>
+            <span style={{ ...styles.branchBadge, backgroundColor: config.bg }}>
+              {config === BRANCH_CONFIG.default ? (isFr ? "À CONFIRMER" : "TO CONFIRM") : config.label}
+            </span>
+            {item.insignia_type && <span style={styles.insigniaBadge}>{item.insignia_type}</span>}
+          </div>
+          {item.match_type === "normalized" && (
+            <p style={styles.normalizationNote}>
+              {isFr
+                ? `Correspondance obtenue après normalisation du numéro (saisi : "${item.input_normalized}").`
+                : `Match obtained after normalizing the number (typed: "${item.input_normalized}").`}
+            </p>
+          )}
+          {nearReason && <p style={styles.normalizationNote}>{nearReason}</p>}
+          {item.data_status === "donnees_insuffisantes" && (
+            <p style={styles.insufficientDataNote}>
+              {isFr
+                ? `DONNÉES INSUFFISANTES — le marquage documenté contient une information additionnelle ("${item.extra}") non interprétée automatiquement.`
+                : `INSUFFICIENT DATA — the documented marking contains additional information ("${item.extra}") not automatically interpreted.`}
+            </p>
+          )}
+        </div>
+        <div style={styles.stampArea}>
+          <div style={styles.lotStamp}>#{item.lot_raw}</div>
+          {config.img && <img src={config.img} alt="insigne" style={styles.largeMiniature} />}
+        </div>
+      </div>
+      <div style={styles.dataSection}>
+        <p style={styles.dataValue}>{item.decals?.description_brute || (isFr ? "ND" : "N/A")}</p>
+        {item.decals?.notes && (
+          <div style={styles.expertNotes}>
+            <span style={{ color: "#d3791d", fontWeight: "bold" }}>{isFr ? "EXPERTISE :" : "EXPERT NOTE:"}</span>{" "}
+            {item.decals.notes}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 // --- PALETTE : système de design partagé (Phase 8.2) ---
 // Cet écran utilisait auparavant sa propre palette inline (#050505,
@@ -801,6 +887,62 @@ const styles = {
     fontSize: "0.9rem",
     color: "#888",
     marginTop: "15px",
+  },
+
+  statusBadge: {
+    display: "inline-block",
+    padding: "4px 10px",
+    fontSize: "0.65rem",
+    fontWeight: "bold",
+    color: "#fff",
+    borderRadius: "3px",
+    letterSpacing: "0.5px",
+    marginBottom: "10px",
+  },
+  normalizationNote: {
+    fontSize: "0.75rem",
+    color: colors.copper,
+    fontStyle: "italic",
+    marginTop: "8px",
+    marginBottom: 0,
+  },
+  insufficientDataNote: {
+    fontSize: "0.75rem",
+    color: colors.warning || "#d6a34e",
+    fontStyle: "italic",
+    marginTop: "8px",
+    marginBottom: 0,
+  },
+  incoherenceBanner: {
+    background: "rgba(201, 108, 104, 0.16)",
+    border: "1px solid rgba(201, 108, 104, 0.4)",
+    color: "#e08c88",
+    padding: "16px 20px",
+    borderRadius: radii.md,
+    fontSize: "0.8rem",
+    fontWeight: "bold",
+    marginBottom: "20px",
+  },
+  vigilanceBanner: {
+    background: "rgba(214, 163, 78, 0.14)",
+    border: "1px solid rgba(214, 163, 78, 0.4)",
+    color: "#d6a34e",
+    padding: "16px 20px",
+    borderRadius: radii.md,
+    fontSize: "0.8rem",
+    fontWeight: "bold",
+    marginBottom: "20px",
+  },
+  nearSection: {
+    marginTop: "10px",
+    paddingTop: "20px",
+    borderTop: "1px dashed #333",
+  },
+  nearSectionTitle: {
+    fontSize: "0.8rem",
+    color: colors.warmGray,
+    marginBottom: "16px",
+    fontStyle: "italic",
   },
 };
 
