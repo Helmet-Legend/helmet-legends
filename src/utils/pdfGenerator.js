@@ -58,11 +58,14 @@ export const generateHelmetPDF = async (helmet, lang = "fr") => {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const isFr = lang === "fr";
 
-  const gold = [173, 138, 86];
-  const brightGold = "ceac5d";
-  const bg = [26, 24, 18];
-  const textCrème = [229, 229, 229];
-  const muted = [140, 140, 140];
+  // Couleurs exactes du design system (src/styles/tokens.js) — accent
+  // bronze, fond anthracite, texte ivoire/gris chaud — pour que le
+  // passeport PDF reste visuellement identique à l'application.
+  const gold = [185, 138, 80]; // colors.accent #B98A50
+  const brightGold = "d2a66b"; // colors.accentLight #D2A66B
+  const bg = [23, 23, 20]; // colors.background #171714
+  const textCrème = [242, 238, 229]; // colors.textPrimary #F2EEE5
+  const muted = [166, 161, 152]; // colors.textSecondary #A6A198
 
   // Fond sombre
   doc.setFillColor(bg[0], bg[1], bg[2]);
@@ -126,7 +129,7 @@ export const generateHelmetPDF = async (helmet, lang = "fr") => {
     const qrImageUrl = helmetUrl
       ? `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(
           helmetUrl
-        )}&color=${brightGold}&bgcolor=1a1812`
+        )}&color=${brightGold}&bgcolor=171714`
       : null;
     const qrBase64 = qrImageUrl ? await getImageData(qrImageUrl) : null;
     if (qrBase64) {
