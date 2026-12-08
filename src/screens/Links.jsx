@@ -1,6 +1,7 @@
-import React from "react";
 import { ArrowLeft, Link2, Facebook, Globe, ExternalLink } from "lucide-react";
 import { translations } from "../data/translations";
+import { colors, fonts } from "../styles/tokens";
+import EmptyState from "../components/EmptyState";
 
 // Ajoute une entrée ici pour chaque nouveau lien externe utile.
 const USEFUL_LINKS = [
@@ -50,27 +51,60 @@ const USEFUL_LINKS = [
 
 export default function Links({ setScreen, lang = "fr" }) {
   const t = (translations[lang] || translations["fr"]).links;
-  const isFr = lang === "fr";
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#1a1812] text-[#d0c7a8] font-serif relative">
-      <div className="relative z-10 p-4 md:p-8 pb-32 max-w-2xl mx-auto">
-        <div className="sticky top-0 z-20 flex items-center justify-between mb-8 border-b-2 border-amber-800 pb-4 backdrop-blur-xl bg-black/40 p-4 rounded-2xl shadow-2xl">
-          <div className="flex items-center gap-3">
-            <Link2 className="text-amber-500" size={28} />
-            <h2 className="text-xl md:text-2xl font-black uppercase italic tracking-tighter">
+    <div
+      style={{
+        height: "100vh",
+        overflowY: "auto",
+        background: colors.background,
+        color: colors.textPrimary,
+        fontFamily: fonts.fontSans,
+      }}
+    >
+      <div style={{ position: "relative", zIndex: 10, padding: 16, paddingBottom: 128, maxWidth: 640, margin: "0 auto" }}>
+        <div
+          style={{
+            position: "sticky",
+            top: 0,
+            zIndex: 20,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: 32,
+            borderBottom: `1px solid ${colors.border}`,
+            paddingBottom: 16,
+            background: `${colors.background}e6`,
+            backdropFilter: "blur(16px)",
+            padding: 16,
+            borderRadius: 16,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <Link2 color={colors.accent} size={26} />
+            <h2 style={{ fontFamily: fonts.fontSerif, fontSize: 22, fontWeight: 700, color: colors.textPrimary, margin: 0 }}>
               {t.title}
             </h2>
           </div>
           <button
             onClick={() => setScreen("home")}
-            className="p-2 bg-amber-900/40 rounded-full border border-amber-700/50 text-amber-500 hover:bg-amber-600 hover:text-black transition-all"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 40,
+              height: 40,
+              background: colors.surfaceSecondary,
+              borderRadius: "50%",
+              border: `1px solid ${colors.border}`,
+              color: colors.accent,
+            }}
           >
             <ArrowLeft size={20} />
           </button>
         </div>
 
-        <div className="space-y-4">
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {USEFUL_LINKS.map((link) => {
             const Icon = link.icon;
             return (
@@ -79,31 +113,50 @@ export default function Links({ setScreen, lang = "fr" }) {
                 href={link.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-center gap-4 bg-black/60 backdrop-blur-lg border border-amber-900/30 rounded-2xl p-5 hover:border-amber-500/50 transition-all duration-300 shadow-xl"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 16,
+                  background: colors.surface,
+                  border: `1px solid ${colors.border}`,
+                  borderRadius: 16,
+                  padding: 20,
+                  textDecoration: "none",
+                  color: "inherit",
+                }}
               >
-                <div className="p-3 bg-amber-900/20 rounded-xl border border-amber-900/40 text-amber-500 flex-shrink-0">
-                  <Icon size={24} />
+                <div
+                  style={{
+                    padding: 12,
+                    background: colors.surfaceSecondary,
+                    borderRadius: 12,
+                    border: `1px solid ${colors.border}`,
+                    color: colors.accent,
+                    flexShrink: 0,
+                    display: "flex",
+                  }}
+                >
+                  <Icon size={22} />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-black uppercase tracking-wide text-[#f0ede0]">
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{ fontSize: 14, fontWeight: 700, color: colors.textPrimary, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                     {t[link.labelKey]}
                   </p>
-                  <p className="text-xs italic opacity-60 truncate">
+                  <p style={{ fontSize: 12, fontStyle: "italic", color: colors.textTertiary, margin: "4px 0 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                     {t[link.descKey]}
                   </p>
                 </div>
-                <ExternalLink
-                  size={16}
-                  className="text-amber-700 group-hover:text-amber-400 transition-colors flex-shrink-0"
-                />
+                <ExternalLink size={16} color={colors.textTertiary} style={{ flexShrink: 0 }} />
               </a>
             );
           })}
 
           {USEFUL_LINKS.length === 0 && (
-            <p className="text-center text-sm italic opacity-40 py-10">
-              {isFr ? "Aucun lien pour le moment." : "No links yet."}
-            </p>
+            <EmptyState
+              icon={Link2}
+              title={lang === "fr" ? "Aucun lien" : "No links"}
+              description={lang === "fr" ? "Aucun lien pour le moment." : "No links yet."}
+            />
           )}
         </div>
       </div>
