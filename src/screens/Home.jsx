@@ -216,6 +216,9 @@ export default function Home({
         </div>
       </div>
 
+      {/* --- CONTENU PRINCIPAL (largeur bornée sur desktop, pleine largeur inchangée sur mobile) --- */}
+      <div className="lg:max-w-3xl lg:mx-auto">
+
       {/* --- GRILLE KPI --- */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "10px", padding: "16px 20px 0" }}>
         <StatCard value={collectionCount} label={isFr ? "casques" : "helmets"} onClick={() => setScreen("registry")} />
@@ -359,6 +362,8 @@ export default function Home({
             <LayoutDashboard size={14} /> {isFr ? "Tableau de bord" : "Dashboard"}
           </button>
         )}
+      </div>
+
       </div>
 
       <BottomNav active="home" onNavigate={setScreen} />
