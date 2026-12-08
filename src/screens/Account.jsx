@@ -186,6 +186,25 @@ export default function Account({ setScreen, lang, setLang, user, profile, onCha
 
     setDeleting(true);
     setDeleteError("");
+
+    // --- NETTOYAGE DES MÉDIAS CLOUDINARY (Passe 3.2) ---
+    // Appelé avant la suppression du compte : liste et supprime les
+    // médias Cloudinary possédés par l'utilisateur (via RLS, jamais
+    // ceux d'un autre compte). Un échec ici est tracé côté serveur
+    // (table media_deletion_log) mais ne doit jamais bloquer
+    // silencieusement la suppression du compte elle-même.
+    try {
+      const { data: mediaResult } = await supabase.functions.invoke("delete-account-media");
+      if (mediaResult?.summary?.errors > 0) {
+        console.warn(
+          "Suppression de compte : certains médias Cloudinary n'ont pas pu être supprimés.",
+          mediaResult.summary
+        );
+      }
+    } catch (mediaErr) {
+      console.warn("Suppression de compte : nettoyage des médias Cloudinary indisponible.", mediaErr);
+    }
+
     const { error: rpcError } = await supabase.rpc("delete_own_account");
     if (rpcError) {
       setDeleting(false);
