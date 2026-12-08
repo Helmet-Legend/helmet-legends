@@ -48,6 +48,11 @@ function normalizeLotNumber(input: string | undefined | null) {
   return { original, normalized: value, rules };
 }
 
+// Correctif V4.1 (synchronisé avec src/utils/lotNumberNormalization.js) :
+// le premier token est repassé par normalizeLotNumber() avant de
+// devenir la clé, pour rester symétrique avec la saisie utilisateur
+// (voir LOT_SEARCH_V41_REGRESSION.md — bug découvert sur les marquages
+// contenant un slash, ex. "R053/8?").
 function extractLotKey(lotRaw: string | undefined | null): { key: string | null; extra: string | null } {
   if (!lotRaw) return { key: null, extra: null };
   const tokens = lotRaw.normalize("NFKC").trim().toUpperCase().split(/\s+/).filter(Boolean);
@@ -55,7 +60,8 @@ function extractLotKey(lotRaw: string | undefined | null): { key: string | null;
     tokens.pop();
   }
   if (tokens.length === 0) return { key: null, extra: null };
-  const [key, ...rest] = tokens;
+  const [rawKey, ...rest] = tokens;
+  const key = normalizeLotNumber(rawKey).normalized;
   return { key, extra: rest.length > 0 ? rest.join(" ") : null };
 }
 
