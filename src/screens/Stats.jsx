@@ -1,7 +1,3 @@
-import React from "react";
-// --- FOND D'ÉCRAN ---
-import monFondExpert from "../assets/helmet-bg.webp";
-
 import {
   PieChart,
   ArrowLeft,
@@ -10,6 +6,7 @@ import {
   Factory,
   Layers,
 } from "lucide-react";
+import { colors, fonts } from "../styles/tokens";
 
 export default function Stats({ setScreen, helmets = [], lang }) {
   const isFr = lang === "fr";
@@ -31,47 +28,68 @@ export default function Stats({ setScreen, helmets = [], lang }) {
   const getPercent = (value) => (total > 0 ? (value / total) * 100 : 0);
 
   return (
-    <div className="min-h-screen bg-[#1a1812] text-[#d0c7a8] font-serif relative overflow-hidden">
-      {/* BACKGROUND (FLOU À 5px COMME LES AUTRES) */}
-      <div
-        className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat scale-110 pointer-events-none"
-        style={{
-          backgroundImage: `url(${monFondExpert})`,
-          filter: "brightness(0.2) blur(5px)",
-        }}
-      ></div>
-
-      <div className="relative z-10 p-6 max-w-2xl mx-auto h-screen overflow-y-auto pb-20">
-        {/* HEADER STYLE "LABO" */}
-        <div className="flex items-center justify-between mb-8 border-b-2 border-amber-800 pb-4 backdrop-blur-md bg-black/20 p-4 rounded-t-2xl">
-          <div className="flex items-center gap-3">
-            <PieChart className="text-amber-500" size={28} />
-            <h2 className="text-2xl font-black uppercase italic tracking-tighter">
+    <div style={{ minHeight: "100vh", background: colors.background, color: colors.textPrimary, fontFamily: fonts.fontSans }}>
+      <div style={{ padding: 24, maxWidth: 640, margin: "0 auto", height: "100vh", overflowY: "auto", paddingBottom: 80 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: 32,
+            borderBottom: `1px solid ${colors.border}`,
+            paddingBottom: 16,
+            background: colors.surfaceSecondary,
+            padding: 16,
+            borderRadius: 16,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <PieChart color={colors.accent} size={26} />
+            <h2 style={{ fontFamily: fonts.fontSerif, fontSize: 22, fontWeight: 700, margin: 0 }}>
               {isFr ? "Analyse Collection" : "Collection Analysis"}
             </h2>
           </div>
           <button
             onClick={() => setScreen("home")}
-            className="p-2 bg-amber-900/40 rounded-full border border-amber-700/50 text-amber-500 active:scale-90 transition-transform"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 40,
+              height: 40,
+              background: colors.surface,
+              borderRadius: "50%",
+              border: `1px solid ${colors.border}`,
+              color: colors.accent,
+            }}
           >
             <ArrowLeft size={20} />
           </button>
         </div>
 
-        {/* GRILLE DE STATS */}
-        <div className="grid grid-cols-1 gap-6">
+        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           {/* CARTE : TOTAL */}
-          <div className="bg-black/60 backdrop-blur-xl border-2 border-amber-900/30 rounded-3xl p-8 text-center shadow-2xl relative overflow-hidden group">
-            <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+          <div
+            style={{
+              background: colors.surface,
+              border: `1px solid ${colors.border}`,
+              borderRadius: 24,
+              padding: 32,
+              textAlign: "center",
+              position: "relative",
+              overflow: "hidden",
+            }}
+          >
+            <div style={{ position: "absolute", top: 0, right: 0, padding: 16, opacity: 0.1, color: colors.accent }}>
               <Shield size={80} />
             </div>
-            <p className="text-[10px] uppercase font-black text-amber-500 mb-2 tracking-[0.4em]">
+            <p style={{ fontSize: 10, textTransform: "uppercase", fontWeight: 800, color: colors.accent, marginBottom: 8, letterSpacing: 4 }}>
               {isFr ? "Total Archives" : "Total Records"}
             </p>
-            <h3 className="text-7xl font-black italic text-white drop-shadow-[0_0_15px_rgba(217,119,6,0.3)]">
+            <h3 style={{ fontFamily: fonts.fontSerif, fontSize: 56, fontWeight: 700, color: colors.textPrimary, margin: 0 }}>
               {total.toString().padStart(2, "0")}
             </h3>
-            <p className="text-xs italic opacity-50 mt-2">
+            <p style={{ fontSize: 12, fontStyle: "italic", color: colors.textTertiary, marginTop: 8 }}>
               {isFr
                 ? "Pièces expertisées et enregistrées"
                 : "Expertly cataloged pieces"}
@@ -79,33 +97,37 @@ export default function Stats({ setScreen, helmets = [], lang }) {
           </div>
 
           {/* SECTION : RÉPARTITION PAR MODÈLE */}
-          <div className="bg-black/40 backdrop-blur-md border border-amber-900/20 rounded-3xl p-6 space-y-6">
-            <div className="flex items-center gap-2 border-b border-amber-900/30 pb-3">
-              <Layers className="text-amber-600" size={18} />
-              <h4 className="text-xs font-black uppercase tracking-widest">
+          <div style={{ background: colors.surface, border: `1px solid ${colors.border}`, borderRadius: 24, padding: 24, display: "flex", flexDirection: "column", gap: 20 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, borderBottom: `1px solid ${colors.border}`, paddingBottom: 12 }}>
+              <Layers color={colors.accent} size={18} />
+              <h4 style={{ fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: 1.5, margin: 0 }}>
                 {isFr ? "Répartition Modèles" : "Model Breakdown"}
               </h4>
             </div>
 
-            <div className="space-y-5">
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               {["M35", "M40", "M42"].map((model) => {
                 const count = countByModel[model] || 0;
                 const percent = getPercent(count);
                 return (
-                  <div key={model} className="space-y-2">
-                    <div className="flex justify-between items-end">
-                      <span className="text-sm font-black italic text-white">
+                  <div key={model}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 8 }}>
+                      <span style={{ fontSize: 14, fontWeight: 700, color: colors.textPrimary }}>
                         {model}
                       </span>
-                      <span className="text-[10px] font-bold text-amber-500">
+                      <span style={{ fontSize: 10, fontWeight: 700, color: colors.accent }}>
                         {count} {isFr ? "UNITÉ(S)" : "UNIT(S)"}
                       </span>
                     </div>
-                    <div className="h-2 w-full bg-black/50 rounded-full overflow-hidden border border-amber-900/20">
+                    <div style={{ height: 8, width: "100%", background: colors.surfaceSecondary, borderRadius: 999, overflow: "hidden", border: `1px solid ${colors.border}` }}>
                       <div
-                        className="h-full bg-gradient-to-r from-amber-900 via-amber-600 to-amber-400 transition-all duration-1000 shadow-[0_0_10px_rgba(217,119,6,0.5)]"
-                        style={{ width: `${percent}%` }}
-                      ></div>
+                        style={{
+                          height: "100%",
+                          background: `linear-gradient(to right, ${colors.accentGradientFrom}, ${colors.accentGradientTo})`,
+                          width: `${percent}%`,
+                          transition: "width 1s",
+                        }}
+                      />
                     </div>
                   </div>
                 );
@@ -114,15 +136,15 @@ export default function Stats({ setScreen, helmets = [], lang }) {
           </div>
 
           {/* SECTION : FABRICANTS PRINCIPAUX */}
-          <div className="bg-black/40 backdrop-blur-md border border-amber-900/20 rounded-3xl p-6">
-            <div className="flex items-center gap-2 border-b border-amber-900/30 pb-3 mb-4">
-              <Factory className="text-amber-600" size={18} />
-              <h4 className="text-xs font-black uppercase tracking-widest">
+          <div style={{ background: colors.surface, border: `1px solid ${colors.border}`, borderRadius: 24, padding: 24 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, borderBottom: `1px solid ${colors.border}`, paddingBottom: 12, marginBottom: 16 }}>
+              <Factory color={colors.accent} size={18} />
+              <h4 style={{ fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: 1.5, margin: 0 }}>
                 {isFr ? "Top Fabricants" : "Top Manufacturers"}
               </h4>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12 }}>
               {Object.entries(countByMfr).length > 0 ? (
                 Object.entries(countByMfr)
                   .sort((a, b) => b[1] - a[1])
@@ -130,18 +152,25 @@ export default function Stats({ setScreen, helmets = [], lang }) {
                   .map(([mfr, count]) => (
                     <div
                       key={mfr}
-                      className="bg-black/40 p-3 rounded-xl border border-amber-900/10 flex flex-col"
+                      style={{
+                        background: colors.surfaceSecondary,
+                        padding: 12,
+                        borderRadius: 12,
+                        border: `1px solid ${colors.border}`,
+                        display: "flex",
+                        flexDirection: "column",
+                      }}
                     >
-                      <span className="text-[10px] font-black text-amber-500 truncate">
+                      <span style={{ fontSize: 10, fontWeight: 800, color: colors.accent, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                         {mfr}
                       </span>
-                      <span className="text-xl font-black text-white italic">
+                      <span style={{ fontFamily: fonts.fontSerif, fontSize: 22, fontWeight: 700, color: colors.textPrimary }}>
                         {count}
                       </span>
                     </div>
                   ))
               ) : (
-                <p className="text-[10px] italic opacity-40 col-span-2 text-center py-4">
+                <p style={{ fontSize: 10, fontStyle: "italic", color: colors.textTertiary, gridColumn: "span 2", textAlign: "center", padding: "16px 0", margin: 0 }}>
                   {isFr ? "Données insuffisantes" : "Not enough data"}
                 </p>
               )}
@@ -149,9 +178,9 @@ export default function Stats({ setScreen, helmets = [], lang }) {
           </div>
 
           {/* PETIT MESSAGE DE MOTIVATION */}
-          <div className="flex items-center justify-center gap-2 opacity-30 py-4">
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, opacity: 0.4, padding: "16px 0" }}>
             <TrendingUp size={14} />
-            <p className="text-[10px] uppercase font-bold tracking-[0.2em]">
+            <p style={{ fontSize: 10, textTransform: "uppercase", fontWeight: 700, letterSpacing: 2, margin: 0 }}>
               {isFr ? "Votre archive grandit" : "Your archive is growing"}
             </p>
           </div>
