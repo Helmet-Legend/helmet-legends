@@ -8,10 +8,11 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { TexturedButton } from "../components/TexturedButton";
 import { translations } from "../data/translations";
 import { uploadToCloudinary } from "../utils/cloudinary";
 import { logEvent } from "../utils/analytics";
+import { colors } from "../styles/tokens";
+import PrimaryButton from "../components/PrimaryButton";
 
 const MANUFACTURERS = {
   ET: "Eisenhüttenwerke, Thale",
@@ -164,6 +165,28 @@ export const getExpertise = (helmet, lang) => {
   return messages.join(" — ");
 };
 
+const fieldStyle = {
+  width: "100%",
+  boxSizing: "border-box",
+  background: colors.surfaceSecondary,
+  border: `1px solid ${colors.border}`,
+  borderRadius: 12,
+  padding: "14px",
+  fontSize: "13px",
+  color: colors.textPrimary,
+  outline: "none",
+};
+
+const labelStyle = {
+  display: "block",
+  fontSize: "10.5px",
+  textTransform: "uppercase",
+  fontWeight: 700,
+  letterSpacing: "0.05em",
+  color: colors.textSecondary,
+  marginBottom: 6,
+};
+
 export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
   const t = translations[lang].add;
   const isFr = lang === "fr";
@@ -309,7 +332,7 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
   }, []);
   const [validation, setValidation] = useState({
     message: "",
-    color: "text-gray-500",
+    kind: "info",
     icon: null,
   });
 
@@ -318,14 +341,13 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
     const isWarning = /ALERTE|ANOMALIE|ALERT|ANOMALY|INCOHÉRENCE|INCONSISTENCY|VIGILANCE|CAUTION/.test(
       msg
     );
-    const color = isWarning ? "text-orange-500" : "text-blue-400";
     setValidation({
       message: msg,
-      color,
+      kind: isWarning ? "warning" : "info",
       icon: isWarning ? (
-        <AlertTriangle size={14} />
+        <AlertTriangle size={14} color={colors.warning} />
       ) : (
-        <CheckCircle size={14} />
+        <CheckCircle size={14} color={colors.accent} />
       ),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -375,45 +397,46 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
   };
 
   return (
-    <div className="p-6 h-screen overflow-y-auto pb-32 bg-[#2a2822] font-serif text-[#d0c7a8]">
-      <div className="flex justify-between items-center mb-8 border-b-2 border-[#8a7f5d] pb-4">
-        <h2 className="text-xl font-black italic uppercase">
-          {current.id
-            ? isFr
-              ? "Modification"
-              : "Edit"
-            : isFr
-            ? "Archivage"
-            : "Archive"}
+    <div
+      className="h-screen overflow-y-auto"
+      style={{ background: colors.background, color: colors.textPrimary, fontFamily: colors.fontSans, padding: "20px 20px 32px" }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: 24,
+          borderBottom: `1px solid ${colors.border}`,
+          paddingBottom: 16,
+        }}
+      >
+        <h2 style={{ fontFamily: colors.fontSerif, fontSize: "24px", fontWeight: 600 }}>
+          {current.id ? (isFr ? "Modification" : "Edit") : isFr ? "Archivage" : "Archive"}
         </h2>
         <button
+          type="button"
           onClick={() => setScreen("registry")}
-          className="p-2 bg-[#3a3832] rounded-full"
+          style={{ width: 36, height: 36, borderRadius: "50%", background: colors.surface, border: `1px solid ${colors.border}`, display: "flex", alignItems: "center", justifyContent: "center" }}
         >
-          <X />
+          <X size={16} color={colors.textPrimary} />
         </button>
       </div>
 
-      <div className="space-y-6">
+      <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
         {/* --- MODE RAPIDE : seul champ requis en base + photo principale --- */}
-        <div className="space-y-2">
-          <label className="text-[9px] uppercase font-black text-gray-500">
-            {t.labelModel}
-          </label>
+        <div>
+          <label style={labelStyle}>{t.labelModel}</label>
           <select
-            className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs font-black text-[#f0ede0] outline-none"
+            style={fieldStyle}
             value={current.model}
             onChange={(e) => setCurrent({ ...current, model: e.target.value })}
           >
             <option value="">-- {isFr ? "Sélectionner" : "Select"} --</option>
             {MODEL_GROUPS.map((group) => (
-              <optgroup
-                key={group.label}
-                label={group.label}
-                className="bg-[#2a2822] text-amber-500"
-              >
+              <optgroup key={group.label} label={group.label}>
                 {group.options.map((opt) => (
-                  <option key={opt} value={opt} className="text-[#f0ede0]">
+                  <option key={opt} value={opt}>
                     {opt}
                   </option>
                 ))}
@@ -428,7 +451,7 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
           current={current}
           onUpload={handleUpload}
           uploading={uploading}
-          height="h-32"
+          height={128}
         />
 
         <button
@@ -439,7 +462,19 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
               return !v;
             })
           }
-          className="w-full flex items-center justify-center gap-2 py-3 text-[10px] font-black uppercase tracking-widest text-amber-500/80 hover:text-amber-400 transition-colors"
+          style={{
+            width: "100%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            padding: "12px 0",
+            fontSize: "11px",
+            fontWeight: 700,
+            textTransform: "uppercase",
+            letterSpacing: "0.05em",
+            color: colors.accent,
+          }}
         >
           {advancedOpen
             ? isFr
@@ -452,17 +487,13 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
         </button>
 
         {advancedOpen && (
-          <div className="space-y-6">
-            <div className="space-y-2">
-              <label className="text-[9px] uppercase font-black text-gray-500">
-                {t.labelDecal}
-              </label>
+          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <div>
+              <label style={labelStyle}>{t.labelDecal}</label>
               <select
-                className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs font-bold text-[#f0ede0] outline-none"
+                style={fieldStyle}
                 value={current.decals || ""}
-                onChange={(e) =>
-                  setCurrent({ ...current, decals: e.target.value })
-                }
+                onChange={(e) => setCurrent({ ...current, decals: e.target.value })}
               >
                 <option value="">--</option>
                 {DECAL_OPTIONS.map((opt) => (
@@ -473,17 +504,13 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-[9px] uppercase font-black text-gray-500">
-                  {t.labelFactory}
-                </label>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+              <div>
+                <label style={labelStyle}>{t.labelFactory}</label>
                 <select
-                  className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs font-bold text-amber-500 outline-none"
+                  style={fieldStyle}
                   value={current.manufacturer}
-                  onChange={(e) =>
-                    setCurrent({ ...current, manufacturer: e.target.value })
-                  }
+                  onChange={(e) => setCurrent({ ...current, manufacturer: e.target.value })}
                 >
                   <option value="">--</option>
                   {Object.entries(MANUFACTURERS).map(([code, name]) => (
@@ -493,31 +520,23 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
                   ))}
                 </select>
               </div>
-              <div className="space-y-2">
-                <label className="text-[9px] uppercase font-black text-gray-500">
-                  {t.labelLot}
-                </label>
+              <div>
+                <label style={labelStyle}>{t.labelLot}</label>
                 <input
                   placeholder="ex: 1234"
-                  className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs text-amber-500 font-bold h-[52px] outline-none"
+                  style={fieldStyle}
                   value={current.lotNumber || ""}
-                  onChange={(e) =>
-                    setCurrent({ ...current, lotNumber: e.target.value })
-                  }
+                  onChange={(e) => setCurrent({ ...current, lotNumber: e.target.value })}
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-[9px] uppercase font-black text-gray-500">
-                {isFr ? "Branche / Arme" : "Branch / Service"}
-              </label>
+            <div>
+              <label style={labelStyle}>{isFr ? "Branche / Arme" : "Branch / Service"}</label>
               <select
-                className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs font-bold text-[#f0ede0] outline-none"
+                style={fieldStyle}
                 value={current.branch || ""}
-                onChange={(e) =>
-                  setCurrent({ ...current, branch: e.target.value })
-                }
+                onChange={(e) => setCurrent({ ...current, branch: e.target.value })}
               >
                 <option value="">--</option>
                 {BRANCHES.map((b) => (
@@ -529,32 +548,40 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
             </div>
 
             <div
-              className={`p-4 rounded-2xl bg-[#1a1812] border-2 ${validation.color.replace(
-                "text",
-                "border"
-              )} bg-opacity-10 shadow-inner`}
+              style={{
+                padding: 14,
+                borderRadius: 12,
+                background: validation.kind === "warning" ? colors.warningBg : colors.surfaceSecondary,
+                border: `1px solid ${validation.kind === "warning" ? colors.warningBorder : colors.border}`,
+              }}
             >
               <div
-                className={`flex items-center gap-2 ${validation.color} font-black text-[10px] uppercase tracking-widest`}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  color: validation.kind === "warning" ? colors.warning : colors.accent,
+                  fontWeight: 700,
+                  fontSize: "10.5px",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                  marginBottom: 6,
+                }}
               >
                 {validation.icon} Expertise
               </div>
-              <p className="text-xs text-[#f0ede0] leading-relaxed italic opacity-90">
+              <p style={{ fontSize: "12px", color: colors.textPrimary, lineHeight: 1.6, fontStyle: "italic", opacity: 0.9 }}>
                 "{validation.message}"
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-2">
-                <label className="text-[9px] uppercase font-black text-gray-500">
-                  {t.labelSize}
-                </label>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+              <div>
+                <label style={labelStyle}>{t.labelSize}</label>
                 <select
-                  className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs text-white outline-none"
+                  style={fieldStyle}
                   value={current.shellSize || ""}
-                  onChange={(e) =>
-                    setCurrent({ ...current, shellSize: e.target.value })
-                  }
+                  onChange={(e) => setCurrent({ ...current, shellSize: e.target.value })}
                 >
                   <option value="">--</option>
                   {SHELL_SIZES.map((s) => (
@@ -564,22 +591,17 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
                   ))}
                 </select>
                 {HEAD_CIRCUMFERENCE[current.shellSize] && (
-                  <p className="text-[8px] text-amber-600/70 italic">
-                    ≈ {HEAD_CIRCUMFERENCE[current.shellSize]}{" "}
-                    {isFr ? "de tour de tête" : "head circumference"}
+                  <p style={{ fontSize: "9.5px", color: colors.textTertiary, fontStyle: "italic", marginTop: 4 }}>
+                    ≈ {HEAD_CIRCUMFERENCE[current.shellSize]} {isFr ? "de tour de tête" : "head circumference"}
                   </p>
                 )}
               </div>
-              <div className="space-y-2">
-                <label className="text-[9px] uppercase font-black text-gray-500">
-                  {isFr ? "Coiffe" : "Liner"}
-                </label>
+              <div>
+                <label style={labelStyle}>{isFr ? "Coiffe" : "Liner"}</label>
                 <select
-                  className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs text-white outline-none"
+                  style={fieldStyle}
                   value={current.linerSize || ""}
-                  onChange={(e) =>
-                    setCurrent({ ...current, linerSize: e.target.value })
-                  }
+                  onChange={(e) => setCurrent({ ...current, linerSize: e.target.value })}
                 >
                   <option value="">--</option>
                   {LINER_SIZES.map((s) => (
@@ -589,16 +611,12 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
                   ))}
                 </select>
               </div>
-              <div className="space-y-2">
-                <label className="text-[9px] uppercase font-black text-gray-500">
-                  {t.labelPaint}
-                </label>
+              <div>
+                <label style={labelStyle}>{t.labelPaint}</label>
                 <select
-                  className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs font-bold text-amber-500 outline-none"
+                  style={fieldStyle}
                   value={current.paintCondition || ""}
-                  onChange={(e) =>
-                    setCurrent({ ...current, paintCondition: e.target.value })
-                  }
+                  onChange={(e) => setCurrent({ ...current, paintCondition: e.target.value })}
                 >
                   <option value="">--</option>
                   {PAINT_OPTIONS.map((opt) => (
@@ -610,16 +628,12 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-[9px] uppercase font-black text-gray-500">
-                {t.labelStrap}
-              </label>
+            <div>
+              <label style={labelStyle}>{t.labelStrap}</label>
               <select
-                className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs text-[#f0ede0] outline-none"
+                style={fieldStyle}
                 value={current.chinstrapState || ""}
-                onChange={(e) =>
-                  setCurrent({ ...current, chinstrapState: e.target.value })
-                }
+                onChange={(e) => setCurrent({ ...current, chinstrapState: e.target.value })}
               >
                 <option value="">--</option>
                 {CHINSTRAP_OPTIONS.map((opt) => (
@@ -630,7 +644,7 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
               </select>
             </div>
 
-            <div className="grid grid-cols-4 gap-2">
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
               {["front", "left", "right", "interior"].map((v) => (
                 <UploadRow
                   key={v}
@@ -639,74 +653,68 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
                   current={current}
                   onUpload={handleUpload}
                   uploading={uploading}
+                  height={64}
                 />
               ))}
             </div>
 
-            <textarea
-              rows="4"
-              placeholder={t.labelNote}
-              className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs italic text-[#d0c7a8] outline-none"
-              value={current.description}
-              onChange={(e) =>
-                setCurrent({ ...current, description: e.target.value })
-              }
-            />
+            <div>
+              <label style={labelStyle}>{t.labelNote}</label>
+              <textarea
+                rows="4"
+                placeholder={t.labelNote}
+                style={{ ...fieldStyle, fontStyle: "italic", resize: "vertical" }}
+                value={current.description}
+                onChange={(e) => setCurrent({ ...current, description: e.target.value })}
+              />
+            </div>
           </div>
         )}
 
-        <TexturedButton
-          label={
-            saving
-              ? isFr
-                ? "Sauvegarde..."
-                : "Saving..."
-              : current.id
-              ? isFr
-                ? "Mettre à jour"
-                : "Update"
-              : t.btnSave
-          }
-          onClick={handleSave}
-          disabled={saving}
-        />
+        <PrimaryButton onClick={handleSave} style={{ opacity: saving ? 0.6 : 1, pointerEvents: saving ? "none" : "auto" }}>
+          {saving
+            ? isFr
+              ? "Sauvegarde..."
+              : "Saving..."
+            : current.id
+            ? isFr
+              ? "Mettre à jour"
+              : "Update"
+            : t.btnSave}
+        </PrimaryButton>
       </div>
     </div>
   );
 }
 
-const UploadRow = ({
-  type,
-  label,
-  current,
-  onUpload,
-  uploading,
-  height = "h-16",
-}) => (
+const UploadRow = ({ type, label, current, onUpload, uploading, height = 64 }) => (
   <label
-    className={`relative flex flex-col items-center justify-center bg-[#1a1812] border-2 border-[#3a3832] border-dashed rounded-xl cursor-pointer overflow-hidden ${height}`}
+    style={{
+      position: "relative",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      background: colors.surfaceSecondary,
+      border: `1px dashed ${colors.border}`,
+      borderRadius: 12,
+      cursor: "pointer",
+      overflow: "hidden",
+      height,
+    }}
   >
-    <input
-      type="file"
-      accept="image/*"
-      className="hidden"
-      onChange={(e) => onUpload(e, type)}
-    />
+    <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => onUpload(e, type)} />
     {uploading[type] ? (
-      <div className="flex flex-col items-center gap-1 opacity-60">
-        <Upload size={14} className="animate-bounce" />
-        <span className="text-[6px] uppercase font-black">Upload...</span>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, opacity: 0.6 }}>
+        <Upload size={14} className="animate-bounce" color={colors.textSecondary} />
+        <span style={{ fontSize: "7px", textTransform: "uppercase", fontWeight: 700, color: colors.textSecondary }}>Upload...</span>
       </div>
     ) : current.images[type] ? (
-      <img
-        src={current.images[type]}
-        className="w-full h-full object-cover"
-        alt={label}
-      />
+      <img src={current.images[type]} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt={label} />
     ) : (
-      <div className="text-center opacity-20">
-        <ImageIcon size={14} className="mx-auto" />
-        <span className="text-[6px] uppercase font-black">{label}</span>
+      <div style={{ textAlign: "center", opacity: 0.4 }}>
+        <ImageIcon size={14} color={colors.textTertiary} style={{ margin: "0 auto" }} />
+        <span style={{ fontSize: "7px", textTransform: "uppercase", fontWeight: 700, color: colors.textTertiary }}>{label}</span>
       </div>
     )}
   </label>
