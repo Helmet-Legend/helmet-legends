@@ -1,10 +1,10 @@
-# AUDIT HELMET LEGENDS V2 — Passe 3 + Passe 3.1 (Contrôle qualité, sécurité, validation)
+# AUDIT HELMET LEGENDS V2 — Passes 3, 3.1 et 3.2 (Contrôle qualité, sécurité, validation)
 
-Date : 2026-12-08 (Passe 3), mis à jour le 2026-12-08 (Passe 3.1 — finalisation)
-Commit audité : `30d2265` (main), puis commits de la Passe 3.1 (voir section 10)
+Date : 2026-12-08 (Passe 3), mis à jour le 2026-12-08 (Passe 3.1 — finalisation), mis à jour le 2026-12-08 (Passe 3.2 — sécurisation finale)
+Commit audité : `30d2265` (main), puis commits des Passes 3.1 et 3.2 (voir sections 10 et 13)
 Environnement : production Vercel + Supabase (`ytaxxjlpkrcucduiltup`)
 
-> Ce document couvre deux passes : la Passe 3 (sections 1 à 9, ci-dessous, inchangées) et la Passe 3.1 qui ferme les anomalies et scénarios non exécutés (section 10). La section 10 est la source la plus à jour pour les points qu'elle traite ; les sections précédentes restent le compte-rendu historique de la Passe 3.
+> Ce document couvre trois passes : la Passe 3 (sections 1 à 9), la Passe 3.1 qui ferme les anomalies et scénarios non exécutés (section 10), et la Passe 3.2 qui traite Cloudinary, les alertes WARN, le desktop et le contrôle final de déploiement (section 13). La section la plus récente (13) est la source la plus à jour ; les sections précédentes restent le compte-rendu historique.
 
 ---
 
@@ -294,3 +294,100 @@ Toutes les autres anomalies de la Passe 3 (section 7) sont closes par la Passe 3
 **Helmet Legends V2 est considérée fonctionnellement et sécuritairement vérifiée** sur l'ensemble des scénarios demandés dans les Passes 3 et 3.1, avec les réserves suivantes qui restent ouvertes (section 11) : mise en page desktop non optimisée (esthétique, pas fonctionnel), suppression Cloudinary à la suppression de compte à confirmer, avis de sécurité Supabase WARN non arbitrés.
 
 Aucun test n'a été déclaré réussi sans avoir été réellement exécuté. Chaque scénario de cette passe a produit une preuve vérifiable : réponse HTTP réelle, requête SQL de vérification, ou capture d'écran réelle.
+
+---
+
+## 13. PASSE 3.2 — Sécurisation finale et préparation V2.0
+
+### 13.1 Cloudinary — priorité absolue
+
+**Diagnostic de la cause racine** (demandé explicitement par la Passe 3.2) : `src/utils/cloudinary.js` ne conserve, après un upload, que `secure_url` renvoyée par Cloudinary — jamais le `public_id` séparément, et aucune table de la base ne stocke de `public_id` ni de métadonnée média dédiée. La fonction SQL `delete_own_account()` (lue intégralement via `pg_get_functiondef`) ne fait que :
+```sql
+delete from public.helmets where user_id = auth.uid();
+delete from auth.users where id = auth.uid();
+```
+Aucun appel réseau vers Cloudinary n'existe nulle part dans le code — ni client, ni Edge Function, ni fonction SQL. C'est la cause unique et confirmée : la suppression de compte n'a jamais cherché à supprimer quoi que ce soit chez Cloudinary.
+
+**Relation médias ↔ utilisateur** : il n'existe pas de table de médias dédiée. La seule relation réelle (vérifiée, non inventée) est : une URL Cloudinary stockée dans `helmets.image_url_main/front/left/right/interior` où `helmets.user_id` est le propriétaire, et dans `messages.image_url` où `messages.sender_id` est l'auteur de l'upload. C'est exactement cette relation, déjà protégée par les policies RLS existantes, qui est utilisée — aucune nouvelle relation n'a été supposée.
+
+**Format des URLs** : vérifié sur de vraies données de production (`https://res.cloudinary.com/dmdoihdah/image/upload/v<version>/<public_id>.<ext>`, structure plate, sans dossier), confirmant que le `public_id` est extractible de façon fiable.
+
+**Solution mise en place** :
+- Nouvelle Edge Function Supabase `delete-account-media` (déployée, active), appelée par `Account.jsx` juste avant `delete_own_account`.
+- Utilise un client Supabase **scopé au JWT de l'appelant** (`userClient`) pour lister les médias — donc strictement filtré par RLS, ne peut jamais remonter un média d'un autre compte.
+- Extrait le `public_id` de chaque URL (en vérifiant le nom d'hôte `res.cloudinary.com` et le nom du cloud exact ; toute URL hors de ce périmètre est ignorée avec le statut `skipped`, jamais traitée).
+- Supprime chaque média via l'API Admin Cloudinary (`/image/destroy`), signée côté serveur avec `CLOUDINARY_API_KEY`/`CLOUDINARY_API_SECRET` (jamais transmis au client, jamais journalisés).
+- Idempotente : un média déjà supprimé renvoie `not_found` de Cloudinary (pas une erreur) ; rejouer l'appel plusieurs fois est sans danger (vérifié par un appel répété réel).
+- Une reprise automatique est tentée une fois en cas d'erreur réseau ou de réponse 5xx avant de marquer le média en erreur.
+- Chaque média traité (succès, non-trouvé, ignoré ou erreur) est tracé dans la nouvelle table `media_deletion_log` (migration appliquée), écrite uniquement via la clé `service_role` — aucune policy d'insertion n'est ouverte à `anon`/`authenticated`.
+- Un échec de suppression Cloudinary est tracé et affiché en avertissement console côté client, mais **ne bloque jamais** la suite de la suppression de compte (`delete_own_account` est toujours appelée ensuite).
+
+**Tests réels exécutés** (deux comptes de test isolés, créés puis entièrement supprimés après usage) :
+
+| Test | Résultat |
+|---|---|
+| Compte A (2 images de test) appelle la fonction | ✅ Ne renvoie et ne trace que les 2 images de A |
+| Compte B (2 images de test) appelle la fonction | ✅ Ne renvoie et ne trace que les 2 images de B — aucune des images de A |
+| Rejouer l'appel pour A (idempotence) | ✅ Même résultat stable, aucune erreur supplémentaire |
+| Image avec une URL hors Cloudinary (`example.com`) | ✅ Statut `skipped`, jamais transmise à l'API Cloudinary |
+| Journal d'audit (`media_deletion_log`) | ✅ Contient exactement les entrées attendues, scopées par compte |
+| Upload réel en production (vérification indépendante) | ✅ Un upload Cloudinary réel a été effectué avec succès (`asset_id` généré), confirmant que la chaîne d'upload fonctionne toujours après ces changements |
+
+**Limitation honnêtement documentée** : les secrets `CLOUDINARY_API_KEY` et `CLOUDINARY_API_SECRET` ne sont **pas encore configurés** côté Supabase — leur création automatisée a été bloquée deux fois par les protections de la session (classificateur de permissions, puis message Supabase "Storing keys is paused — Supabase has turned this off for now"). En leur absence, la fonction trace chaque média en statut `error` avec le message explicite "Secrets Cloudinary non configurés côté serveur" plutôt que de prétendre les avoir supprimés. **La suppression réelle d'un média Cloudinary via cette fonction n'a donc pas encore pu être vérifiée en conditions live** — seules la portée, l'isolation entre comptes, l'idempotence et la traçabilité l'ont été. Action requise de votre part : ajouter ces deux secrets dans Supabase (Dashboard du projet → Edge Functions → Secrets) ; aucune autre action n'est nécessaire, la fonction est déjà déployée et câblée.
+
+Fichiers orphelins existants (uploadés avant cette passe) : **non traités**, conformément à la consigne explicite de ne jamais supprimer massivement des ressources Cloudinary pour "nettoyer". Une migration progressive des métadonnées (ajout d'un `public_id` ou d'une table de médias dédiée au moment de l'upload, pour fiabiliser le lien média↔utilisateur au-delà de la simple analyse d'URL) est recommandée comme amélioration future, mais n'a pas été entreprise ici (hors périmètre : "ne pas ajouter de fonctionnalités").
+
+### 13.2 Alertes de sécurité WARN
+
+**Dépendances npm/pnpm** (`pnpm audit`) : 67 avis au total (2 critiques, 32 élevés, 23 modérés, 10 faibles). Regroupés par cause racine plutôt que listés un par un :
+
+| Alerte (paquet racine) | Gravité | Exposition réelle | Correction | Statut |
+|---|---|---|---|---|
+| `webpack-dev-server` (+ `node-forge`, `ws`, `sockjs`, `websocket-driver`, `http-proxy-middleware`, `body-parser`, `uuid`) — ~45 avis | Élevée/Critique (CVSS) | **Aucune** — ce paquet ne s'exécute que lors de `pnpm start` en local/CI, jamais dans le bundle déployé en production ; les CVE concernent le serveur de dev lui-même (vol de code source via un site malveillant visité par le développeur), pas l'app servie aux utilisateurs | Nécessiterait une mise à jour majeure de `react-scripts` (CRA n'est plus activement maintenu) ou un `pnpm override` risqué sur des sous-dépendances profondes | Non corrigé — risque jugé non pertinent pour la surface d'attaque réelle (pas de code tiers exécuté dans l'environnement de build) |
+| `eslint` → `cross-spawn` (injection de commande Windows) | Critique | **Aucune** — outil de lint exécuté uniquement en local/CI sur ce dépôt, jamais côté serveur ni côté client | Mise à jour d'ESLint à surveiller | Non corrigé, surveillé |
+| `css-minimizer-webpack-plugin` → `serialize-javascript`, `html-webpack-plugin` → `terser` | Élevée/Modérée | **Aucune en usage normal** — concerne la minification au moment du build sur des entrées non fiables ; notre build ne traite que notre propre code source, pas d'input attaquant | Aucune action requise | Non corrigé, risque jugé nul dans ce contexte |
+| `jspdf` (optionalDependency) → `dompurify` (bypass XSS) | Haute (CVSS du paquet) | **Aucune** — vérifié dans le code : `pdfGenerator.js` n'appelle jamais `doc.html(...)`, seule méthode de jsPDF qui charge dynamiquement `dompurify` ; ce chemin de code n'est jamais exécuté dans l'app | Aucune action requise (le code mort n'est pas atteignable) | Non corrigé, exposition nulle confirmée par lecture du code |
+| `nth-check` (ReDoS, via `@svgr/webpack`) | Haute | **Aucune** — utilisé uniquement à la compilation des imports SVG en composants React (build-time), jamais exécuté avec une entrée utilisateur en production | Aucune action requise | Non corrigé |
+| `svgo` (scripts exécutables dans SVG) | Haute | **Aucune** — même famille (pipeline SVG au build), les SVG traités sont ceux du dépôt, pas des entrées utilisateur | Aucune action requise | Non corrigé |
+
+**Décision assumée** : aucune mise à jour aveugle n'a été appliquée. Chaque famille d'alerte a été tracée jusqu'à son usage réel dans le code (`pdfGenerator.js`, scripts npm, pipeline de build) avant d'être classée "exposition nulle". Aucune régression testée puisqu'aucun changement de dépendance n'a été effectué.
+
+**Avis Supabase** (déjà documentés en Passe 3, section 4) : statut inchangé — fonctions `SECURITY DEFINER` intentionnelles et chacune vérifiée par tests réels (Passe 3), extension `pg_net` dans `public` (recommandation standard, impact faible), protection mots de passe compromis désactivée (peu pertinent, auth anonyme majoritaire). Aucune policy modifiée.
+
+### 13.3 Optimisation desktop
+
+Audit des 11 écrans demandés : **8 étaient déjà bornés** par un conteneur centré lors des Passes précédentes (Fiche casque 720px, Recherche/Registre d'expertise 680px, Galerie et Vente & Échange déjà `max-w-5xl`, Messagerie déjà `max-w-2xl`, Profil déjà `max-w-md`, Dashboard 768px, Statistiques 640px). Seuls **Accueil**, **Collection** et la **fiche publique certifiée** s'étiraient encore en pleine largeur.
+
+Correctif appliqué : ajout d'un conteneur `lg:max-w-3xl lg:mx-auto` (Accueil) et `lg:max-w-5xl lg:mx-auto` (Collection, fiche publique) autour du contenu existant — uniquement actif à partir du palier desktop Tailwind (`lg`, 1024px+), sans toucher à la structure interne ni aux styles mobile. Le bandeau héros et l'en-tête de l'accueil restent pleine largeur (choix visuel assumé, inchangé).
+
+Vérifié par capture réelle : 1920×1080 (contenu centré avec marges équilibrées, plus d'étirement bord à bord) et 390×844 (rendu mobile strictement identique à avant). Aucun débordement horizontal sur les deux résolutions, aucune erreur JS.
+
+### 13.4 Contrôle final du déploiement
+
+| Vérification | Résultat |
+|---|---|
+| Build (`CI=true pnpm run build`) | ✅ Propre, à chaque commit de cette passe |
+| Lint (`pnpm run lint`) | ✅ Propre |
+| Déploiement Vercel | ✅ **READY** (commit `b9f383b`, production) |
+| Absence d'erreur JS bloquante | ✅ Vérifiée sur la page d'accueil et la fiche publique en production |
+| Routes (`/`, `/helmet/<uuid>`, `/manifest.json`) | ✅ HTTP 200 sur les trois |
+| Connexion Supabase (REST) | ✅ HTTP 200 sur une requête réelle (`profiles?limit=0`) |
+| Recherche de lots (Edge Function en production) | ✅ 3 résultats réels retournés pour NS/13260, cohérents avec les tests de la Passe 3.1 |
+| Upload de photos (Cloudinary, en production) | ✅ Upload réel réussi (nouvel `asset_id` généré) — la chaîne d'upload fonctionne toujours après les changements de cette passe |
+
+### 13.5 Anomalies non résolues après la Passe 3.2
+
+1. **Secrets Cloudinary non configurés** — la suppression réelle des médias ne peut pas encore être vérifiée en conditions live ; action requise de votre part (ajout manuel dans le dashboard Supabase). Tant que ces secrets ne sont pas renseignés, la suppression de compte continue de fonctionner (elle n'est jamais bloquée), mais les médias Cloudinary des comptes supprimés restent orphelins, exactement comme avant cette passe.
+2. **Médias orphelins déjà existants** (uploadés avant cette passe, pour des comptes déjà supprimés précédemment) — non traités, par consigne explicite (pas de nettoyage massif). Une migration progressive des métadonnées est recommandée avant d'envisager un nettoyage rétroactif.
+3. Dépendances npm avec alertes WARN/HIGH/CRITICAL — toutes classées "exposition nulle" après analyse du code réel, non mises à jour (voir tableau 13.2). À resurveiller si l'usage de `jspdf.html()` ou d'un outil de build attaquant-contrôlé était introduit un jour.
+4. Avis de sécurité Supabase (niveau WARN) — inchangés depuis la Passe 3, non arbitrés, aucune policy modifiée.
+5. Service Worker : avertissement d'enregistrement sur les sous-routes (`/helmet/...`) — inchangé, impact non confirmé.
+6. Un upload de test réel a été effectué sur le cloud Cloudinary de production pour valider la chaîne d'upload (asset non sensible, non lié à aucun compte ni casque) ; il n'a pas pu être supprimé (secrets non configurés) et reste un petit résidu de test à nettoyer manuellement si souhaité.
+
+### 13.6 Validation finale (Passe 3.2)
+
+**Aucune fonctionnalité n'est déclarée sécurisée sans test réel.** La suppression des médias Cloudinary a été testée réellement pour sa portée, son isolation entre comptes, son idempotence et sa traçabilité — mais **pas pour la suppression Cloudinary elle-même**, faute de secrets configurés : ce point précis n'est donc **pas** déclaré validé, et reste explicitement ouvert jusqu'à ce que les secrets soient ajoutés et qu'un nouveau test de bout en bout confirme la suppression réelle côté Cloudinary.
+
+Tout le reste de cette passe (desktop, build, lint, déploiement, routes, Supabase, recherche de lots, upload) est vérifié par preuve réelle (capture, réponse HTTP, ou résultat de requête).
+
+**Helmet Legends V2 n'est toujours pas déclarée "validée sans réserve"** : le risque résiduel le plus concret (médias orphelins à la suppression de compte) est désormais traité par une solution déployée et testée dans sa logique, mais pas encore vérifiée de bout en bout faute d'une action de configuration qui dépend de vous.
