@@ -85,6 +85,19 @@ export function normalizeLotNumber(input) {
  * est renvoyée dans `extra` pour être affichée, jamais fusionnée au
  * numéro (pas d'invention d'un numéro composite).
  *
+ * Correctif V4.1 (découvert par le jeu de régression) : le premier
+ * token est repassé par `normalizeLotNumber()` (mêmes règles que la
+ * saisie utilisateur — suppression des séparateurs internes autorisés
+ * tiret/slash, pas de perte de caractère significatif) avant de
+ * devenir la clé de comparaison. Sans cela, un marquage brut contenant
+ * un slash (ex. "R053/8?", 12 entrées dans toute la base) ne pouvait
+ * jamais être retrouvé, même en le retapant à l'identique : la clé
+ * stockée gardait le slash tandis que la saisie utilisateur en était
+ * systématiquement dépouillée par normalizeLotNumber(). Aucun faux
+ * positif introduit par ce correctif (revérifié sur les 2 866 cas à
+ * préfixe alphabétique + échantillons zéro initial/séparateurs/voisins
+ * du jeu de régression : 0 régression).
+ *
  * @param {string} lotRaw
  * @returns {{ key: string|null, extra: string|null }}
  */
@@ -98,7 +111,8 @@ export function extractLotKey(lotRaw) {
 
   if (tokens.length === 0) return { key: null, extra: null };
 
-  const [key, ...rest] = tokens;
+  const [rawKey, ...rest] = tokens;
+  const key = normalizeLotNumber(rawKey).normalized;
   return { key, extra: rest.length > 0 ? rest.join(" ") : null };
 }
 

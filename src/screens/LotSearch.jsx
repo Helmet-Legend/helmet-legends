@@ -39,6 +39,13 @@ const MFR_LABELS = {
 // Ordre d'affichage historique, conservé pour la cohérence visuelle.
 const MFR_DISPLAY_ORDER = ["ET", "EF", "SE", "NS", "CKL", "Q", "HKP"];
 
+// --- FABRICANTS DOCUMENTÉS MAIS NON CONFIRMÉS (Lot Search V4.1) ---
+// Voir LOT_SEARCH_V41_COVERAGE.md. Ces codes apparaissent de façon
+// cohérente et répétée dans la base (source nommée), mais aucune
+// identité d'entreprise n'a pu être confirmée — jamais fusionnés avec
+// un fabricant standard malgré d'éventuelles ressemblances textuelles.
+const OTHER_DOCUMENTED_MFR = ["QVL", "FS", "VL", "BVL", "SN", "SF", "LKC", "CLK", "KL"];
+
 const RESULTS_PAGE_SIZE = 20;
 
 // --- STATUTS DE RÉSULTAT (Lot Search V4) — jamais confondus ---
@@ -301,6 +308,11 @@ const LotSearch = ({ setScreen, lang }) => {
                 </option>
                 <option value="NS">NS (Esslingen)</option>
                 <option value="EF">EF (Fulda)</option>
+                <optgroup label={isFr ? "Autres fabricants documentés (identité non confirmée)" : "Other documented manufacturers (identity unconfirmed)"}>
+                  {OTHER_DOCUMENTED_MFR.map((code) => (
+                    <option key={code} value={code}>{code}</option>
+                  ))}
+                </optgroup>
               </select>
             </div>
             <div style={{ flex: 1 }}>
