@@ -10,6 +10,9 @@ import Expert from "./screens/Expert";
 import Compare from "./screens/Compare";
 import Handbook from "./screens/Handbook";
 import LotSearch from "./screens/LotSearch";
+import SubmitLotMarking from "./screens/SubmitLotMarking";
+import MyLotSubmissions from "./screens/MyLotSubmissions";
+import LotModeration from "./screens/LotModeration";
 import Account from "./screens/Account";
 import Gallery from "./screens/Gallery";
 import Listings from "./screens/Listings";
@@ -311,6 +314,15 @@ export default function App() {
 
       case "lotsearch":
         return <LotSearch setScreen={setScreen} lang={lang} />;
+
+      case "submitlotmarking":
+        return <SubmitLotMarking setScreen={setScreen} lang={lang} />;
+
+      case "mylotsubmissions":
+        return <MyLotSubmissions setScreen={setScreen} lang={lang} />;
+
+      case "lotmoderation":
+        return <LotModeration setScreen={setScreen} lang={lang} />;
 
       case "account":
         return (
