@@ -1,24 +1,28 @@
 import React from "react";
+import { colors } from "../styles/tokens";
 
 export const TexturedButton = ({ icon, label, onClick, variant = "gold" }) => (
   <button
     onClick={onClick}
-    className="w-full group relative active:scale-95 transition-all outline-none"
+    className="active:scale-[0.98] transition-all outline-none"
+    style={{ width: "100%" }}
   >
-    <div className="absolute inset-0 bg-black/40 rounded-xl translate-y-1"></div>
     <div
-      className={`relative p-4 rounded-xl border-2 flex items-center justify-center gap-3 overflow-hidden shadow-inner
-      ${
-        variant === "gold"
-          ? "bg-[#d0c7a8] border-[#8a7f5d] text-[#2a2822]"
-          : "bg-[#3a3832] border-[#5a523d] text-[#d0c7a8]"
-      }`}
+      style={{
+        position: "relative",
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+        overflow: "hidden",
+        padding: "14px 16px",
+        borderRadius: "12px",
+        border: variant === "gold" ? `1px solid ${colors.accent}` : `1px solid ${colors.border}`,
+        background: variant === "gold" ? "#2a2010" : colors.surface,
+        color: variant === "gold" ? colors.accent : colors.textPrimary,
+      }}
     >
-      <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/rough-cloth.png')] opacity-20 pointer-events-none"></div>
       {icon}
-      <span className="font-black tracking-widest text-xs uppercase">
-        {label}
-      </span>
+      <span style={{ fontWeight: 600, fontSize: "13px" }}>{label}</span>
     </div>
   </button>
 );

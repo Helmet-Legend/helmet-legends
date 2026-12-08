@@ -246,6 +246,7 @@ export default function App() {
             isUpgraded={isUpgraded}
             isAdmin={!!profile?.is_admin}
             collectionCount={collection.length}
+            collection={collection}
             onAddHelmet={handleAddNew}
           />
         );
@@ -374,6 +375,7 @@ export default function App() {
             isUpgraded={isUpgraded}
             isAdmin={!!profile?.is_admin}
             collectionCount={collection.length}
+            collection={collection}
             onAddHelmet={handleAddNew}
           />
         );

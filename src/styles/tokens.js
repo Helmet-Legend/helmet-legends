@@ -1,20 +1,47 @@
-// --- SYSTÈME DE DESIGN HELMET LEGENDS (Phase 8.1 / 8.2) ---
+// --- SYSTÈME DE DESIGN HELMET LEGENDS — "Musée Sombre / Archive Historique de Luxe" ---
 // Valeurs identiques à celles de src/styles.css (variables CSS
 // --hl-*), exposées ici en JS pour les écrans qui utilisent des objets
 // `style={{...}}` bruts plutôt que des classes Tailwind (ex.
 // LotSearch.jsx). Toute nouvelle couleur/espacement doit venir d'ici,
 // pas être redéfini localement dans un écran.
 export const colors = {
-  charcoal: "#1a1812",
-  graphite: "#2a2822",
-  graphiteLight: "#3a3832",
-  bronze: "#8a7f5d",
-  copper: "#d97706",
-  copperLight: "#f59e0b",
-  ivory: "#f0ede0",
-  warmGray: "#d0c7a8",
-  success: "#22c55e",
+  background: "#0e0e0f",
+  surface: "#1a1a1c",
+  surfaceElevated: "#222225",
+  border: "rgba(255, 255, 255, 0.08)",
+  accent: "#c69255",
+  accentGradientFrom: "#c9975b",
+  accentGradientTo: "#9e6e3b",
+  textPrimary: "#f4f1ea",
+  textSecondary: "#9a9893",
+  textTertiary: "#6e6c68",
+  success: "#68b970",
+  successBg: "rgba(46, 125, 50, 0.18)",
+  successBorder: "rgba(104, 185, 112, 0.3)",
+  warning: "#e2ae67",
+  warningBg: "rgba(198, 146, 85, 0.14)",
+  warningBorder: "rgba(226, 174, 103, 0.35)",
+  inactive: "#8e8c87",
+  // Alias conservés pour compatibilité avec l'ancien système (Phase 8) :
+  // des écrans non encore migrés peuvent encore les référencer.
+  charcoal: "#0e0e0f",
+  graphite: "#1a1a1c",
+  graphiteLight: "#222225",
+  bronze: "#9a9893",
+  copper: "#c69255",
+  copperLight: "#c9975b",
+  ivory: "#f4f1ea",
+  warmGray: "#9a9893",
   error: "#f87171",
+  // Alias pratiques pour les écrans qui importent seulement `colors`.
+  fontSerif: "'Playfair Display', Georgia, serif",
+  fontSans: "'Inter', system-ui, -apple-system, sans-serif",
+  radiiPill: "9999px",
+};
+
+export const fonts = {
+  serif: "'Playfair Display', Georgia, serif",
+  sans: "'Inter', system-ui, -apple-system, sans-serif",
 };
 
 export const spacing = {
@@ -27,10 +54,10 @@ export const spacing = {
 };
 
 export const radii = {
-  sm: "4px",
-  md: "8px",
-  lg: "12px",
-  xl: "16px",
+  sm: "6px",
+  md: "12px",
+  lg: "16px",
+  pill: "9999px",
 };
 
 export const shadows = {

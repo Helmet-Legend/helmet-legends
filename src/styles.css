@@ -10,17 +10,30 @@
  * mêmes valeurs côté JS.
  */
 :root {
-  /* Couleurs */
-  --hl-charcoal: #1a1812; /* noir charbon — fond principal */
-  --hl-graphite: #2a2822; /* graphite — fond secondaire / cartes */
-  --hl-graphite-light: #3a3832; /* graphite clair — bordures, cartes surélevées */
-  --hl-bronze: #8a7f5d; /* bronze — bordures dorées discrètes */
-  --hl-copper: #d97706; /* cuivre — accent principal (= Tailwind amber-600) */
-  --hl-copper-light: #f59e0b; /* cuivre clair — accent hover (= amber-500) */
-  --hl-ivory: #f0ede0; /* blanc ivoire — texte principal sur fond sombre */
-  --hl-warm-gray: #d0c7a8; /* gris chaud — texte secondaire */
-  --hl-success: #22c55e; /* vert discret — validations (= green-500) */
+  /* Couleurs — direction "Musée Sombre / Archive Historique de Luxe" */
+  --hl-charcoal: #0e0e0f; /* noir charbon profond — fond principal */
+  --hl-graphite: #1a1a1c; /* surface — fond secondaire / cartes */
+  --hl-graphite-light: #222225; /* surface surélevée */
+  --hl-bronze: #9a9893; /* texte secondaire / gris chaud */
+  --hl-copper: #c69255; /* or / bronze patiné — accent principal */
+  --hl-copper-light: #c9975b; /* dégradé CTA, point de départ */
+  --hl-copper-dark: #9e6e3b; /* dégradé CTA, point d'arrivée */
+  --hl-ivory: #f4f1ea; /* blanc ivoire — texte principal sur fond sombre */
+  --hl-warm-gray: #9a9893; /* gris chaud — texte secondaire */
+  --hl-text-tertiary: #6e6c68; /* placeholder / texte tertiaire */
+  --hl-inactive: #8e8c87; /* icônes/texte nav inactifs */
+  --hl-border: rgba(255, 255, 255, 0.08); /* bordures subtiles */
+  --hl-success: #68b970;
+  --hl-success-bg: rgba(46, 125, 50, 0.18);
+  --hl-success-border: rgba(104, 185, 112, 0.3);
+  --hl-warning: #e2ae67;
+  --hl-warning-bg: rgba(198, 146, 85, 0.14);
+  --hl-warning-border: rgba(226, 174, 103, 0.35);
   --hl-error: #f87171; /* rouge — erreurs (= red-400) */
+
+  /* Typographie */
+  --hl-font-serif: "Playfair Display", Georgia, serif;
+  --hl-font-sans: "Inter", system-ui, -apple-system, sans-serif;
 
   /* Espacements (échelle 4px) */
   --hl-space-1: 4px;
@@ -31,10 +44,10 @@
   --hl-space-8: 32px;
 
   /* Rayons */
-  --hl-radius-sm: 4px;
-  --hl-radius-md: 8px;
-  --hl-radius-lg: 12px;
-  --hl-radius-xl: 16px;
+  --hl-radius-sm: 6px;
+  --hl-radius-md: 12px;
+  --hl-radius-lg: 16px;
+  --hl-radius-pill: 9999px;
 
   /* Ombres */
   --hl-shadow-sm: 0 4px 10px rgba(0, 0, 0, 0.3);
@@ -44,6 +57,17 @@
   --hl-breakpoint-sm: 390px;
   --hl-breakpoint-md: 768px;
   --hl-breakpoint-lg: 1366px;
+}
+
+/* Reset des boutons : l'app est entièrement en thème sombre, un bouton
+ * sans classe de fond explicite ne doit jamais retomber sur le blanc
+ * par défaut du navigateur. */
+button {
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 
 /* États communs (8.5 — focus/disabled visibles, zones tactiles ~44px) */
