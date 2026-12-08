@@ -2,13 +2,16 @@ import React, { useEffect, useState } from "react";
 import { ShieldCheck, HardHat, BadgeCheck, ExternalLink } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import monLogo from "../logo.jpg";
+import { colors } from "../styles/tokens";
 
 // Écran public en lecture seule, sans authentification, affiché quand
 // l'URL est /helmet/:id (scanné depuis le QR code d'un certificat PDF).
 // Ne passe jamais par l'app authentifiée ni par la collection privée —
 // la donnée vient d'une fonction Postgres dédiée (get_public_helmet_certificate)
 // qui ne retourne qu'une seule fiche, par id exact, sans lister ni exposer
-// le reste de la base.
+// le reste de la base (dont l'identité du propriétaire, volontairement
+// absente de cette réponse — rien n'est affiché ici qui ne soit pas
+// réellement renvoyé par la fonction).
 export default function PublicHelmet({ helmetId }) {
   const [helmet, setHelmet] = useState(null);
   const [status, setStatus] = useState("loading"); // loading | found | notfound | error
@@ -45,19 +48,33 @@ export default function PublicHelmet({ helmetId }) {
     : [];
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#1a1812] font-serif text-[#d0c7a8] relative">
-      <div className="sticky top-0 left-0 right-0 z-30 p-4 md:p-6 flex justify-between items-center bg-black/60 backdrop-blur-lg border-b border-amber-900/20">
-        <div className="flex items-center gap-3">
-          <img src={monLogo} alt="Helmet Legends" className="h-9 w-auto" />
-          <div>
-            <p className="text-[9px] uppercase tracking-[0.3em] text-amber-500 font-bold leading-none">
-              {isFr ? "Carte d'Identité Vérifiée" : "Verified Identity Card"}
-            </p>
-          </div>
+    <div
+      className="h-screen overflow-y-auto"
+      style={{ background: colors.background, color: colors.textPrimary, fontFamily: colors.fontSans }}
+    >
+      <div
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 30,
+          padding: "14px 20px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          background: "rgba(23,23,20,0.85)",
+          backdropFilter: "blur(10px)",
+          borderBottom: `1px solid ${colors.border}`,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <img src={monLogo} alt="Helmet Legends" style={{ height: 32, width: "auto" }} />
+          <p style={{ fontSize: "9.5px", textTransform: "uppercase", letterSpacing: "0.15em", color: colors.accent, fontWeight: 700 }}>
+            {isFr ? "Carte d'identité vérifiée" : "Verified identity card"}
+          </p>
         </div>
         <a
           href="/"
-          className="flex items-center gap-1.5 text-[10px] uppercase font-black tracking-widest text-amber-500 hover:text-white transition-colors"
+          style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "11px", textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.04em", color: colors.accent }}
         >
           {isFr ? "Découvrir l'app" : "Discover the app"}
           <ExternalLink size={12} />
@@ -65,21 +82,21 @@ export default function PublicHelmet({ helmetId }) {
       </div>
 
       {status === "loading" && (
-        <div className="flex flex-col items-center justify-center py-32 opacity-50">
-          <BadgeCheck size={48} className="animate-pulse mb-4" />
-          <p className="text-xs uppercase tracking-widest font-bold">
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "100px 20px", opacity: 0.6 }}>
+          <BadgeCheck size={44} className="animate-pulse" color={colors.accent} style={{ marginBottom: 14 }} />
+          <p style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.1em", fontWeight: 700, color: colors.textSecondary }}>
             {isFr ? "Vérification en cours..." : "Verifying..."}
           </p>
         </div>
       )}
 
       {status === "notfound" && (
-        <div className="flex flex-col items-center justify-center py-32 px-6 text-center opacity-70">
-          <HardHat size={48} className="mb-4 opacity-40" />
-          <p className="text-sm uppercase font-black tracking-widest mb-2">
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", padding: "100px 24px" }}>
+          <HardHat size={44} color={colors.textTertiary} style={{ marginBottom: 14 }} />
+          <p style={{ fontSize: "14px", fontWeight: 700, marginBottom: 8 }}>
             {isFr ? "Fiche introuvable" : "Record not found"}
           </p>
-          <p className="text-xs italic opacity-60 max-w-xs">
+          <p style={{ fontSize: "12.5px", color: colors.textSecondary, maxWidth: 320, lineHeight: 1.6, fontStyle: "italic" }}>
             {isFr
               ? "Cette fiche ne correspond à aucune archive active, ou a été supprimée."
               : "This record doesn't match any active archive, or was deleted."}
@@ -88,26 +105,25 @@ export default function PublicHelmet({ helmetId }) {
       )}
 
       {status === "found" && helmet && (
-        <div className="flex flex-col lg:flex-row lg:min-h-[calc(100vh-72px)]">
-          <div className="w-full lg:w-1/2 bg-black flex items-center justify-center relative h-[50vh] lg:h-auto border-b lg:border-b-0 lg:border-r border-amber-900/30">
-            <div className="flex overflow-x-auto snap-x snap-mandatory h-full w-full no-scrollbar">
+        <div style={{ display: "flex", flexDirection: "column" }} className="lg:flex-row">
+          <div
+            style={{ position: "relative", height: "50vh", background: "#000", borderBottom: `1px solid ${colors.border}` }}
+            className="lg:w-1/2 lg:h-auto lg:border-b-0 lg:border-r"
+          >
+            <div className="no-scrollbar" style={{ display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", height: "100%", width: "100%" }}>
               {photos.length > 0 ? (
                 photos.map((photo) => (
                   <div
                     key={photo.id}
-                    className="flex-shrink-0 w-full h-full snap-center flex items-center justify-center p-4"
+                    style={{ flexShrink: 0, width: "100%", height: "100%", scrollSnapAlign: "center", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
                   >
-                    <img
-                      src={photo.url}
-                      alt={photo.id}
-                      className="max-w-full max-h-full object-contain shadow-2xl"
-                    />
+                    <img src={photo.url} alt={photo.id} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
                   </div>
                 ))
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center opacity-20">
-                  <HardHat size={64} />
-                  <p className="mt-4 uppercase font-black tracking-widest text-xs">
+                <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", opacity: 0.25 }}>
+                  <HardHat size={56} />
+                  <p style={{ marginTop: 14, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.08em", fontSize: "11px" }}>
                     {isFr ? "Aucun visuel" : "No visuals"}
                   </p>
                 </div>
@@ -115,104 +131,70 @@ export default function PublicHelmet({ helmetId }) {
             </div>
           </div>
 
-          <div className="w-full lg:w-1/2 bg-[#2a2822] p-6 lg:p-12">
-            <div className="flex items-center gap-2 mb-1">
-              <BadgeCheck className="text-green-500" size={20} />
-              <p className="text-[10px] uppercase font-black tracking-[0.3em] text-green-500">
-                {isFr
-                  ? "Fiche vérifiée dans notre base de données"
-                  : "Record verified in our database"}
+          <div style={{ padding: "24px 20px" }} className="lg:w-1/2 lg:p-12">
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+              <BadgeCheck color={colors.success} size={18} />
+              <p style={{ fontSize: "10px", textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.12em", color: colors.success }}>
+                {isFr ? "Fiche vérifiée dans notre base de données" : "Record verified in our database"}
               </p>
             </div>
-            <h2 className="text-2xl md:text-3xl font-black italic uppercase text-[#f0ede0] leading-none mb-8">
-              {helmet.model || (isFr ? "Modèle Inconnu" : "Unknown Model")}
+            <h2 style={{ fontFamily: colors.fontSerif, fontSize: "28px", fontWeight: 600, marginBottom: 24 }}>
+              {helmet.model || (isFr ? "Modèle inconnu" : "Unknown model")}
             </h2>
 
-            <div className="grid grid-cols-3 gap-4 mb-8">
-              <div className="p-4 bg-[#1a1812] rounded-xl border border-amber-900/20">
-                <p className="text-[9px] uppercase font-black opacity-40 mb-1 tracking-tighter">
-                  {isFr ? "Fabricant" : "Manufacturer"}
-                </p>
-                <p className="text-base font-bold text-amber-500">
-                  {helmet.manufacturer || "N/A"}
-                </p>
-              </div>
-              <div className="p-4 bg-[#1a1812] rounded-xl border border-amber-900/20">
-                <p className="text-[9px] uppercase font-black opacity-40 mb-1 tracking-tighter">
-                  {isFr ? "Branche" : "Branch"}
-                </p>
-                <p className="text-base font-bold text-amber-500">
-                  {helmet.branch || "N/A"}
-                </p>
-              </div>
-              <div className="p-4 bg-[#1a1812] rounded-xl border border-amber-900/20">
-                <p className="text-[9px] uppercase font-black opacity-40 mb-1 tracking-tighter">
-                  {isFr ? "Lot" : "Lot"}
-                </p>
-                <p className="text-base font-bold text-amber-500">
-                  {helmet.lot_number || "N/A"}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-3 mb-8">
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 24 }}>
               {[
-                {
-                  label: isFr ? "Taille Coque" : "Shell Size",
-                  val: helmet.shell_size,
-                },
-                {
-                  label: isFr ? "Taille Coiffe" : "Liner Size",
-                  val: helmet.liner_size,
-                },
-                { label: isFr ? "Peinture" : "Paint", val: helmet.paint_condition },
-              ].map((spec, i) => (
-                <div
-                  key={i}
-                  className="p-3 bg-black/30 rounded-lg border border-amber-900/10 text-center"
-                >
-                  <p className="text-[8px] uppercase font-black opacity-40 mb-1">
-                    {spec.label}
-                  </p>
-                  <p className="text-sm font-bold text-white">
-                    {spec.val || "-"}
-                  </p>
+                { label: isFr ? "Fabricant" : "Manufacturer", val: helmet.manufacturer },
+                { label: isFr ? "Branche" : "Branch", val: helmet.branch },
+                { label: isFr ? "Lot" : "Lot", val: helmet.lot_number },
+              ].map((f) => (
+                <div key={f.label} style={{ padding: 14, background: colors.surface, borderRadius: 12, border: `1px solid ${colors.border}` }}>
+                  <p style={{ fontSize: "9px", textTransform: "uppercase", fontWeight: 700, color: colors.textSecondary, marginBottom: 4 }}>{f.label}</p>
+                  <p style={{ fontSize: "14px", fontWeight: 700, color: colors.accent }}>{f.val || "N/A"}</p>
                 </div>
               ))}
             </div>
 
-            <div className="mb-8">
-              <div className="flex items-center gap-2 mb-3">
-                <ShieldCheck className="text-amber-600" size={16} />
-                <p className="text-[11px] uppercase font-black tracking-[0.2em] text-white">
-                  {isFr ? "Expertise & Histoire" : "History & Notes"}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 24 }}>
+              {[
+                { label: isFr ? "Taille coque" : "Shell size", val: helmet.shell_size },
+                { label: isFr ? "Taille coiffe" : "Liner size", val: helmet.liner_size },
+                { label: isFr ? "Peinture" : "Paint", val: helmet.paint_condition },
+              ].map((spec) => (
+                <div key={spec.label} style={{ padding: 10, background: colors.surfaceSecondary, borderRadius: 10, border: `1px solid ${colors.border}`, textAlign: "center" }}>
+                  <p style={{ fontSize: "8.5px", textTransform: "uppercase", fontWeight: 700, color: colors.textSecondary, marginBottom: 4 }}>{spec.label}</p>
+                  <p style={{ fontSize: "13px", fontWeight: 700 }}>{spec.val || "-"}</p>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ marginBottom: 24 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                <ShieldCheck color={colors.accent} size={16} />
+                <p style={{ fontSize: "11.5px", textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.06em" }}>
+                  {isFr ? "Expertise & histoire" : "History & notes"}
                 </p>
               </div>
-              <div className="p-5 bg-black/20 rounded-2xl border border-amber-900/10">
+              <div style={{ padding: 16, background: colors.surface, borderRadius: 14, border: `1px solid ${colors.border}` }}>
                 {helmet.expertise_message && (
-                  <p className="text-xs italic text-amber-400 mb-3 leading-relaxed">
+                  <p style={{ fontSize: "12.5px", fontStyle: "italic", color: colors.warning, marginBottom: 10, lineHeight: 1.6 }}>
                     {helmet.expertise_message}
                   </p>
                 )}
-                <p className="text-sm italic leading-relaxed opacity-90 whitespace-pre-wrap font-serif">
-                  {helmet.description ||
-                    (isFr
-                      ? "Aucun historique documenté pour cette pièce."
-                      : "No documented history for this item.")}
+                <p style={{ fontSize: "13px", fontStyle: "italic", lineHeight: 1.6, color: colors.textPrimary, opacity: 0.9, whiteSpace: "pre-wrap" }}>
+                  {helmet.description || (isFr ? "Aucun historique documenté pour cette pièce." : "No documented history for this item.")}
                 </p>
               </div>
             </div>
 
-            <p className="text-[10px] italic leading-relaxed opacity-50 border-t border-amber-900/20 pt-4 mb-4">
+            <p style={{ fontSize: "10.5px", fontStyle: "italic", lineHeight: 1.6, color: colors.textTertiary, borderTop: `1px solid ${colors.border}`, paddingTop: 14, marginBottom: 14 }}>
               {isFr
                 ? "Ce document présente les informations enregistrées par le propriétaire et les sources associées. Il ne constitue pas, à lui seul, un certificat d'authenticité."
                 : "This document presents the information recorded by the owner and the associated sources. On its own, it does not constitute a certificate of authenticity."}
             </p>
 
-            <p className="text-[8px] text-center uppercase opacity-30 italic tracking-widest">
-              {isFr
-                ? "Base de données Helmet Legends - Archive de Référence"
-                : "Helmet Legends Database - Reference Archive"}
+            <p style={{ fontSize: "9px", textAlign: "center", textTransform: "uppercase", opacity: 0.4, fontStyle: "italic", letterSpacing: "0.08em" }}>
+              {isFr ? "Base de données Helmet Legends - Archive de référence" : "Helmet Legends Database - Reference Archive"}
             </p>
           </div>
         </div>
