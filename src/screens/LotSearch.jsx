@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { SearchX } from "lucide-react";
+import { SearchX, BookOpen } from "lucide-react";
 import expertBg from "../assets/expert-bg.webp";
 import { supabase } from "../supabaseClient";
 import { colors, radii, shadows } from "../styles/tokens";
 import { logEvent } from "../utils/analytics";
+import EmptyState from "../components/EmptyState";
 
 // IMPORTATION DES ASSETS
 import heerImg from "../assets/heer_decal.webp";
@@ -113,12 +114,19 @@ const LotSearch = ({ setScreen, lang }) => {
         <header style={styles.header}>
           <div>
             <h1 style={styles.mainTitle}>
-              {isFr ? "Registre d'Expertise" : "Expertise Registry"}
+              {isFr ? "Registre d'expertise" : "Expertise registry"}
             </h1>
+            <p style={styles.editorialSubtitle}>
+              {isFr
+                ? "Base documentaire des fabricants et numéros de lots."
+                : "Documentary base of manufacturers and lot numbers."}
+            </p>
             <p style={styles.subTitle}>
               {stats
                 ? `${stats.total.toLocaleString()} ${
-                    isFr ? "ENTRÉES RÉPERTORIÉES" : "LISTED ENTRIES"
+                    isFr ? "ENTRÉES" : "ENTRIES"
+                  } · ${Object.keys(stats.manufacturerCounts || {}).length} ${
+                    isFr ? "FABRICANTS" : "MANUFACTURERS"
                   }`
                 : isFr
                 ? "BASE PRÊTE À L'ANALYSE"
@@ -278,7 +286,7 @@ const LotSearch = ({ setScreen, lang }) => {
               <label style={styles.fieldLabel}>
                 {isFr ? "NUMÉRO DE LOT" : "LOT NUMBER"}
               </label>
-              <div style={{ display: "flex", gap: "8px" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
                 <input
                   type="text"
                   placeholder="Ex: 124"
@@ -286,7 +294,7 @@ const LotSearch = ({ setScreen, lang }) => {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   onKeyPress={(e) => e.key === "Enter" && handleSearch()}
                   disabled={dbLoading}
-                  style={styles.input}
+                  style={{ ...styles.input, minWidth: "140px" }}
                 />
                 <button
                   onClick={handleSearch}
@@ -328,6 +336,17 @@ const LotSearch = ({ setScreen, lang }) => {
         </div>
 
         {/* RÉSULTATS */}
+        {!hasSearched && !dbLoading && (
+          <EmptyState
+            icon={BookOpen}
+            title={isFr ? "Explorez les archives de production" : "Explore the production archives"}
+            description={
+              isFr
+                ? "Recherchez les correspondances disponibles dans notre registre historique à partir d'un fabricant et d'un numéro de lot."
+                : "Search for available matches in our historical registry using a manufacturer and a lot number."
+            }
+          />
+        )}
         {hasSearched && results.length === 0 && (
           <div style={styles.emptyState}>
             <SearchX size={48} strokeWidth={1.5} color="#444" />
@@ -452,7 +471,7 @@ const styles = {
     backgroundColor: colors.charcoal,
     color: colors.warmGray,
     padding: "40px 20px",
-    fontFamily: "Georgia, serif",
+    fontFamily: colors.fontSans,
   },
   overlay: {
     position: "fixed",
@@ -472,24 +491,35 @@ const styles = {
   },
   header: {
     display: "flex",
+    flexWrap: "wrap",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "flex-start",
+    gap: "12px",
     marginBottom: "30px",
     borderBottom: "1px solid #222",
     paddingBottom: "20px",
   },
   mainTitle: {
-    fontSize: "1.6rem",
-    color: colors.warmGray,
-    textTransform: "uppercase",
-    letterSpacing: "3px",
+    fontFamily: colors.fontSerif,
+    fontSize: "2rem",
+    fontWeight: 600,
+    color: colors.ivory,
+    letterSpacing: "0",
     margin: 0,
   },
+  editorialSubtitle: {
+    fontFamily: colors.fontSans,
+    fontSize: "0.85rem",
+    color: colors.textSecondary,
+    marginTop: "6px",
+  },
   subTitle: {
-    fontSize: "0.6rem",
-    color: "#555",
-    letterSpacing: "2px",
-    marginTop: "5px",
+    fontFamily: colors.fontSans,
+    fontSize: "0.65rem",
+    color: colors.textTertiary,
+    letterSpacing: "1.5px",
+    marginTop: "8px",
+    textTransform: "uppercase",
   },
   backBtn: {
     background: "none",
@@ -562,7 +592,7 @@ const styles = {
 
   searchBox: {
     background: colors.graphite,
-    padding: "30px",
+    padding: "20px",
     border: "1px solid #222",
     marginBottom: "30px",
     borderRadius: radii.md,
