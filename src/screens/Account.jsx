@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
-  X,
-  ShieldCheck,
+  ArrowLeft,
   Mail,
   Lock,
   User as UserIcon,
@@ -14,6 +13,7 @@ import {
   BellOff,
   Trash2,
   Download,
+  Languages,
 } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import {
@@ -22,6 +22,9 @@ import {
   unsubscribeFromPush,
   getCurrentPushSubscription,
 } from "../utils/push";
+import { colors } from "../styles/tokens";
+import PrimaryButton from "../components/PrimaryButton";
+import SecondaryButton from "../components/SecondaryButton";
 
 // Compte optionnel : convertit la session anonyme existante en compte
 // email + mot de passe (auth.updateUser), en conservant le même user_id
@@ -33,7 +36,7 @@ import {
 // devient définitif (verrouillé aussi côté serveur par un trigger) —
 // pour que l'identité derrière une annonce/fiche publiée reste fiable
 // et ne puisse pas être changée après coup.
-export default function Account({ setScreen, lang, user, profile, onChanged }) {
+export default function Account({ setScreen, lang, setLang, user, profile, onChanged }) {
   const isFr = lang === "fr";
   const isUpgraded = user && user.is_anonymous === false;
 
@@ -195,294 +198,187 @@ export default function Account({ setScreen, lang, user, profile, onChanged }) {
   };
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#1a1812] font-serif text-[#d0c7a8] relative">
-      <div className="sticky top-0 z-20 flex items-center justify-between mb-2 border-b-2 border-amber-800 pb-4 backdrop-blur-xl bg-black/40 p-4 shadow-2xl">
-        <div className="flex items-center gap-3">
-          <ShieldCheck className="text-amber-500" size={24} />
-          <h2 className="text-xl font-black uppercase italic tracking-tighter">
-            {isFr ? "Mon Compte" : "My Account"}
-          </h2>
-        </div>
+    <div
+      className="h-screen overflow-y-auto"
+      style={{ background: colors.background, color: colors.textPrimary, fontFamily: colors.fontSans, paddingBottom: "40px" }}
+    >
+      <div style={{ padding: "20px 20px 14px", display: "flex", alignItems: "center", gap: 10 }}>
         <button
+          type="button"
           onClick={() => setScreen("home")}
-          className="p-2 bg-amber-900/40 rounded-full border border-amber-700/50 text-amber-500 active:scale-90 transition-transform"
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: "50%",
+            background: colors.surface,
+            border: `1px solid ${colors.border}`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}
         >
-          <X size={20} />
+          <ArrowLeft size={16} color={colors.textPrimary} />
         </button>
+        <h1 style={{ fontFamily: colors.fontSerif, fontSize: "26px", fontWeight: 600, letterSpacing: "-0.01em" }}>
+          {isFr ? "Mon compte" : "My account"}
+        </h1>
       </div>
 
-      <div className="max-w-md mx-auto p-6">
+      <div className="max-w-md mx-auto" style={{ padding: "0 20px" }}>
         {isUpgraded ? (
-          <div className="space-y-6">
-            <div className="p-5 bg-black/40 border border-amber-900/20 rounded-2xl">
-              <p className="text-[10px] uppercase font-black opacity-40 mb-1 tracking-widest">
-                {isFr ? "Email" : "Email"}
-              </p>
-              <p className="text-sm font-bold text-amber-100">{user.email}</p>
-            </div>
-
-            <div className="p-5 bg-black/40 border border-amber-900/20 rounded-2xl">
-              <p className="text-[10px] uppercase font-black opacity-40 mb-1 tracking-widest">
-                {isFr ? "Pseudo affiché" : "Display name"}
-              </p>
-              <p className="text-sm font-bold text-amber-100">
-                {profile?.username || "—"}
-              </p>
-              <p className="text-[10px] italic opacity-40 mt-2">
-                {isFr
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <SectionLabel isFr={isFr}>{isFr ? "Mon profil" : "My profile"}</SectionLabel>
+            <InfoCard label={isFr ? "Email" : "Email"} value={user.email} />
+            <InfoCard
+              label={isFr ? "Pseudo affiché" : "Display name"}
+              value={profile?.username || "—"}
+              hint={
+                isFr
                   ? "Définitif — choisi une seule fois pour garantir la fiabilité des annonces et fiches publiées."
-                  : "Permanent — chosen once to keep published listings and records trustworthy."}
-              </p>
-            </div>
+                  : "Permanent — chosen once to keep published listings and records trustworthy."
+              }
+            />
 
+            <SectionLabel isFr={isFr}>{isFr ? "Notifications" : "Notifications"}</SectionLabel>
             {isPushSupported() && (
-              <div className="p-5 bg-black/40 border border-amber-900/20 rounded-2xl">
-                <div className="flex items-center justify-between gap-3">
+              <Card>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
                   <div>
-                    <p className="text-sm font-bold text-amber-100 flex items-center gap-2">
-                      {pushSubscribed ? <Bell size={16} /> : <BellOff size={16} />}
-                      {isFr
-                        ? "Notifications de messages"
-                        : "Message notifications"}
+                    <p style={{ fontSize: "14px", fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
+                      {pushSubscribed ? <Bell size={16} color={colors.accent} /> : <BellOff size={16} color={colors.textSecondary} />}
+                      {isFr ? "Notifications de messages" : "Message notifications"}
                     </p>
-                    <p className="text-[10px] italic opacity-40 mt-1">
+                    <p style={{ fontSize: "11px", color: colors.textSecondary, marginTop: 4 }}>
                       {isFr
                         ? "Reçois une alerte sur cet appareil pour chaque nouveau message."
                         : "Get alerted on this device for every new message."}
                     </p>
                   </div>
                   <button
+                    type="button"
                     onClick={handleTogglePush}
                     disabled={pushBusy}
-                    className={`shrink-0 px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest disabled:opacity-40 ${
-                      pushSubscribed
-                        ? "border border-amber-700/40 text-amber-400"
-                        : "bg-amber-600 text-black"
-                    }`}
+                    style={{
+                      flexShrink: 0,
+                      padding: "8px 16px",
+                      borderRadius: "9999px",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      opacity: pushBusy ? 0.4 : 1,
+                      background: pushSubscribed ? "transparent" : colors.accent,
+                      color: pushSubscribed ? colors.accent : colors.background,
+                      border: pushSubscribed ? `1px solid ${colors.accent}` : "none",
+                    }}
                   >
-                    {pushBusy ? (
-                      <Loader2 size={14} className="animate-spin" />
-                    ) : pushSubscribed ? (
-                      isFr ? (
-                        "Désactiver"
-                      ) : (
-                        "Disable"
-                      )
-                    ) : isFr ? (
-                      "Activer"
-                    ) : (
-                      "Enable"
-                    )}
+                    {pushBusy ? <Loader2 size={14} className="animate-spin" /> : pushSubscribed ? (isFr ? "Désactiver" : "Disable") : isFr ? "Activer" : "Enable"}
                   </button>
                 </div>
-                {pushError && (
-                  <p className="flex items-center gap-2 text-xs text-red-400 mt-3">
-                    <AlertCircle size={14} /> {pushError}
-                  </p>
-                )}
-              </div>
+                {pushError && <ErrorLine>{pushError}</ErrorLine>}
+              </Card>
             )}
 
-            <button
-              onClick={handleSignOut}
-              className="w-full py-4 flex items-center justify-center gap-2 border border-red-900/40 text-red-400 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-red-900/10 transition-colors"
-            >
-              <LogOut size={16} />
+            <SectionLabel isFr={isFr}>{isFr ? "Préférences" : "Preferences"}</SectionLabel>
+            {setLang && (
+              <Card>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <p style={{ fontSize: "14px", fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
+                    <Languages size={16} color={colors.accent} />
+                    {isFr ? "Langue" : "Language"}
+                  </p>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    {["fr", "en"].map((l) => (
+                      <button
+                        key={l}
+                        type="button"
+                        onClick={() => setLang(l)}
+                        style={{
+                          padding: "6px 14px",
+                          borderRadius: "9999px",
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          background: lang === l ? colors.accent : "transparent",
+                          color: lang === l ? colors.background : colors.textSecondary,
+                          border: lang === l ? "none" : `1px solid ${colors.border}`,
+                        }}
+                      >
+                        {l.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </Card>
+            )}
+
+            <SectionLabel isFr={isFr}>{isFr ? "Mes données" : "My data"}</SectionLabel>
+            <ExportDataZone isFr={isFr} exporting={exporting} exportError={exportError} onExport={handleExport} />
+
+            <SectionLabel isFr={isFr}>{isFr ? "Sécurité" : "Security"}</SectionLabel>
+            <SecondaryButton icon={LogOut} onClick={handleSignOut} style={{ color: colors.error, border: `1px solid ${colors.errorBorder}` }}>
               {isFr ? "Se déconnecter" : "Sign out"}
-            </button>
+            </SecondaryButton>
 
-            <ExportDataZone
-              isFr={isFr}
-              exporting={exporting}
-              exportError={exportError}
-              onExport={handleExport}
-            />
-
-            <DeleteAccountZone
-              isFr={isFr}
-              deleting={deleting}
-              deleteError={deleteError}
-              onDelete={handleDeleteAccount}
-            />
+            <SectionLabel isFr={isFr}>{isFr ? "Zone sensible" : "Danger zone"}</SectionLabel>
+            <DeleteAccountZone isFr={isFr} deleting={deleting} deleteError={deleteError} onDelete={handleDeleteAccount} />
           </div>
         ) : (
-          <div className="space-y-6">
-            <div className="flex gap-2 p-1 bg-black/40 rounded-full border border-amber-900/20">
-              <button
-                onClick={() => {
-                  setMode("upgrade");
-                  setError("");
-                  setSuccess("");
-                }}
-                className={`flex-1 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${
-                  mode === "upgrade"
-                    ? "bg-amber-600 text-black"
-                    : "text-amber-500 opacity-60"
-                }`}
-              >
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={{ display: "flex", gap: 4, padding: 4, background: colors.surface, borderRadius: "9999px", border: `1px solid ${colors.border}` }}>
+              <TabButton active={mode === "upgrade"} onClick={() => { setMode("upgrade"); setError(""); setSuccess(""); }}>
                 {isFr ? "Sécuriser mon compte" : "Secure my account"}
-              </button>
-              <button
-                onClick={() => {
-                  setMode("signin");
-                  setError("");
-                  setSuccess("");
-                }}
-                className={`flex-1 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${
-                  mode === "signin"
-                    ? "bg-amber-600 text-black"
-                    : "text-amber-500 opacity-60"
-                }`}
-              >
+              </TabButton>
+              <TabButton active={mode === "signin"} onClick={() => { setMode("signin"); setError(""); setSuccess(""); }}>
                 {isFr ? "J'ai déjà un compte" : "I already have an account"}
-              </button>
+              </TabButton>
             </div>
 
             {mode === "upgrade" ? (
               <>
-                <p className="text-xs italic opacity-60 leading-relaxed">
+                <p style={{ fontSize: "12.5px", color: colors.textSecondary, lineHeight: 1.6 }}>
                   {isFr
                     ? "Optionnel. Ça garde ta collection actuelle intacte et te donne un moyen de la retrouver si tu changes d'appareil, plus un pseudo pour la galerie publique."
                     : "Optional. This keeps your current collection intact and gives you a way to recover it if you switch devices, plus a display name for the public gallery."}
                 </p>
-                <form onSubmit={handleUpgrade} className="space-y-3">
-                  <div className="relative">
-                    <Mail
-                      size={16}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-amber-700"
-                    />
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder={isFr ? "Adresse email" : "Email address"}
-                      className="w-full bg-black/60 border border-amber-900/30 rounded-xl pl-11 pr-4 py-3 text-sm outline-none focus:border-amber-500"
-                    />
-                  </div>
-                  <div className="relative">
-                    <Lock
-                      size={16}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-amber-700"
-                    />
-                    <input
-                      type="password"
-                      required
-                      minLength={6}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder={isFr ? "Mot de passe (6+ car.)" : "Password (6+ chars)"}
-                      className="w-full bg-black/60 border border-amber-900/30 rounded-xl pl-11 pr-4 py-3 text-sm outline-none focus:border-amber-500"
-                    />
-                  </div>
-                  <div className="relative">
-                    <UserIcon
-                      size={16}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-amber-700"
-                    />
-                    <input
-                      type="text"
-                      required
-                      value={pseudo}
-                      onChange={(e) => setPseudo(e.target.value)}
-                      placeholder={isFr ? "Pseudo affiché" : "Display name"}
-                      className="w-full bg-black/60 border border-amber-900/30 rounded-xl pl-11 pr-4 py-3 text-sm outline-none focus:border-amber-500"
-                    />
-                  </div>
+                <form onSubmit={handleUpgrade} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  <FormField icon={Mail} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={isFr ? "Adresse email" : "Email address"} />
+                  <FormField icon={Lock} type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={isFr ? "Mot de passe (6+ car.)" : "Password (6+ chars)"} />
+                  <FormField icon={UserIcon} type="text" required value={pseudo} onChange={(e) => setPseudo(e.target.value)} placeholder={isFr ? "Pseudo affiché" : "Display name"} />
 
-                  {error && (
-                    <p className="flex items-center gap-2 text-xs text-red-400">
-                      <AlertCircle size={14} /> {error}
-                    </p>
-                  )}
-                  {success && (
-                    <p className="flex items-center gap-2 text-xs text-green-400">
-                      <CheckCircle2 size={14} /> {success}
-                    </p>
-                  )}
+                  {error && <ErrorLine>{error}</ErrorLine>}
+                  {success && <SuccessLine>{success}</SuccessLine>}
 
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full py-4 bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-black rounded-xl font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2"
-                  >
+                  <PrimaryButton type="submit" style={{ opacity: loading ? 0.5 : 1 }}>
                     {loading && <Loader2 size={16} className="animate-spin" />}
                     {isFr ? "Sécuriser mon compte" : "Secure my account"}
-                  </button>
+                  </PrimaryButton>
                 </form>
               </>
             ) : (
               <>
-                <p className="text-xs italic opacity-60 leading-relaxed">
+                <p style={{ fontSize: "12.5px", color: colors.textSecondary, lineHeight: 1.6 }}>
                   {isFr
                     ? "Se connecter à un compte existant remplace la session actuelle de cet appareil. Toute donnée enregistrée uniquement ici, sans compte, ne sera plus accessible après connexion."
                     : "Signing in to an existing account replaces this device's current session. Any data saved only here, without an account, won't be accessible after signing in."}
                 </p>
-                <form onSubmit={handleSignIn} className="space-y-3">
-                  <div className="relative">
-                    <Mail
-                      size={16}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-amber-700"
-                    />
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder={isFr ? "Adresse email" : "Email address"}
-                      className="w-full bg-black/60 border border-amber-900/30 rounded-xl pl-11 pr-4 py-3 text-sm outline-none focus:border-amber-500"
-                    />
-                  </div>
-                  <div className="relative">
-                    <Lock
-                      size={16}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-amber-700"
-                    />
-                    <input
-                      type="password"
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder={isFr ? "Mot de passe" : "Password"}
-                      className="w-full bg-black/60 border border-amber-900/30 rounded-xl pl-11 pr-4 py-3 text-sm outline-none focus:border-amber-500"
-                    />
-                  </div>
+                <form onSubmit={handleSignIn} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  <FormField icon={Mail} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={isFr ? "Adresse email" : "Email address"} />
+                  <FormField icon={Lock} type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder={isFr ? "Mot de passe" : "Password"} />
 
-                  {error && (
-                    <p className="flex items-center gap-2 text-xs text-red-400">
-                      <AlertCircle size={14} /> {error}
-                    </p>
-                  )}
+                  {error && <ErrorLine>{error}</ErrorLine>}
 
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full py-4 bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-black rounded-xl font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2"
-                  >
-                    {loading ? (
-                      <Loader2 size={16} className="animate-spin" />
-                    ) : (
-                      <LogIn size={16} />
-                    )}
+                  <PrimaryButton type="submit" icon={loading ? undefined : LogIn} style={{ opacity: loading ? 0.5 : 1 }}>
+                    {loading && <Loader2 size={16} className="animate-spin" />}
                     {isFr ? "Se connecter" : "Sign in"}
-                  </button>
+                  </PrimaryButton>
                 </form>
               </>
             )}
 
-            <ExportDataZone
-              isFr={isFr}
-              exporting={exporting}
-              exportError={exportError}
-              onExport={handleExport}
-            />
+            <SectionLabel isFr={isFr}>{isFr ? "Mes données" : "My data"}</SectionLabel>
+            <ExportDataZone isFr={isFr} exporting={exporting} exportError={exportError} onExport={handleExport} />
 
-            <DeleteAccountZone
-              isFr={isFr}
-              deleting={deleting}
-              deleteError={deleteError}
-              onDelete={handleDeleteAccount}
-            />
+            <SectionLabel isFr={isFr}>{isFr ? "Zone sensible" : "Danger zone"}</SectionLabel>
+            <DeleteAccountZone isFr={isFr} deleting={deleting} deleteError={deleteError} onDelete={handleDeleteAccount} />
           </div>
         )}
       </div>
@@ -490,41 +386,97 @@ export default function Account({ setScreen, lang, user, profile, onChanged }) {
   );
 }
 
+const SectionLabel = ({ children }) => (
+  <p style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: colors.accent, marginTop: 6 }}>
+    {children}
+  </p>
+);
+
+const Card = ({ children }) => (
+  <div style={{ padding: 16, background: colors.surface, border: `1px solid ${colors.border}`, borderRadius: 14 }}>{children}</div>
+);
+
+const InfoCard = ({ label, value, hint }) => (
+  <Card>
+    <p style={{ fontSize: "10.5px", textTransform: "uppercase", fontWeight: 700, color: colors.textSecondary, letterSpacing: "0.06em", marginBottom: 4 }}>
+      {label}
+    </p>
+    <p style={{ fontSize: "14px", fontWeight: 600 }}>{value}</p>
+    {hint && <p style={{ fontSize: "10.5px", color: colors.textTertiary, marginTop: 8, fontStyle: "italic" }}>{hint}</p>}
+  </Card>
+);
+
+const TabButton = ({ active, onClick, children }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    style={{
+      flex: 1,
+      padding: "10px 8px",
+      borderRadius: "9999px",
+      fontSize: "11px",
+      fontWeight: 700,
+      background: active ? colors.accent : "transparent",
+      color: active ? colors.background : colors.textSecondary,
+      border: "none",
+    }}
+  >
+    {children}
+  </button>
+);
+
+const FormField = ({ icon: Icon, ...props }) => (
+  <div style={{ position: "relative" }}>
+    <Icon size={16} color={colors.textTertiary} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }} />
+    <input
+      {...props}
+      style={{
+        width: "100%",
+        boxSizing: "border-box",
+        background: colors.surface,
+        border: `1px solid ${colors.border}`,
+        borderRadius: 12,
+        padding: "12px 14px 12px 42px",
+        fontSize: "14px",
+        color: colors.textPrimary,
+        outline: "none",
+      }}
+    />
+  </div>
+);
+
+const ErrorLine = ({ children }) => (
+  <p style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "12px", color: colors.error }}>
+    <AlertCircle size={14} /> {children}
+  </p>
+);
+
+const SuccessLine = ({ children }) => (
+  <p style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "12px", color: colors.success }}>
+    <CheckCircle2 size={14} /> {children}
+  </p>
+);
+
 const ExportDataZone = ({ isFr, exporting, exportError, onExport }) => (
-  <div className="pt-2 space-y-2">
-    <button
-      onClick={onExport}
-      disabled={exporting}
-      className="w-full py-4 flex items-center justify-center gap-2 border border-amber-700/40 text-amber-400 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-amber-900/10 disabled:opacity-40 transition-colors"
-    >
-      {exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <SecondaryButton icon={exporting ? undefined : Download} onClick={onExport} style={{ opacity: exporting ? 0.5 : 1 }}>
+      {exporting && <Loader2 size={16} className="animate-spin" />}
       {isFr ? "Exporter mes données" : "Export my data"}
-    </button>
-    {exportError && (
-      <p className="flex items-center gap-2 text-xs text-red-400">
-        <AlertCircle size={14} /> {exportError}
-      </p>
-    )}
+    </SecondaryButton>
+    {exportError && <ErrorLine>{exportError}</ErrorLine>}
   </div>
 );
 
 const DeleteAccountZone = ({ isFr, deleting, deleteError, onDelete }) => (
-  <div className="pt-6 border-t border-amber-900/20 space-y-3">
-    <p className="text-[10px] uppercase font-black opacity-40 tracking-widest">
-      {isFr ? "Zone sensible" : "Danger zone"}
-    </p>
-    <button
+  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <SecondaryButton
+      icon={deleting ? undefined : Trash2}
       onClick={onDelete}
-      disabled={deleting}
-      className="w-full py-4 flex items-center justify-center gap-2 border border-red-900/40 text-red-400 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-red-900/10 disabled:opacity-40 transition-colors"
+      style={{ opacity: deleting ? 0.5 : 1, color: colors.error, border: `1px solid ${colors.errorBorder}` }}
     >
-      {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+      {deleting && <Loader2 size={16} className="animate-spin" />}
       {isFr ? "Supprimer mon compte" : "Delete my account"}
-    </button>
-    {deleteError && (
-      <p className="flex items-center gap-2 text-xs text-red-400">
-        <AlertCircle size={14} /> {deleteError}
-      </p>
-    )}
+    </SecondaryButton>
+    {deleteError && <ErrorLine>{deleteError}</ErrorLine>}
   </div>
 );

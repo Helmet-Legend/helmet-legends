@@ -1,16 +1,23 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  X,
   Tag,
   HardHat,
   EyeOff,
   Loader2,
-  SearchX,
   Repeat,
   MessageCircle,
+  ArrowLeft,
+  Plus,
 } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import ReportButton from "../components/ReportButton";
+import { colors } from "../styles/tokens";
+import BottomNav from "../components/BottomNav";
+import SearchBar from "../components/SearchBar";
+import FilterChip from "../components/FilterChip";
+import EmptyState from "../components/EmptyState";
+import PrimaryButton from "../components/PrimaryButton";
+import StatusBadge from "../components/StatusBadge";
 
 // Vente & Échange : les pièces marquées avec un type d'annonce
 // (listing_type non nul), toujours aussi visibles dans la Galerie
@@ -22,6 +29,7 @@ export default function Listings({ setScreen, lang, isAdmin, onContact }) {
   const [status, setStatus] = useState("loading"); // loading | ok | restricted | error
   const [hidingId, setHidingId] = useState(null);
   const [typeFilter, setTypeFilter] = useState("all"); // all | vente | echange
+  const [query, setQuery] = useState("");
 
   const load = async () => {
     setStatus("loading");
@@ -39,9 +47,13 @@ export default function Listings({ setScreen, lang, isAdmin, onContact }) {
   }, []);
 
   const filteredItems = useMemo(() => {
-    if (typeFilter === "all") return items;
-    return items.filter((it) => it.listing_type === typeFilter);
-  }, [items, typeFilter]);
+    const q = query.trim().toLowerCase();
+    return items.filter((it) => {
+      if (typeFilter !== "all" && it.listing_type !== typeFilter) return false;
+      if (!q) return true;
+      return [it.model, it.manufacturer, it.branch].filter(Boolean).some((v) => String(v).toLowerCase().includes(q));
+    });
+  }, [items, typeFilter, query]);
 
   const handleHide = async (id) => {
     setHidingId(id);
@@ -57,211 +69,224 @@ export default function Listings({ setScreen, lang, isAdmin, onContact }) {
   };
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#1a1812] font-serif text-[#d0c7a8] relative">
-      <div className="sticky top-0 z-20 flex items-center justify-between mb-2 border-b-2 border-amber-800 pb-4 backdrop-blur-xl bg-black/40 p-4 shadow-2xl">
-        <div className="flex items-center gap-3">
-          <Tag className="text-amber-500" size={24} />
-          <h2 className="text-xl font-black uppercase italic tracking-tighter">
-            {isFr ? "Vente & Échange" : "Buy & Trade"}
-          </h2>
-        </div>
+    <div
+      className="h-screen overflow-y-auto"
+      style={{ background: colors.background, color: colors.textPrimary, fontFamily: colors.fontSans, paddingBottom: "84px" }}
+    >
+      <div style={{ padding: "20px 20px 14px", display: "flex", alignItems: "center", gap: 10 }}>
         <button
+          type="button"
           onClick={() => setScreen("home")}
-          className="p-2 bg-amber-900/40 rounded-full border border-amber-700/50 text-amber-500 active:scale-90 transition-transform"
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: "50%",
+            background: colors.surface,
+            border: `1px solid ${colors.border}`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}
         >
-          <X size={20} />
+          <ArrowLeft size={16} color={colors.textPrimary} />
         </button>
+        <div>
+          <h1 style={{ fontFamily: colors.fontSerif, fontSize: "26px", fontWeight: 600, letterSpacing: "-0.01em" }}>
+            {isFr ? "Marché des collectionneurs" : "Collectors' market"}
+          </h1>
+        </div>
       </div>
 
-      <div className="max-w-5xl mx-auto p-6">
+      <div className="max-w-5xl mx-auto" style={{ padding: "0 20px" }}>
         {status === "loading" && (
-          <div className="flex flex-col items-center justify-center py-24 opacity-50">
-            <Loader2 size={32} className="animate-spin mb-3" />
-            <p className="text-xs uppercase tracking-widest font-bold">
-              {isFr ? "Chargement..." : "Loading..."}
-            </p>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "96px 0", color: colors.textSecondary }}>
+            <Loader2 size={28} className="animate-spin" style={{ marginBottom: 12 }} />
+            <p style={{ fontSize: "12.5px" }}>{isFr ? "Chargement..." : "Loading..."}</p>
           </div>
         )}
 
         {status === "restricted" && (
-          <div className="flex flex-col items-center justify-center py-24 px-6 text-center opacity-70">
-            <HardHat size={48} className="mb-4 opacity-40" />
-            <p className="text-sm uppercase font-black tracking-widest mb-2">
-              {isFr ? "Réservé aux comptes sécurisés" : "Members only"}
-            </p>
-            <p className="text-xs italic opacity-60 max-w-xs mb-6">
-              {isFr
+          <EmptyState
+            icon={HardHat}
+            title={isFr ? "Réservé aux comptes sécurisés" : "Members only"}
+            description={
+              isFr
                 ? "Sécurise ton compte (email + mot de passe) pour accéder aux annonces."
-                : "Secure your account (email + password) to access listings."}
-            </p>
-            <button
-              onClick={() => setScreen("account")}
-              className="px-6 py-3 bg-amber-600 hover:bg-amber-500 text-black rounded-xl font-black text-xs uppercase tracking-widest"
-            >
-              {isFr ? "Mon Compte" : "My Account"}
-            </button>
-          </div>
+                : "Secure your account (email + password) to access listings."
+            }
+            actionLabel={isFr ? "Mon compte" : "My account"}
+            onAction={() => setScreen("account")}
+          />
         )}
 
         {status === "error" && (
-          <p className="text-center py-24 text-sm opacity-50 italic">
+          <p style={{ textAlign: "center", padding: "96px 0", color: colors.textSecondary, fontSize: "13px" }}>
             {isFr ? "Une erreur est survenue." : "Something went wrong."}
           </p>
         )}
 
-        {status === "ok" && items.length > 0 && (
-          <div className="flex flex-wrap gap-3 mb-6">
-            <button
-              onClick={() => setTypeFilter("all")}
-              className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest border ${
-                typeFilter === "all"
-                  ? "bg-amber-600 border-amber-600 text-black"
-                  : "bg-black/60 border-amber-900/30 text-amber-200"
-              }`}
-            >
-              {isFr ? "Tout" : "All"}
-            </button>
-            <button
-              onClick={() => setTypeFilter("vente")}
-              className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest border ${
-                typeFilter === "vente"
-                  ? "bg-amber-600 border-amber-600 text-black"
-                  : "bg-black/60 border-amber-900/30 text-amber-200"
-              }`}
-            >
-              {isFr ? "À vendre" : "For sale"}
-            </button>
-            <button
-              onClick={() => setTypeFilter("echange")}
-              className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest border ${
-                typeFilter === "echange"
-                  ? "bg-amber-600 border-amber-600 text-black"
-                  : "bg-black/60 border-amber-900/30 text-amber-200"
-              }`}
-            >
-              {isFr ? "Échange" : "Trade"}
-            </button>
-          </div>
-        )}
-
         {status === "ok" && items.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-24 px-6 text-center opacity-60">
-            <Tag size={48} className="mb-4 opacity-30" />
-            <p className="text-sm uppercase font-black tracking-widest">
-              {isFr ? "Aucune annonce pour l'instant" : "No listings yet"}
-            </p>
-          </div>
+          <EmptyState
+            icon={Tag}
+            title={isFr ? "Le marché des collectionneurs commence ici" : "The collectors' market starts here"}
+            description={
+              isFr
+                ? "Déposez une annonce de vente ou d'échange depuis la fiche d'un de vos casques pour qu'elle apparaisse sur cette page."
+                : "Post a sale or trade listing from one of your helmet's record for it to appear on this page."
+            }
+            actionLabel={isFr ? "Déposer une annonce" : "Post a listing"}
+            actionIcon={Plus}
+            onAction={() => setScreen("registry")}
+          />
         )}
 
-        {status === "ok" && items.length > 0 && filteredItems.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-24 px-6 text-center opacity-60">
-            <SearchX size={48} className="mb-4 opacity-30" />
-            <p className="text-sm uppercase font-black tracking-widest">
-              {isFr ? "Aucune annonce ne correspond" : "No matching listings"}
-            </p>
-          </div>
-        )}
+        {status === "ok" && items.length > 0 && (
+          <>
+            <div style={{ marginTop: 4, marginBottom: 14 }}>
+              <SearchBar
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={isFr ? "Rechercher un modèle, fabricant..." : "Search a model, manufacturer..."}
+              />
+            </div>
+            <div style={{ display: "flex", gap: "8px", marginBottom: 18, overflowX: "auto" }}>
+              <FilterChip label={isFr ? "Tout" : "All"} active={typeFilter === "all"} onClick={() => setTypeFilter("all")} />
+              <FilterChip label={isFr ? "À vendre" : "For sale"} active={typeFilter === "vente"} onClick={() => setTypeFilter("vente")} />
+              <FilterChip label={isFr ? "Échange" : "Trade"} active={typeFilter === "echange"} onClick={() => setTypeFilter("echange")} />
+            </div>
 
-        {status === "ok" && filteredItems.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredItems.map((it) => (
+            {filteredItems.length === 0 ? (
+              <EmptyState
+                icon={Tag}
+                title={isFr ? "Aucune annonce ne correspond" : "No matching listings"}
+                description={isFr ? "Essayez un autre terme de recherche ou un autre filtre." : "Try another search term or filter."}
+              />
+            ) : (
               <div
-                key={it.id}
-                className="bg-black/50 border border-amber-900/30 rounded-2xl overflow-hidden shadow-xl"
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+                  gap: "16px",
+                  paddingBottom: 20,
+                }}
               >
-                <a
-                  href={`/helmet/${it.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block"
-                >
-                  <div className="h-48 bg-black flex items-center justify-center relative">
-                    {it.image_url_main ? (
-                      <img
-                        src={it.image_url_main}
-                        alt={it.model}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <HardHat size={40} className="opacity-20" />
-                    )}
-                    <span
-                      className={`absolute top-3 left-3 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest flex items-center gap-1 ${
-                        it.listing_type === "vente"
-                          ? "bg-green-900/80 text-green-300 border border-green-500/40"
-                          : "bg-blue-900/80 text-blue-300 border border-blue-500/40"
-                      }`}
-                    >
-                      {it.listing_type === "vente" ? (
-                        isFr ? (
-                          "À vendre"
+                {filteredItems.map((it) => (
+                  <div
+                    key={it.id}
+                    style={{
+                      background: colors.surface,
+                      border: `1px solid ${colors.border}`,
+                      borderRadius: "16px",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <a href={`/helmet/${it.id}`} target="_blank" rel="noopener noreferrer" style={{ display: "block" }}>
+                      <div style={{ height: 180, background: colors.surfaceSecondary, position: "relative" }}>
+                        {it.image_url_main ? (
+                          <img
+                            src={it.image_url_main}
+                            alt={it.model}
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          />
                         ) : (
-                          "For sale"
-                        )
-                      ) : (
-                        <>
-                          <Repeat size={10} /> {isFr ? "Échange" : "Trade"}
-                        </>
-                      )}
-                    </span>
-                  </div>
-                  <div className="p-4 pb-2">
-                    <h3 className="text-amber-500 font-black uppercase italic text-base truncate">
-                      {it.model || (isFr ? "Modèle Inconnu" : "Unknown Model")}
-                    </h3>
-                    <p className="text-[10px] text-white/40 font-bold tracking-widest mb-2">
-                      {[it.manufacturer, it.branch].filter(Boolean).join(" · ") ||
-                        "—"}
-                    </p>
+                          <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            <HardHat size={36} color={colors.textTertiary} />
+                          </div>
+                        )}
+                        <div style={{ position: "absolute", top: 10, left: 10 }}>
+                          {it.listing_type === "vente" ? (
+                            <StatusBadge status="success" label={isFr ? "À vendre" : "For sale"} />
+                          ) : (
+                            <span
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                                padding: "4px 8px",
+                                fontSize: "11px",
+                                fontWeight: 600,
+                                borderRadius: 6,
+                                background: colors.warningBg,
+                                border: `1px solid ${colors.warningBorder}`,
+                                color: colors.warning,
+                              }}
+                            >
+                              <Repeat size={11} /> {isFr ? "Échange" : "Trade"}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div style={{ padding: "14px 14px 4px" }}>
+                        <h3 style={{ fontSize: "15px", fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          {it.model || (isFr ? "Modèle inconnu" : "Unknown model")}
+                        </h3>
+                        <p style={{ fontSize: "11.5px", color: colors.textSecondary, marginTop: 2, marginBottom: 8 }}>
+                          {[it.manufacturer, it.branch].filter(Boolean).join(" · ") || "—"}
+                        </p>
 
-                    {it.listing_type === "vente" && it.listing_price && (
-                      <p className="text-lg font-black text-green-400 mb-2">
-                        {it.listing_price}
-                      </p>
-                    )}
-                    {it.listing_type === "echange" && it.listing_wanted && (
-                      <p className="text-xs italic text-blue-300 mb-2">
-                        {isFr ? "Recherché : " : "Wanted: "}
-                        {it.listing_wanted}
-                      </p>
-                    )}
+                        {it.listing_type === "vente" && it.listing_price && (
+                          <p style={{ fontSize: "17px", fontWeight: 700, color: colors.success, marginBottom: 6 }}>{it.listing_price}</p>
+                        )}
+                        {it.listing_type === "echange" && it.listing_wanted && (
+                          <p style={{ fontSize: "12px", color: colors.warning, marginBottom: 6, fontStyle: "italic" }}>
+                            {isFr ? "Recherché : " : "Wanted: "}
+                            {it.listing_wanted}
+                          </p>
+                        )}
 
-                    <p className="text-[10px] uppercase font-bold text-amber-200">
-                      {isFr ? "Par" : "By"} {it.username}
-                    </p>
-                  </div>
-                </a>
-                <div className="px-4 pb-4">
-                  {!it.is_own && onContact && (
-                    <button
-                      onClick={() => onContact(it.id)}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 bg-amber-900/20 border border-amber-700/40 text-amber-400 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-amber-900/40 transition-colors"
-                    >
-                      <MessageCircle size={12} />
-                      {isFr ? "Contacter" : "Contact"}
-                    </button>
-                  )}
-                  {isAdmin && (
-                    <button
-                      onClick={() => handleHide(it.id)}
-                      disabled={hidingId === it.id}
-                      className="mt-2 w-full flex items-center justify-center gap-2 py-2 border border-red-900/40 text-red-400 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-red-900/10 transition-colors disabled:opacity-40"
-                    >
-                      {hidingId === it.id ? (
-                        <Loader2 size={12} className="animate-spin" />
-                      ) : (
-                        <EyeOff size={12} />
+                        <p style={{ fontSize: "10.5px", color: colors.textTertiary, textTransform: "uppercase", fontWeight: 600 }}>
+                          {isFr ? "Par" : "By"} {it.username}
+                        </p>
+                      </div>
+                    </a>
+                    <div style={{ padding: "8px 14px 14px" }}>
+                      {!it.is_own && onContact && (
+                        <PrimaryButton
+                          variant="secondary"
+                          icon={MessageCircle}
+                          onClick={() => onContact(it.id)}
+                          style={{ height: 38, fontSize: "12.5px" }}
+                        >
+                          {isFr ? "Contacter" : "Contact"}
+                        </PrimaryButton>
                       )}
-                      {isFr ? "Masquer (modération)" : "Hide (moderation)"}
-                    </button>
-                  )}
-                  {!it.is_own && <ReportButton helmetId={it.id} lang={lang} />}
-                </div>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => handleHide(it.id)}
+                          disabled={hidingId === it.id}
+                          style={{
+                            marginTop: 8,
+                            width: "100%",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: 8,
+                            padding: "8px 0",
+                            border: `1px solid ${colors.errorBorder}`,
+                            color: colors.error,
+                            borderRadius: 10,
+                            fontSize: "11px",
+                            fontWeight: 600,
+                            opacity: hidingId === it.id ? 0.4 : 1,
+                          }}
+                        >
+                          {hidingId === it.id ? <Loader2 size={12} className="animate-spin" /> : <EyeOff size={12} />}
+                          {isFr ? "Masquer (modération)" : "Hide (moderation)"}
+                        </button>
+                      )}
+                      {!it.is_own && <ReportButton helmetId={it.id} lang={lang} />}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </>
         )}
       </div>
+
+      <BottomNav active="listings" onNavigate={setScreen} />
     </div>
   );
 }

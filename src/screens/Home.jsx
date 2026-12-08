@@ -218,9 +218,14 @@ export default function Home({
 
       {/* --- GRILLE KPI --- */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "10px", padding: "16px 20px 0" }}>
-        <StatCard value={collectionCount} label={isFr ? "casques" : "helmets"} />
-        <StatCard value={modelCount} label={isFr ? "modèles" : "models"} />
-        <StatCard value={toDocumentCount} label={isFr ? "à documenter" : "to document"} tint={colors.warning} />
+        <StatCard value={collectionCount} label={isFr ? "casques" : "helmets"} onClick={() => setScreen("registry")} />
+        <StatCard value={modelCount} label={isFr ? "modèles" : "models"} onClick={() => setScreen("registry")} />
+        <StatCard
+          value={toDocumentCount}
+          label={isFr ? "à documenter" : "to document"}
+          tint={colors.warning}
+          onClick={() => setScreen("registry")}
+        />
       </div>
 
       {/* --- CTA PRINCIPAL --- */}

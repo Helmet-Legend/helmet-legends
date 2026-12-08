@@ -1,12 +1,20 @@
 import React, { useMemo, useState } from "react";
-import { Plus, Download, Loader2 } from "lucide-react";
+import { Plus, Download, Loader2, Shield } from "lucide-react";
 import { generateHelmetPDF } from "../utils/pdfGenerator";
 import { colors } from "../styles/tokens";
 import BottomNav from "../components/BottomNav";
 import SearchBar from "../components/SearchBar";
 import HelmetCard from "../components/HelmetCard";
+import FilterChip from "../components/FilterChip";
+import EmptyState from "../components/EmptyState";
 
 const BRANCHES = ["Heer", "Luftwaffe", "Kriegsmarine"];
+const SORTS = {
+  recent: (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0),
+  oldest: (a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0),
+  model: (a, b) => (a.model || "").localeCompare(b.model || ""),
+  manufacturer: (a, b) => (a.manufacturer || "").localeCompare(b.manufacturer || ""),
+};
 
 // --- ÉCRAN COLLECTION (Refonte "Musée Sombre / Archive Historique de Luxe") ---
 export default function Registry({
@@ -20,6 +28,7 @@ export default function Registry({
   const [downloadingId, setDownloadingId] = useState(null);
   const [query, setQuery] = useState("");
   const [branch, setBranch] = useState("all");
+  const [sort, setSort] = useState("recent");
 
   const handleDownloadPDF = async (helmet) => {
     setDownloadingId(helmet.id);
@@ -35,16 +44,30 @@ export default function Registry({
 
   const isDocumented = (h) => !!(h.manufacturer && h.lot_number && h.image_url_main);
 
+  const branches = useMemo(
+    () => BRANCHES.filter((b) => helmets.some((h) => h.branch === b)),
+    [helmets]
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return helmets.filter((h) => {
-      if (branch !== "all" && h.branch !== branch) return false;
-      if (!q) return true;
-      return [h.model, h.manufacturer, h.lot_number]
-        .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(q));
-    });
-  }, [helmets, query, branch]);
+    return helmets
+      .filter((h) => {
+        if (branch !== "all" && h.branch !== branch) return false;
+        if (!q) return true;
+        return [h.model, h.manufacturer, h.lot_number]
+          .filter(Boolean)
+          .some((v) => String(v).toLowerCase().includes(q));
+      })
+      .sort(SORTS[sort] || SORTS.recent);
+  }, [helmets, query, branch, sort]);
+
+  const sortLabels = {
+    recent: isFr ? "Plus récents" : "Most recent",
+    oldest: isFr ? "Plus anciens" : "Oldest",
+    model: isFr ? "Modèle" : "Model",
+    manufacturer: isFr ? "Fabricant" : "Manufacturer",
+  };
 
   return (
     <div
@@ -52,7 +75,7 @@ export default function Registry({
       style={{ background: colors.background, color: colors.textPrimary, fontFamily: colors.fontSans, paddingBottom: "84px" }}
     >
       <div style={{ padding: "20px 20px 14px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <h1 style={{ fontFamily: colors.fontSerif, fontSize: "28px", fontWeight: 600, letterSpacing: "-0.01em" }}>
+        <h1 style={{ fontFamily: colors.fontSerif, fontSize: "30px", fontWeight: 600, letterSpacing: "-0.01em" }}>
           {isFr ? "Ma collection" : "My collection"}
         </h1>
         <button
@@ -63,8 +86,8 @@ export default function Registry({
             width: "38px",
             height: "38px",
             borderRadius: "50%",
-            background: "#a87946",
-            color: colors.textPrimary,
+            background: colors.accent,
+            color: colors.background,
             border: "none",
             display: "flex",
             alignItems: "center",
@@ -85,76 +108,65 @@ export default function Registry({
       </div>
 
       <div style={{ display: "flex", gap: "8px", padding: "14px 20px 4px", overflowX: "auto" }}>
-        {[{ key: "all", label: isFr ? "Tous" : "All" }, ...BRANCHES.map((b) => ({ key: b, label: b }))].map(
-          ({ key, label }) => {
-            const active = branch === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setBranch(key)}
-                className="transition-all duration-200 active:scale-[0.96]"
-                style={{
-                  padding: "8px 16px",
-                  borderRadius: colors.radiiPill || "9999px",
-                  fontSize: "12.5px",
-                  whiteSpace: "nowrap",
-                  fontWeight: active ? 700 : 500,
-                  background: active ? "#a87946" : "#1f1d1a",
-                  color: active ? colors.textPrimary : "#c8c5be",
-                  border: active ? "none" : "1px solid #3d3933",
-                }}
-              >
-                {label}
-              </button>
-            );
-          }
-        )}
+        <FilterChip label={isFr ? "Tous" : "All"} active={branch === "all"} onClick={() => setBranch("all")} />
+        {branches.map((b) => (
+          <FilterChip key={b} label={b} active={branch === b} onClick={() => setBranch(b)} />
+        ))}
       </div>
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 20px 10px" }}>
-        <span style={{ fontSize: "13px", color: "#c8c5be" }}>
+        <span style={{ fontSize: "13px", color: colors.textSecondary }}>
           {filtered.length} {isFr ? "casque(s)" : "helmet(s)"}
         </span>
+        <select
+          value={sort}
+          onChange={(e) => setSort(e.target.value)}
+          style={{
+            background: "transparent",
+            color: colors.textSecondary,
+            fontSize: "12.5px",
+            border: "none",
+          }}
+        >
+          {Object.entries(sortLabels).map(([key, label]) => (
+            <option key={key} value={key} style={{ background: colors.surface, color: colors.textPrimary }}>
+              {isFr ? "Trier : " : "Sort: "}
+              {label}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div style={{ padding: "0 20px 20px" }}>
         {filtered.length === 0 ? (
+          <EmptyState
+            icon={Shield}
+            title={
+              helmets.length === 0
+                ? isFr ? "Votre collection est vide" : "Your collection is empty"
+                : isFr ? "Aucun résultat" : "No results"
+            }
+            description={
+              helmets.length === 0
+                ? isFr
+                  ? "Ajoutez votre première pièce pour commencer votre registre personnel de casques historiques."
+                  : "Add your first piece to start your personal registry of historical helmets."
+                : isFr
+                  ? "Essayez un autre terme de recherche ou retirez les filtres actifs."
+                  : "Try another search term or clear the active filters."
+            }
+            actionLabel={helmets.length === 0 ? (isFr ? "Ajouter un casque" : "Add a helmet") : undefined}
+            actionIcon={Plus}
+            onAction={() => onEdit(null)}
+          />
+        ) : (
           <div
             style={{
-              textAlign: "center",
-              padding: "60px 20px",
-              border: "1px dashed rgba(255,255,255,0.15)",
-              borderRadius: "16px",
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
+              gap: "12px",
             }}
           >
-            <p style={{ fontSize: "16px", fontWeight: 600, marginBottom: "6px" }}>
-              {isFr ? "Votre collection est vide" : "Your collection is empty"}
-            </p>
-            <p style={{ fontSize: "13px", color: colors.textSecondary, marginBottom: "18px" }}>
-              {isFr ? "Ajoutez votre première pièce pour commencer votre registre." : "Add your first piece to start your registry."}
-            </p>
-            <button
-              type="button"
-              onClick={() => onEdit(null)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                background: `linear-gradient(135deg, ${colors.accentGradientFrom} 0%, ${colors.accentGradientTo} 100%)`,
-                color: colors.textPrimary,
-                fontWeight: 700,
-                fontSize: "14px",
-                border: "none",
-                borderRadius: "12px",
-                padding: "12px 20px",
-              }}
-            >
-              <Plus size={16} /> {isFr ? "Ajouter un casque" : "Add a helmet"}
-            </button>
-          </div>
-        ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
             {filtered.map((h) => (
               <div key={h.id} style={{ position: "relative" }}>
                 <HelmetCard

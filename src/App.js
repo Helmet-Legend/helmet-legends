@@ -317,6 +317,7 @@ export default function App() {
           <Account
             setScreen={setScreen}
             lang={lang}
+            setLang={setLang}
             user={authUser}
             profile={profile}
             onChanged={async () => {
