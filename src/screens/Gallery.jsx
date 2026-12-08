@@ -1,17 +1,20 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  X,
+  ArrowLeft,
   Images,
   HardHat,
   EyeOff,
   Loader2,
-  Search,
-  SearchX,
   MessageCircle,
 } from "lucide-react";
 import galleryHelmetIcon from "../assets/gallery-helmet-icon.webp";
 import { supabase } from "../supabaseClient";
 import ReportButton from "../components/ReportButton";
+import { colors } from "../styles/tokens";
+import SearchBar from "../components/SearchBar";
+import FilterChip from "../components/FilterChip";
+import EmptyState from "../components/EmptyState";
+import PrimaryButton from "../components/PrimaryButton";
 
 const MODELS = ["M35", "M40", "M42"];
 const BRANCHES = ["Heer", "Luftwaffe", "Kriegsmarine", "Waffen-SS", "Polizei"];
@@ -52,9 +55,7 @@ export default function Gallery({ setScreen, lang, isAdmin, onContact }) {
     setStatus("loading");
     const { data, error } = await supabase.rpc("get_public_gallery");
     if (error) {
-      setStatus(
-        error.message?.includes("Réservé") ? "restricted" : "error"
-      );
+      setStatus(error.message?.includes("Réservé") ? "restricted" : "error");
       return;
     }
     setItems(data || []);
@@ -79,198 +80,165 @@ export default function Gallery({ setScreen, lang, isAdmin, onContact }) {
   };
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#1a1812] font-serif text-[#d0c7a8] relative">
-      <div className="sticky top-0 z-20 flex items-center justify-between mb-2 border-b-2 border-amber-800 pb-4 backdrop-blur-xl bg-black/40 p-4 shadow-2xl">
-        <div className="flex items-center gap-3">
-          <img src={galleryHelmetIcon} alt="" className="h-6 w-auto" />
-          <h2 className="text-xl font-black uppercase italic tracking-tighter">
-            {isFr ? "Galerie" : "Gallery"}
-          </h2>
-        </div>
+    <div
+      className="h-screen overflow-y-auto"
+      style={{ background: colors.background, color: colors.textPrimary, fontFamily: colors.fontSans, paddingBottom: 32 }}
+    >
+      <div style={{ padding: "20px 20px 14px", display: "flex", alignItems: "center", gap: 10 }}>
         <button
+          type="button"
           onClick={() => setScreen("home")}
-          className="p-2 bg-amber-900/40 rounded-full border border-amber-700/50 text-amber-500 active:scale-90 transition-transform"
+          style={{ width: 36, height: 36, borderRadius: "50%", background: colors.surface, border: `1px solid ${colors.border}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
         >
-          <X size={20} />
+          <ArrowLeft size={16} color={colors.textPrimary} />
         </button>
+        <img src={galleryHelmetIcon} alt="" style={{ height: 24, width: "auto" }} />
+        <h1 style={{ fontFamily: colors.fontSerif, fontSize: "24px", fontWeight: 600 }}>
+          {isFr ? "Galerie" : "Gallery"}
+        </h1>
       </div>
 
-      <div className="max-w-5xl mx-auto p-6">
+      <div className="max-w-5xl mx-auto" style={{ padding: "0 20px" }}>
         {status === "loading" && (
-          <div className="flex flex-col items-center justify-center py-24 opacity-50">
-            <Loader2 size={32} className="animate-spin mb-3" />
-            <p className="text-xs uppercase tracking-widest font-bold">
-              {isFr ? "Chargement..." : "Loading..."}
-            </p>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "96px 0", color: colors.textSecondary }}>
+            <Loader2 size={28} className="animate-spin" style={{ marginBottom: 12 }} />
+            <p style={{ fontSize: "12.5px" }}>{isFr ? "Chargement..." : "Loading..."}</p>
           </div>
         )}
 
         {status === "restricted" && (
-          <div className="flex flex-col items-center justify-center py-24 px-6 text-center opacity-70">
-            <HardHat size={48} className="mb-4 opacity-40" />
-            <p className="text-sm uppercase font-black tracking-widest mb-2">
-              {isFr ? "Réservé aux comptes sécurisés" : "Members only"}
-            </p>
-            <p className="text-xs italic opacity-60 max-w-xs mb-6">
-              {isFr
+          <EmptyState
+            icon={HardHat}
+            title={isFr ? "Réservé aux comptes sécurisés" : "Members only"}
+            description={
+              isFr
                 ? "Sécurise ton compte (email + mot de passe) pour accéder à la galerie."
-                : "Secure your account (email + password) to access the gallery."}
-            </p>
-            <button
-              onClick={() => setScreen("account")}
-              className="px-6 py-3 bg-amber-600 hover:bg-amber-500 text-black rounded-xl font-black text-xs uppercase tracking-widest"
-            >
-              {isFr ? "Mon Compte" : "My Account"}
-            </button>
-          </div>
+                : "Secure your account (email + password) to access the gallery."
+            }
+            actionLabel={isFr ? "Mon compte" : "My account"}
+            onAction={() => setScreen("account")}
+          />
         )}
 
         {status === "error" && (
-          <p className="text-center py-24 text-sm opacity-50 italic">
+          <p style={{ textAlign: "center", padding: "96px 0", color: colors.textSecondary, fontSize: "13px" }}>
             {isFr ? "Une erreur est survenue." : "Something went wrong."}
           </p>
         )}
 
-        {status === "ok" && items.length > 0 && (
-          <div className="relative mb-3">
-            <Search
-              size={16}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-amber-700"
-            />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={
-                isFr
-                  ? "Rechercher par modèle ou arme..."
-                  : "Search by model or branch..."
-              }
-              className="w-full bg-black/60 border border-amber-900/30 rounded-xl pl-11 pr-4 py-3 text-sm text-amber-100 outline-none focus:border-amber-500 placeholder:text-amber-900/60"
-            />
-          </div>
-        )}
-
-        {status === "ok" && items.length > 0 && (
-          <div className="flex flex-wrap gap-3 mb-6">
-            <select
-              value={modelFilter}
-              onChange={(e) => setModelFilter(e.target.value)}
-              className="bg-black/60 border border-amber-900/30 rounded-xl px-4 py-2.5 text-xs font-bold text-amber-200 outline-none focus:border-amber-500"
-            >
-              <option value="all">{isFr ? "Tous les modèles" : "All models"}</option>
-              {MODELS.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-            <select
-              value={branchFilter}
-              onChange={(e) => setBranchFilter(e.target.value)}
-              className="bg-black/60 border border-amber-900/30 rounded-xl px-4 py-2.5 text-xs font-bold text-amber-200 outline-none focus:border-amber-500"
-            >
-              <option value="all">{isFr ? "Toutes les armes" : "All branches"}</option>
-              {BRANCHES.map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
         {status === "ok" && items.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-24 px-6 text-center opacity-60">
-            <Images size={48} className="mb-4 opacity-30" />
-            <p className="text-sm uppercase font-black tracking-widest">
-              {isFr ? "Aucune pièce publiée pour l'instant" : "No published pieces yet"}
-            </p>
-          </div>
+          <EmptyState
+            icon={Images}
+            title={isFr ? "Aucune pièce publiée pour l'instant" : "No published pieces yet"}
+            description={
+              isFr
+                ? "Les pièces publiées en vitrine par leurs propriétaires depuis leur fiche apparaîtront ici."
+                : "Pieces published to the showcase by their owners from their record will appear here."
+            }
+          />
         )}
 
-        {status === "ok" && items.length > 0 && filteredItems.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-24 px-6 text-center opacity-60">
-            <SearchX size={48} className="mb-4 opacity-30" />
-            <p className="text-sm uppercase font-black tracking-widest">
-              {isFr ? "Aucune pièce ne correspond" : "No matching pieces"}
-            </p>
-          </div>
-        )}
-
-        {status === "ok" && filteredItems.length > 0 && (
+        {status === "ok" && items.length > 0 && (
           <>
+            <div style={{ marginTop: 4, marginBottom: 14 }}>
+              <SearchBar
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={isFr ? "Rechercher par modèle ou arme..." : "Search by model or branch..."}
+              />
+            </div>
+
+            <div style={{ display: "flex", gap: 8, marginBottom: 10, overflowX: "auto" }}>
+              <FilterChip label={isFr ? "Tous les modèles" : "All models"} active={modelFilter === "all"} onClick={() => setModelFilter("all")} />
+              {MODELS.map((m) => (
+                <FilterChip key={m} label={m} active={modelFilter === m} onClick={() => setModelFilter(m)} />
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: 8, marginBottom: 18, overflowX: "auto" }}>
+              <FilterChip label={isFr ? "Toutes les armes" : "All branches"} active={branchFilter === "all"} onClick={() => setBranchFilter("all")} />
+              {BRANCHES.map((b) => (
+                <FilterChip key={b} label={b} active={branchFilter === b} onClick={() => setBranchFilter(b)} />
+              ))}
+            </div>
+
             {isFiltering && (
-              <p className="text-[10px] uppercase font-bold text-amber-500 tracking-widest mb-4">
-                {filteredItems.length}{" "}
-                {isFr ? "résultat(s)" : "result(s)"}
+              <p style={{ fontSize: "11px", textTransform: "uppercase", fontWeight: 700, color: colors.accent, letterSpacing: "0.05em", marginBottom: 14 }}>
+                {filteredItems.length} {isFr ? "résultat(s)" : "result(s)"}
               </p>
             )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredItems.map((it) => (
-              <div
-                key={it.id}
-                className="bg-black/50 border border-amber-900/30 rounded-2xl overflow-hidden shadow-xl"
-              >
-                <a
-                  href={`/helmet/${it.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block"
-                >
-                  <div className="h-48 bg-black flex items-center justify-center">
-                    {it.image_url_main ? (
-                      <img
-                        src={it.image_url_main}
-                        alt={it.model}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <HardHat size={40} className="opacity-20" />
-                    )}
-                  </div>
-                  <div className="p-4 pb-2">
-                    <h3 className="text-amber-500 font-black uppercase italic text-base truncate">
-                      {it.model || (isFr ? "Modèle Inconnu" : "Unknown Model")}
-                    </h3>
-                    <p className="text-[10px] text-white/40 font-bold tracking-widest mb-2">
-                      {[it.manufacturer, it.branch].filter(Boolean).join(" · ") ||
-                        "—"}
-                    </p>
-                    <p className="text-[10px] uppercase font-bold text-amber-200">
-                      {isFr ? "Par" : "By"} {it.username}
-                    </p>
-                  </div>
-                </a>
-                <div className="px-4 pb-4">
-                  {!it.is_own && onContact && (
-                    <button
-                      onClick={() => onContact(it.id)}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 bg-amber-900/20 border border-amber-700/40 text-amber-400 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-amber-900/40 transition-colors"
-                    >
-                      <MessageCircle size={12} />
-                      {isFr ? "Contacter" : "Contact"}
-                    </button>
-                  )}
-                  {isAdmin && (
-                    <button
-                      onClick={() => handleHide(it.id)}
-                      disabled={hidingId === it.id}
-                      className="mt-2 w-full flex items-center justify-center gap-2 py-2 border border-red-900/40 text-red-400 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-red-900/10 transition-colors disabled:opacity-40"
-                    >
-                      {hidingId === it.id ? (
-                        <Loader2 size={12} className="animate-spin" />
-                      ) : (
-                        <EyeOff size={12} />
+
+            {filteredItems.length === 0 ? (
+              <EmptyState
+                icon={Images}
+                title={isFr ? "Aucune pièce ne correspond" : "No matching pieces"}
+                description={isFr ? "Essayez un autre terme de recherche ou un autre filtre." : "Try another search term or filter."}
+              />
+            ) : (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16, paddingBottom: 20 }}>
+                {filteredItems.map((it) => (
+                  <div key={it.id} style={{ background: colors.surface, border: `1px solid ${colors.border}`, borderRadius: 16, overflow: "hidden" }}>
+                    <a href={`/helmet/${it.id}`} target="_blank" rel="noopener noreferrer" style={{ display: "block" }}>
+                      <div style={{ height: 180, background: colors.surfaceSecondary, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        {it.image_url_main ? (
+                          <img src={it.image_url_main} alt={it.model} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                        ) : (
+                          <HardHat size={36} color={colors.textTertiary} />
+                        )}
+                      </div>
+                      <div style={{ padding: "14px 14px 4px" }}>
+                        <h3 style={{ fontSize: "15px", fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          {it.model || (isFr ? "Modèle inconnu" : "Unknown model")}
+                        </h3>
+                        <p style={{ fontSize: "11.5px", color: colors.textSecondary, marginTop: 2, marginBottom: 8 }}>
+                          {[it.manufacturer, it.branch].filter(Boolean).join(" · ") || "—"}
+                        </p>
+                        <p style={{ fontSize: "10.5px", color: colors.textTertiary, textTransform: "uppercase", fontWeight: 600 }}>
+                          {isFr ? "Par" : "By"} {it.username}
+                        </p>
+                      </div>
+                    </a>
+                    <div style={{ padding: "8px 14px 14px" }}>
+                      {!it.is_own && onContact && (
+                        <PrimaryButton
+                          variant="secondary"
+                          icon={MessageCircle}
+                          onClick={() => onContact(it.id)}
+                          style={{ height: 38, fontSize: "12.5px" }}
+                        >
+                          {isFr ? "Contacter" : "Contact"}
+                        </PrimaryButton>
                       )}
-                      {isFr ? "Masquer (modération)" : "Hide (moderation)"}
-                    </button>
-                  )}
-                  {!it.is_own && <ReportButton helmetId={it.id} lang={lang} />}
-                </div>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => handleHide(it.id)}
+                          disabled={hidingId === it.id}
+                          style={{
+                            marginTop: 8,
+                            width: "100%",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: 8,
+                            padding: "8px 0",
+                            border: `1px solid ${colors.errorBorder}`,
+                            color: colors.error,
+                            borderRadius: 10,
+                            fontSize: "11px",
+                            fontWeight: 600,
+                            opacity: hidingId === it.id ? 0.4 : 1,
+                          }}
+                        >
+                          {hidingId === it.id ? <Loader2 size={12} className="animate-spin" /> : <EyeOff size={12} />}
+                          {isFr ? "Masquer (modération)" : "Hide (moderation)"}
+                        </button>
+                      )}
+                      {!it.is_own && <ReportButton helmetId={it.id} lang={lang} />}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-            </div>
+            )}
           </>
         )}
       </div>
