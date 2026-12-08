@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import monFondExpert from "../assets/helmet-bg.webp";
+import monFondExpert from "../assets/helmet-hero-museum.png";
 import galleryHelmetIcon from "../assets/gallery-helmet-icon.webp";
 import { TexturedButton } from "../components/TexturedButton";
 import BottomNav from "../components/BottomNav";
