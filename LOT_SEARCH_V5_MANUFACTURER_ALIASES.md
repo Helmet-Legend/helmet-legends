@@ -56,10 +56,16 @@ Les 14 codes non vides et le traitement différencié des 28 entrées vides (§4
 | QVL, FS, VL, BVL, SN, SF, LKC, CLK, KL | `identite_incertaine` | `low` |
 | HKP64, Q68 | `doublon_potentiel` | `low` |
 | HKQ, FF, CK | `non_exploitable` | `unverified` |
-| `""` (2 des 28 entrées vides, anomalie de colonne) | `a_examiner` | `unverified` |
-| `""` (26 des 28 entrées vides restantes) | `non_exploitable` | `unverified` |
+| `""` (26 des 28 entrées vides) | `non_exploitable` | `unverified` |
+| — (2 des 28 entrées vides, anomalie de colonne) | *non applicable — voir résolution ci-dessous, documentées individuellement hors `manufacturer_aliases`* | — |
 
-Note : les deux dernières lignes concernant les entrées vides partagent le même `raw_code = ""`, ce qui imposerait — strictement selon la contrainte d'unicité proposée en §3 de `LOT_SEARCH_V5_DATABASE_DESIGN.md` — une seule ligne pour l'ensemble des 28 entrées vides plutôt que deux. **Point à trancher explicitement en fin de Phase 1** : soit (a) une seule ligne `raw_code = ""` avec un statut global `a_examiner` (le plus prudent, le sous-cas des 2 entrées à anomalie étant alors documenté uniquement via un `historical_fact` dédié plutôt que via le statut d'alias), soit (b) assouplir l'unicité pour permettre un identifiant composite tenant compte d'un sous-groupe. L'option (a) est recommandée pour rester cohérent avec le principe « une ligne par code », en reportant la distinction fine sur la couche `historical_facts` qui est faite pour porter des observations différenciées — mais ce choix doit être validé avant la migration réelle.
+### Arbitrage officiel (validé pour la Phase 2)
+
+Les 28 entrées à fabricant vide ne sont **pas** représentées par une ligne unique indifférenciée. La résolution retenue évite toute collision sur la contrainte d'unicité `manufacturer_aliases.raw_code` tout en respectant l'exigence d'investigations distinctes pour les 2 entrées anormales :
+
+- **26 entrées (fabricant non renseigné, sans attribution)** : une seule ligne `manufacturer_aliases` avec `raw_code = ""`, `validation_status = 'non_exploitable'`, `confidence = 'unverified'` — ce niveau d'alias documente l'absence d'identité fabricant comme concept, pas chacune des 26 occurrences individuellement (cohérent avec le principe « une ligne par code » du §2).
+- **2 entrées (anomalie de colonne suspectée, `lot_raw` contenant littéralement « EF » ou « Q »)** : **ne passent pas par `manufacturer_aliases`** (elles partageraient le même `raw_code = ""` que les 26 autres, ce qui empêcherait toute distinction). Elles sont documentées individuellement au niveau de la référence elle-même : une ligne `historical_facts` par entrée, `subject_type = 'lot_reference'`, `subject_reference_id` pointant vers leur propre `lot_reference_registry.id`, `field = 'data_anomaly_note'`, `value` décrivant l'observation (« lot_raw contient littéralement le code fabricant "EF", suspicion de décalage de colonne lors de la saisie source »), `confidence = 'low'`, `validation_status = 'pending'` jusqu'à investigation humaine. Ainsi chacune des 2 entrées reçoit sa propre investigation, totalement indépendante, sans jamais être fusionnée ni entre elles ni avec les 26 autres.
+- **Aucune correction automatique** n'est appliquée dans les deux cas : `manufacturer` et `lot_raw` restent strictement tels qu'ils sont dans `DATABASE_ULTIME_NORMALISEE.json`.
 
 ## 7. Cas de test prévus (Phase 4)
 

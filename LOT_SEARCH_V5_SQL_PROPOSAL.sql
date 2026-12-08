@@ -322,7 +322,8 @@ create table if not exists public.lot_change_log (
   action_type text not null check (action_type in (
     'manufacturer_alias_validated', 'historical_fact_validated', 'historical_fact_rejected',
     'submission_accepted', 'submission_rejected', 'submission_info_requested',
-    'reference_exception_authorized', 'source_archived'
+    'reference_exception_authorized', 'source_archived',
+    'admin_role_granted', 'admin_role_revoked', 'submission_purged'
   )),
   target_table text not null,
   target_id uuid,

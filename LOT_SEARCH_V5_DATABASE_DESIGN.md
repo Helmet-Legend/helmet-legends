@@ -237,8 +237,8 @@ Toutes les tables « métier » ci-dessous référencent `lot_reference_registry
 | `historical_sources` | Jamais (archivage logique) | Permanente |
 | `historical_facts` | Jamais (passage à `rejected`) | Permanente |
 | `manufacturer_aliases` | Jamais | Permanente |
-| `lot_submissions` | Admin uniquement, journalisé | Jusqu'à décision + politique de rétention à définir en Phase 3 (ex. purge des soumissions `refusee`/`archivee` après un délai, à valider avec l'utilisateur avant implémentation) |
-| `lot_submission_media` | En cascade avec la soumission | Liée à la rétention de `lot_submissions` |
+| `lot_submissions` | Admin uniquement, journalisé ; purge automatique conçue (non activée) pour `refusee` (12 mois) et `archivee` (24 mois) — voir `LOT_SEARCH_V5_RETENTION_PURGE.sql` | Acceptées : durable. Refusées : 12 mois. Archivées : 24 mois. En attente (`soumise`, `en_cours_examen`, `infos_complementaires_demandees`) : jamais purgées automatiquement, conservées jusqu'à traitement. |
+| `lot_submission_media` | En cascade avec la soumission (y compris lors de la purge) | Liée à la rétention de `lot_submissions` ; suppression Cloudinary ciblée au préfixe `lot-submissions/<submission_id>/...`, jamais un média de casque publié |
 | `lot_submission_reviews` | Jamais | Permanente (audit) |
 | `lot_data_versions` | Jamais | Permanente |
 | `lot_change_log` | Jamais | Permanente |
