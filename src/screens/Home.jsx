@@ -9,7 +9,6 @@ import { colors } from "../styles/tokens";
 import {
   Bell,
   Search,
-  Shield,
   PieChart,
   BookOpen,
   Layers3,
@@ -24,7 +23,6 @@ import {
   Plus,
   Sparkles,
   X,
-  FileText,
 } from "lucide-react";
 import { translations } from "../data/translations";
 import { supabase } from "../supabaseClient";
@@ -136,55 +134,72 @@ export default function Home({
       )}
 
       {/* --- HEADER --- */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 20px 10px" }}>
-        <div>
-          <div style={{ fontFamily: colors.fontSerif, fontSize: "17px", fontWeight: 700, letterSpacing: "0.06em" }}>
-            HELMET LEGENDS
-          </div>
-          <div style={{ fontSize: "9px", letterSpacing: "0.12em", color: colors.textSecondary, textTransform: "uppercase" }}>
-            {isFr ? "La plateforme des collectionneurs de casques" : "The military helmet collector's platform"}
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <button
-            type="button"
-            onClick={() => setLang(lang === "fr" ? "en" : "fr")}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px 10px", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+          <div
             style={{
-              width: "34px",
-              height: "34px",
+              width: 36,
+              height: 36,
               borderRadius: "50%",
               background: colors.surface,
               border: `1px solid ${colors.border}`,
-              fontSize: "10px",
-              fontWeight: 700,
-              color: colors.textPrimary,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
             }}
           >
-            {lang.toUpperCase()}
-          </button>
-          <div style={{ position: "relative", width: "34px", height: "34px", borderRadius: "50%", background: colors.surface, border: `1px solid ${colors.border}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Bell size={15} strokeWidth={1.75} color={colors.textPrimary} />
-            {isUpgraded && unreadCount > 0 && (
-              <span style={{ position: "absolute", top: 1, right: 1, width: 8, height: 8, borderRadius: "50%", background: "#e2543f", border: `1.5px solid ${colors.background}` }} />
-            )}
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={colors.accent} strokeWidth="1.6">
+              <path d="M4 15c0-5 3.5-9 8-9s8 4 8 9" />
+              <path d="M3 15h18v2a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+              <path d="M9 6.5C9.8 5 10.8 4 12 4" />
+            </svg>
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontFamily: colors.fontSerif, fontSize: "16px", fontWeight: 700, letterSpacing: "0.04em", whiteSpace: "nowrap" }}>
+              HELMET LEGENDS
+            </div>
+            <div
+              style={{
+                fontSize: "8px",
+                letterSpacing: "0.08em",
+                color: colors.textSecondary,
+                textTransform: "uppercase",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {isFr ? "La plateforme des collectionneurs de casques" : "The military helmet collector's platform"}
+            </div>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={() => setLang(lang === "fr" ? "en" : "fr")}
+          title={isFr ? "Passer en anglais" : "Switch to French"}
+          style={{ position: "relative", width: "34px", height: "34px", borderRadius: "50%", background: colors.surface, border: `1px solid ${colors.border}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+        >
+          <Bell size={15} strokeWidth={1.75} color={colors.textPrimary} />
+          {isUpgraded && unreadCount > 0 && (
+            <span style={{ position: "absolute", top: 1, right: 1, width: 8, height: 8, borderRadius: "50%", background: "#e2543f", border: `1.5px solid ${colors.background}` }} />
+          )}
+        </button>
       </div>
 
       {/* --- HERO BANNER --- */}
-      <div style={{ position: "relative", height: "200px", margin: "4px 20px 0", borderRadius: "16px", overflow: "hidden" }}>
+      <div style={{ position: "relative", height: "230px", margin: "4px 0 0" }}>
         <img
           src={monFondExpert}
           alt={isFr ? "Casque militaire historique" : "Historical military helmet"}
-          style={{ width: "100%", height: "100%", objectFit: "cover", filter: "brightness(0.55) contrast(1.05)" }}
+          style={{ width: "100%", height: "100%", objectFit: "cover", filter: "brightness(0.5) contrast(1.05)" }}
         />
-        <div style={{ position: "absolute", inset: 0, background: `linear-gradient(100deg, ${colors.background} 25%, rgba(14,14,15,0.4) 60%, transparent 90%)` }} />
-        <div style={{ position: "absolute", inset: 0, background: `linear-gradient(0deg, ${colors.background} 0%, transparent 55%)` }} />
-        <div style={{ position: "absolute", left: 20, top: 24, right: 90 }}>
-          <div style={{ fontFamily: colors.fontSerif, fontSize: "26px", fontWeight: 600, lineHeight: 1.15 }}>
+        <div style={{ position: "absolute", inset: 0, background: `linear-gradient(0deg, ${colors.background} 0%, transparent 60%)` }} />
+        <div style={{ position: "absolute", left: 20, top: 22, right: 90 }}>
+          <div style={{ fontFamily: colors.fontSerif, fontSize: "28px", fontWeight: 700, lineHeight: 1.1 }}>
             {isFr ? "Votre collection" : "Your collection"}
           </div>
-          <div style={{ fontSize: "13px", color: "#c8c5be", marginTop: "6px" }}>
+          <div style={{ fontSize: "13px", color: "#c8c5be", marginTop: "8px" }}>
             {isFr ? "Gérez, documentez et enrichissez vos casques historiques." : "Manage, document and enrich your historical helmets."}
           </div>
         </div>
@@ -192,9 +207,9 @@ export default function Home({
 
       {/* --- GRILLE KPI --- */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "10px", padding: "16px 20px 0" }}>
-        <StatCard icon={Shield} value={collectionCount} label={isFr ? "casques" : "helmets"} />
-        <StatCard icon={Layers3} value={modelCount} label={isFr ? "modèles" : "models"} />
-        <StatCard icon={FileText} value={toDocumentCount} label={isFr ? "à documenter" : "to document"} tint={colors.warning} />
+        <StatCard value={collectionCount} label={isFr ? "casques" : "helmets"} />
+        <StatCard value={modelCount} label={isFr ? "modèles" : "models"} />
+        <StatCard value={toDocumentCount} label={isFr ? "à documenter" : "to document"} tint={colors.warning} />
       </div>
 
       {/* --- CTA PRINCIPAL --- */}
