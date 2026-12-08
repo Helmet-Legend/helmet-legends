@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import monFondExpert from "../assets/helmet-hero-museum.webp";
 import galleryHelmetIcon from "../assets/gallery-helmet-icon.webp";
+import logoHelmetIcon from "../assets/logo-helmet-icon.webp";
 import { TexturedButton } from "../components/TexturedButton";
 import BottomNav from "../components/BottomNav";
 import StatCard from "../components/StatCard";
@@ -149,11 +150,7 @@ export default function Home({
               flexShrink: 0,
             }}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={colors.accent} strokeWidth="1.6">
-              <path d="M4 15c0-5 3.5-9 8-9s8 4 8 9" />
-              <path d="M3 15h18v2a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
-              <path d="M9 6.5C9.8 5 10.8 4 12 4" />
-            </svg>
+            <img src={logoHelmetIcon} alt="Helmet Legends" style={{ width: 22, height: 22, objectFit: "contain" }} />
           </div>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: colors.fontSerif, fontSize: "16px", fontWeight: 700, letterSpacing: "0.04em", whiteSpace: "nowrap" }}>
@@ -204,10 +201,10 @@ export default function Home({
             height: "100%",
             objectFit: "cover",
             objectPosition: "center 46%",
-            filter: "brightness(0.85) contrast(1.08) saturate(1.05)",
+            filter: "brightness(1.15) contrast(1.05) saturate(1.05)",
           }}
         />
-        <div style={{ position: "absolute", inset: 0, background: `linear-gradient(100deg, ${colors.background} 18%, rgba(28,26,23,0.25) 48%, transparent 70%)` }} />
+        <div style={{ position: "absolute", inset: 0, background: `linear-gradient(100deg, ${colors.background} 12%, rgba(28,26,23,0.12) 42%, transparent 68%)` }} />
         <div style={{ position: "absolute", inset: 0, background: `linear-gradient(0deg, ${colors.background} 0%, transparent 42%)` }} />
         <div style={{ position: "absolute", left: 20, top: 22, right: 90 }}>
           <div style={{ fontFamily: colors.fontSerif, fontSize: "28px", fontWeight: 700, lineHeight: 1.1 }}>
