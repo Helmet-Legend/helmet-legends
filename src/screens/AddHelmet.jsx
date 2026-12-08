@@ -13,6 +13,7 @@ import { uploadToCloudinary } from "../utils/cloudinary";
 import { logEvent } from "../utils/analytics";
 import { colors } from "../styles/tokens";
 import PrimaryButton from "../components/PrimaryButton";
+import { BRANCH_COMPATIBILITY, BRANCH_MESSAGES } from "../data/branchCompatibility";
 
 const MANUFACTURERS = {
   ET: "Eisenhüttenwerke, Thale",
@@ -31,34 +32,6 @@ const MANUFACTURERS = {
 };
 
 const BRANCHES = ["Heer", "Luftwaffe", "Kriegsmarine", "Waffen-SS", "Polizei"];
-
-// Compatibilité fabricant × branche, d'après l'Encyclopédie et Synthèse
-// d'Expertise des Casques Allemands (1934-1945), chapitres 2, 4-8 et
-// annexes A-D. "never" = aucun contrat d'usine documenté (faux quasi
-// certain) ; "rare" = production limitée/tardive, à vérifier avec soin.
-const BRANCH_COMPATIBILITY = {
-  ET: { Heer: "ok", Luftwaffe: "ok", Kriegsmarine: "ok", "Waffen-SS": "ok", Polizei: "ok" },
-  Q: { Heer: "ok", Luftwaffe: "ok", Kriegsmarine: "rare", "Waffen-SS": "ok", Polizei: "ok" },
-  SE: { Heer: "ok", Luftwaffe: "ok", Kriegsmarine: "rare", "Waffen-SS": "never", Polizei: "ok" },
-  HKP: { Heer: "ok", Luftwaffe: "ok", Kriegsmarine: "rare", "Waffen-SS": "never", Polizei: "ok" },
-  NS: { Heer: "ok", Luftwaffe: "ok", Kriegsmarine: "never", "Waffen-SS": "never", Polizei: "ok" },
-  EF: { Heer: "ok", Luftwaffe: "ok", Kriegsmarine: "ok", "Waffen-SS": "ok", Polizei: "ok" },
-};
-
-const BRANCH_MESSAGES = {
-  never: {
-    fr: (mkr, br) =>
-      `INCOHÉRENCE MAJEURE : ${mkr} n'a jamais reçu de contrat d'usine pour la branche ${br}. Cette combinaison est statistiquement un faux ou un remontage, sauf provenance exceptionnellement documentée.`,
-    en: (mkr, br) =>
-      `MAJOR INCONSISTENCY: ${mkr} never held a factory contract for ${br}. This combination is statistically a fake or a composite, barring exceptionally documented provenance.`,
-  },
-  rare: {
-    fr: (mkr, br) =>
-      `VIGILANCE : la production ${mkr} pour la branche ${br} est rare/tardive et documentée de façon limitée. Vérifiez la cohérence d'ensemble (style d'insigne, modèle de coque, lot).`,
-    en: (mkr, br) =>
-      `CAUTION: ${mkr} production for ${br} is rare/late and only loosely documented. Check overall consistency (decal style, shell model, lot).`,
-  },
-};
 
 // Fourchette de datation déduite de la configuration d'insigne, d'après
 // la chronologie unifiée des ordres réglementaires (chapitre 4.1 / 2bis.5).
