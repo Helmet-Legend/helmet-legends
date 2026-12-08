@@ -1,16 +1,17 @@
-import React, { useEffect, useState } from "react";
-// --- IMPORT DE L'IMAGE DEPUIS ASSETS ---
-import monFondExpert from "../assets/helmet-bg.png";
-
-import monLogo from "../logo.jpg";
-import galleryHelmetIcon from "../assets/gallery-helmet-icon.png";
+import React, { useEffect, useState, useMemo } from "react";
+import monFondExpert from "../assets/helmet-hero-museum.webp";
+import galleryHelmetIcon from "../assets/gallery-helmet-icon.webp";
 import { TexturedButton } from "../components/TexturedButton";
+import BottomNav from "../components/BottomNav";
+import StatCard from "../components/StatCard";
+import PrimaryButton from "../components/PrimaryButton";
+import { colors } from "../styles/tokens";
 import {
+  Bell,
   Search,
-  Shield,
   PieChart,
   BookOpen,
-  Layers,
+  Layers3,
   Database,
   ShieldCheck,
   Lock,
@@ -29,12 +30,24 @@ import { COMPARATOR_ENABLED } from "../config/features";
 
 const WELCOME_SEEN_KEY = "hl_welcome_seen";
 
+function relativeTime(dateStr, isFr) {
+  if (!dateStr) return "";
+  const diffMs = Date.now() - new Date(dateStr).getTime();
+  const hours = Math.floor(diffMs / 3_600_000);
+  if (hours < 1) return isFr ? "À l'instant" : "Just now";
+  if (hours < 24) return isFr ? `Il y a ${hours} h` : `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return isFr ? "Hier" : "Yesterday";
+  return isFr ? `Il y a ${days} j` : `${days}d ago`;
+}
+
 export default function Home({
   setScreen,
   lang,
   setLang,
   isUpgraded,
   isAdmin,
+  collection = [],
   collectionCount = 0,
   onAddHelmet,
 }) {
@@ -46,22 +59,15 @@ export default function Home({
 
   useEffect(() => {
     if (!isUpgraded) return;
-    supabase
-      .rpc("get_unread_message_count")
-      .then(({ data }) => setUnreadCount(data || 0));
+    supabase.rpc("get_unread_message_count").then(({ data }) => setUnreadCount(data || 0));
   }, [isUpgraded]);
 
-  // Bienvenue affichée une seule fois, au tout premier lancement, tant
-  // que la collection est vide.
   useEffect(() => {
     if (hasHelmets) return;
     try {
-      if (!localStorage.getItem(WELCOME_SEEN_KEY)) {
-        setShowWelcome(true);
-      }
+      if (!localStorage.getItem(WELCOME_SEEN_KEY)) setShowWelcome(true);
     } catch (e) {
-      // localStorage indisponible (navigation privée, etc.) : pas grave,
-      // on affiche simplement pas la modale.
+      // localStorage indisponible (navigation privée, etc.) : pas grave.
     }
   }, [hasHelmets]);
 
@@ -79,37 +85,47 @@ export default function Home({
     onAddHelmet?.();
   };
 
+  // --- STATISTIQUES RÉELLES (dérivées de la collection, pas inventées) ---
+  const modelCount = useMemo(
+    () => new Set(collection.map((h) => h.model).filter(Boolean)).size,
+    [collection]
+  );
+  const toDocumentCount = useMemo(
+    () => collection.filter((h) => !(h.manufacturer && h.lot_number && h.image_url_main)).length,
+    [collection]
+  );
+  const recentActivity = useMemo(() => collection.slice(0, 2), [collection]);
+
   return (
-    <div className="flex flex-col h-screen overflow-y-auto bg-[#1a1812] items-center p-6 text-[#d0c7a8] relative">
+    <div
+      className="h-screen overflow-y-auto"
+      style={{ background: colors.background, color: colors.textPrimary, fontFamily: colors.fontSans, paddingBottom: "84px" }}
+    >
       {/* --- MODALE DE BIENVENUE (une seule fois, tant que la collection est vide) --- */}
       {showWelcome && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm">
-          <div className="relative max-w-xs w-full bg-[#2a2822] border-2 border-amber-700/40 rounded-3xl p-6 shadow-2xl text-center">
-            <button
-              onClick={dismissWelcome}
-              className="absolute top-3 right-3 text-amber-500/50 hover:text-amber-500"
-            >
+          <div
+            className="relative max-w-xs w-full rounded-3xl p-6 shadow-2xl text-center"
+            style={{ background: colors.surface, border: `1px solid ${colors.border}` }}
+          >
+            <button onClick={dismissWelcome} className="absolute top-3 right-3" style={{ color: colors.inactive }}>
               <X size={18} />
             </button>
-            <Sparkles className="mx-auto mb-3 text-amber-500" size={32} />
-            <h3 className="text-lg font-black italic uppercase text-[#f0ede0] mb-2">
+            <Sparkles className="mx-auto mb-3" size={32} color={colors.accent} />
+            <h3 style={{ fontFamily: colors.fontSerif, fontSize: "20px", fontWeight: 600, marginBottom: "8px" }}>
               {isFr ? "Bienvenue !" : "Welcome!"}
             </h3>
-            <p className="text-xs italic opacity-70 leading-relaxed mb-6">
+            <p style={{ fontSize: "13px", color: colors.textSecondary, lineHeight: 1.6, marginBottom: "22px" }}>
               {isFr
                 ? "Helmet Legends t'aide à documenter et identifier ta collection de casques militaires. Commence par ajouter ta première pièce, ça prend 30 secondes."
                 : "Helmet Legends helps you document and identify your military helmet collection. Start by adding your first piece, it takes 30 seconds."}
             </p>
-            <button
-              onClick={handleWelcomeAdd}
-              className="w-full py-4 bg-amber-600 hover:bg-amber-500 text-black rounded-xl flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest transition-all shadow-lg"
-            >
-              <Plus size={16} />
+            <PrimaryButton icon={Plus} onClick={handleWelcomeAdd}>
               {isFr ? "Ajouter mon premier casque" : "Add my first helmet"}
-            </button>
+            </PrimaryButton>
             <button
               onClick={dismissWelcome}
-              className="w-full py-3 mt-2 text-[10px] uppercase font-bold opacity-50 hover:opacity-100 transition-opacity"
+              style={{ width: "100%", padding: "12px 0 0", fontSize: "13px", color: colors.textSecondary }}
             >
               {isFr ? "Plus tard" : "Later"}
             </button>
@@ -117,242 +133,233 @@ export default function Home({
         </div>
       )}
 
-      {/* --- FOND D'ÉCRAN MODIFIÉ (PLUS CLAIR) --- */}
-      <div
-        className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat transition-transform duration-1000 scale-105 pointer-events-none"
-        style={{
-          backgroundImage: `url(${monFondExpert})`,
-          // Modification ici : brightness passe de 0.7 à 0.85
-          filter: "brightness(0.85) contrast(1.1)",
-        }}
-      >
-        {/* Overlay modifié : On réduit l'opacité du noir pour éclaircir l'ensemble */}
-        {/* from-black/70 devient from-black/50 */}
-        {/* via-[#1a1812]/40 devient via-[#1a1812]/30 */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-[#1a1812]/30 to-[#1a1812] shadow-[inset_0_0_150px_rgba(0,0,0,0.8)]"></div>
+      {/* --- HEADER --- */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px 10px", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+          <div
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: "50%",
+              background: colors.surface,
+              border: `1px solid ${colors.border}`,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+            }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={colors.accent} strokeWidth="1.6">
+              <path d="M4 15c0-5 3.5-9 8-9s8 4 8 9" />
+              <path d="M3 15h18v2a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+              <path d="M9 6.5C9.8 5 10.8 4 12 4" />
+            </svg>
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontFamily: colors.fontSerif, fontSize: "16px", fontWeight: 700, letterSpacing: "0.04em", whiteSpace: "nowrap" }}>
+              HELMET LEGENDS
+            </div>
+            <div
+              style={{
+                fontSize: "8px",
+                letterSpacing: "0.08em",
+                color: colors.textSecondary,
+                textTransform: "uppercase",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {isFr ? "La plateforme des collectionneurs de casques" : "The military helmet collector's platform"}
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setLang(lang === "fr" ? "en" : "fr")}
+          title={isFr ? "Passer en anglais" : "Switch to French"}
+          style={{ position: "relative", width: "34px", height: "34px", borderRadius: "50%", background: colors.surface, border: `1px solid ${colors.border}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+        >
+          <Bell size={15} strokeWidth={1.75} color={colors.textPrimary} />
+          {isUpgraded && unreadCount > 0 && (
+            <span style={{ position: "absolute", top: 1, right: 1, width: 8, height: 8, borderRadius: "50%", background: "#e2543f", border: `1.5px solid ${colors.background}` }} />
+          )}
+        </button>
       </div>
 
-      {/* --- LE CONTENU (Z-INDEX 10) --- */}
-      <div className="relative z-10 flex flex-col items-center w-full max-w-xs py-6">
-        {/* SÉLECTEUR MINIATURE -- fixe (toujours visible, même en scrollant) */}
-        <div className="fixed top-4 right-4 flex items-center gap-2 z-50 bg-black/60 p-1.5 px-3 rounded-full border border-amber-900/30 backdrop-blur-md shadow-lg">
-          <div
-            onClick={() => setLang("fr")}
-            className={`cursor-pointer transition-all duration-300 ${
-              lang === "fr"
-                ? "saturate-100 scale-105"
-                : "saturate-0 opacity-20 hover:opacity-100"
-            }`}
-          >
-            <img
-              src="https://flagcdn.com/w40/fr.png"
-              alt="FR"
-              className="w-4 h-3 object-cover rounded-[1px]"
-            />
+      {/* --- HERO BANNER --- */}
+      <div style={{ position: "relative", height: "260px", margin: "4px 0 0" }}>
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "radial-gradient(ellipse 85% 75% at 60% 60%, rgba(198,146,85,0.2), transparent 70%)",
+          }}
+        />
+        <img
+          src={monFondExpert}
+          alt={isFr ? "Casque militaire historique Helmet Legends" : "Historical military helmet Helmet Legends"}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            objectPosition: "center 46%",
+            filter: "brightness(0.85) contrast(1.08) saturate(1.05)",
+          }}
+        />
+        <div style={{ position: "absolute", inset: 0, background: `linear-gradient(100deg, ${colors.background} 18%, rgba(28,26,23,0.25) 48%, transparent 70%)` }} />
+        <div style={{ position: "absolute", inset: 0, background: `linear-gradient(0deg, ${colors.background} 0%, transparent 42%)` }} />
+        <div style={{ position: "absolute", left: 20, top: 22, right: 90 }}>
+          <div style={{ fontFamily: colors.fontSerif, fontSize: "28px", fontWeight: 700, lineHeight: 1.1 }}>
+            {isFr ? "Votre collection" : "Your collection"}
           </div>
+          <div style={{ fontSize: "13px", color: "#c8c5be", marginTop: "8px" }}>
+            {isFr ? "Gérez, documentez et enrichissez vos casques historiques." : "Manage, document and enrich your historical helmets."}
+          </div>
+        </div>
+      </div>
 
-          <div
-            onClick={() => setLang(lang === "fr" ? "en" : "fr")}
-            className="relative w-9 h-4.5 bg-black rounded-full border border-amber-900/40 cursor-pointer flex items-center shadow-inner"
-          >
+      {/* --- GRILLE KPI --- */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "10px", padding: "16px 20px 0" }}>
+        <StatCard value={collectionCount} label={isFr ? "casques" : "helmets"} />
+        <StatCard value={modelCount} label={isFr ? "modèles" : "models"} />
+        <StatCard value={toDocumentCount} label={isFr ? "à documenter" : "to document"} tint={colors.warning} />
+      </div>
+
+      {/* --- CTA PRINCIPAL --- */}
+      <div style={{ padding: "16px 20px 0" }}>
+        <PrimaryButton icon={Plus} onClick={onAddHelmet}>
+          {isFr ? "Ajouter un casque" : "Add a helmet"}
+        </PrimaryButton>
+      </div>
+
+      {/* --- ACTIVITÉ RÉCENTE --- */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "24px 20px 10px" }}>
+        <div style={{ fontSize: "18px", fontWeight: 600 }}>{isFr ? "Activité récente" : "Recent activity"}</div>
+        <button type="button" onClick={() => setScreen("registry")} style={{ fontSize: "13px", color: colors.accent }}>
+          {isFr ? "Tout voir" : "View all"}
+        </button>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "0 20px 20px" }}>
+        {recentActivity.length === 0 ? (
+          <div style={{ fontSize: "13px", color: colors.textSecondary, padding: "8px 2px" }}>
+            {isFr ? "Aucune activité pour le moment." : "No activity yet."}
+          </div>
+        ) : (
+          recentActivity.map((h) => (
             <div
-              className={`absolute w-3.5 h-3.5 bg-gradient-to-br from-amber-400 to-amber-700 rounded-full shadow-[0_0_8px_rgba(217,119,6,0.5)] transition-all duration-300 ease-in-out transform ${
-                lang === "fr" ? "translate-x-0.5" : "translate-x-[1.15rem]"
-              }`}
-            ></div>
-          </div>
-
-          <div
-            onClick={() => setLang("en")}
-            className={`cursor-pointer transition-all duration-300 ${
-              lang === "en"
-                ? "saturate-100 scale-105"
-                : "saturate-0 opacity-20 hover:opacity-100"
-            }`}
-          >
-            <img
-              src="https://flagcdn.com/w40/gb.png"
-              alt="EN"
-              className="w-4 h-3 object-cover rounded-[1px]"
-            />
-          </div>
-        </div>
-
-        {/* LOGO */}
-        <div className="h-44 flex items-center justify-center mb-8">
-          <img
-            src={monLogo}
-            className="max-h-full w-auto drop-shadow-[0_10px_15px_rgba(0,0,0,0.9)]"
-            alt="Logo"
-          />
-        </div>
-
-        {/* CARTE "PREMIER CASQUE" -- uniquement tant que la collection est vide */}
-        {!hasHelmets && (
-          <button
-            onClick={onAddHelmet}
-            className="w-full mb-6 p-5 bg-gradient-to-br from-amber-600 to-amber-700 rounded-2xl border-2 border-amber-500/40 shadow-[0_10px_30px_rgba(217,119,6,0.25)] flex items-center gap-4 text-left active:scale-[0.98] transition-transform"
-          >
-            <div className="shrink-0 w-11 h-11 rounded-full bg-black/20 flex items-center justify-center">
-              <Plus size={22} className="text-black" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-black font-black uppercase italic text-sm leading-tight">
-                {isFr ? "Commence ta collection" : "Start your collection"}
-              </p>
-              <p className="text-black/70 text-[10px] font-bold uppercase tracking-widest">
-                {isFr ? "Ajoute ton premier casque" : "Add your first helmet"}
-              </p>
-            </div>
-          </button>
-        )}
-
-        {/* MENU */}
-        <div className="space-y-4 w-full">
-          <TexturedButton
-            icon={<Search size={18} />}
-            label={t.expert}
-            onClick={() => setScreen("expert")}
-          />
-          <TexturedButton
-            icon={<BookOpen size={18} />}
-            label={t.handbook}
-            onClick={() => setScreen("handbook")}
-            variant="dark"
-          />
-          <TexturedButton
-            icon={<Database size={18} />}
-            label={t.lotSearch}
-            onClick={() => setScreen("lotsearch")}
-            variant="dark"
-          />
-          <TexturedButton
-            icon={<Shield size={18} />}
-            label={t.registry}
-            onClick={() => setScreen("registry")}
-            variant="dark"
-          />
-          <div
-            className={!COMPARATOR_ENABLED ? "opacity-40 grayscale" : ""}
-            title={
-              !COMPARATOR_ENABLED
-                ? isFr
-                  ? "Temporairement suspendu"
-                  : "Temporarily suspended"
-                : undefined
-            }
-          >
-            <TexturedButton
-              icon={
-                COMPARATOR_ENABLED ? (
-                  <Layers size={18} />
-                ) : (
-                  <Clock size={18} />
-                )
-              }
-              label={t.compare}
-              onClick={() => setScreen("compare")}
-              variant="dark"
-            />
-          </div>
-
-          <div
-            className={!isUpgraded ? "opacity-40 grayscale" : ""}
-            title={
-              !isUpgraded
-                ? isFr
-                  ? "Sécurise ton compte pour accéder à la galerie"
-                  : "Secure your account to access the gallery"
-                : undefined
-            }
-          >
-            <TexturedButton
-              icon={
-                isUpgraded ? (
-                  <img src={galleryHelmetIcon} alt="" className="h-[18px] w-auto" />
-                ) : (
-                  <Lock size={18} />
-                )
-              }
-              label={t.gallery}
-              onClick={() => setScreen(isUpgraded ? "gallery" : "account")}
-              variant="dark"
-            />
-          </div>
-
-          <div
-            className={!isUpgraded ? "opacity-40 grayscale" : ""}
-            title={
-              !isUpgraded
-                ? isFr
-                  ? "Sécurise ton compte pour accéder aux annonces"
-                  : "Secure your account to access listings"
-                : undefined
-            }
-          >
-            <TexturedButton
-              icon={isUpgraded ? <Tag size={18} /> : <Lock size={18} />}
-              label={t.listings}
-              onClick={() => setScreen(isUpgraded ? "listings" : "account")}
-              variant="dark"
-            />
-          </div>
-
-          <div
-            className={`relative ${!isUpgraded ? "opacity-40 grayscale" : ""}`}
-            title={
-              !isUpgraded
-                ? isFr
-                  ? "Sécurise ton compte pour accéder à la messagerie"
-                  : "Secure your account to access messaging"
-                : undefined
-            }
-          >
-            <TexturedButton
-              icon={isUpgraded ? <MessageCircle size={18} /> : <Lock size={18} />}
-              label={t.messages}
-              onClick={() => setScreen(isUpgraded ? "messages" : "account")}
-              variant="dark"
-            />
-            {isUpgraded && unreadCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[10px] font-black min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shadow-lg">
-                {unreadCount > 9 ? "9+" : unreadCount}
-              </span>
-            )}
-          </div>
-
-          <button
-            onClick={() => setScreen("stats")}
-            className="w-full text-[10px] uppercase font-bold opacity-60 flex items-center justify-center gap-2 mt-6 hover:opacity-100 transition-opacity text-amber-200"
-          >
-            <PieChart size={14} /> {t.stats}
-          </button>
-
-          <button
-            onClick={() => setScreen("account")}
-            className="w-full text-[10px] uppercase font-bold opacity-60 flex items-center justify-center gap-2 mt-3 hover:opacity-100 transition-opacity text-amber-200"
-          >
-            <ShieldCheck size={14} /> {t.account}
-          </button>
-
-          <button
-            onClick={() => setScreen("links")}
-            className="w-full text-[10px] uppercase font-bold opacity-60 flex items-center justify-center gap-2 mt-3 hover:opacity-100 transition-opacity text-amber-200"
-          >
-            <Link2 size={14} /> {t.links}
-          </button>
-
-          {isAdmin && (
-            <button
-              onClick={() => setScreen("dashboard")}
-              className="w-full text-[10px] uppercase font-bold opacity-60 flex items-center justify-center gap-2 mt-3 hover:opacity-100 transition-opacity text-amber-200"
+              key={h.id}
+              onClick={() => setScreen("registry")}
+              className="transition-all duration-200 active:scale-[0.98] cursor-pointer"
+              style={{ display: "flex", alignItems: "center", gap: "12px", background: colors.surface, border: `1px solid ${colors.border}`, borderRadius: "12px", padding: "10px" }}
             >
-              <LayoutDashboard size={14} />
-              {isFr ? "Tableau de bord" : "Dashboard"}
-            </button>
+              {h.image_url_main ? (
+                <img src={h.image_url_main} alt={h.model} style={{ width: 48, height: 48, borderRadius: 8, objectFit: "cover" }} />
+              ) : (
+                <div style={{ width: 48, height: 48, borderRadius: 8, background: colors.surfaceElevated }} />
+              )}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: "14px", fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {[h.model, h.manufacturer].filter(Boolean).join(" – ") || (isFr ? "Pièce sans nom" : "Unnamed piece")}
+                </div>
+                <div style={{ fontSize: "12px", color: colors.textSecondary }}>
+                  {h.manufacturer && h.lot_number && h.image_url_main
+                    ? isFr ? "Fiche complétée" : "Record completed"
+                    : isFr ? "Fiche à compléter" : "Record to complete"}
+                </div>
+              </div>
+              <div style={{ fontSize: "11px", color: colors.inactive, alignSelf: "flex-start" }}>
+                {relativeTime(h.created_at, isFr)}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* --- OUTILS --- */}
+      <div style={{ padding: "0 20px 10px", fontSize: "18px", fontWeight: 600 }}>{isFr ? "Outils" : "Tools"}</div>
+      <div className="space-y-3" style={{ padding: "0 20px" }}>
+        <TexturedButton icon={<Search size={18} />} label={t.expert} onClick={() => setScreen("expert")} />
+        <TexturedButton icon={<BookOpen size={18} />} label={t.handbook} onClick={() => setScreen("handbook")} variant="dark" />
+        <TexturedButton icon={<Database size={18} />} label={t.lotSearch} onClick={() => setScreen("lotsearch")} variant="dark" />
+
+        <div
+          className={!COMPARATOR_ENABLED ? "opacity-40 grayscale" : ""}
+          title={!COMPARATOR_ENABLED ? (isFr ? "Temporairement suspendu" : "Temporarily suspended") : undefined}
+        >
+          <TexturedButton
+            icon={COMPARATOR_ENABLED ? <Layers3 size={18} /> : <Clock size={18} />}
+            label={t.compare}
+            onClick={() => setScreen("compare")}
+            variant="dark"
+          />
+        </div>
+
+        <div
+          className={!isUpgraded ? "opacity-40 grayscale" : ""}
+          title={!isUpgraded ? (isFr ? "Sécurise ton compte pour accéder à la galerie" : "Secure your account to access the gallery") : undefined}
+        >
+          <TexturedButton
+            icon={isUpgraded ? <img src={galleryHelmetIcon} alt="" className="h-[18px] w-auto" /> : <Lock size={18} />}
+            label={t.gallery}
+            onClick={() => setScreen(isUpgraded ? "gallery" : "account")}
+            variant="dark"
+          />
+        </div>
+
+        <div
+          className={!isUpgraded ? "opacity-40 grayscale" : ""}
+          title={!isUpgraded ? (isFr ? "Sécurise ton compte pour accéder aux annonces" : "Secure your account to access listings") : undefined}
+        >
+          <TexturedButton icon={isUpgraded ? <Tag size={18} /> : <Lock size={18} />} label={t.listings} onClick={() => setScreen(isUpgraded ? "listings" : "account")} variant="dark" />
+        </div>
+
+        <div
+          className={`relative ${!isUpgraded ? "opacity-40 grayscale" : ""}`}
+          title={!isUpgraded ? (isFr ? "Sécurise ton compte pour accéder à la messagerie" : "Secure your account to access messaging") : undefined}
+        >
+          <TexturedButton icon={isUpgraded ? <MessageCircle size={18} /> : <Lock size={18} />} label={t.messages} onClick={() => setScreen(isUpgraded ? "messages" : "account")} variant="dark" />
+          {isUpgraded && unreadCount > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[10px] font-black min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shadow-lg">
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </span>
           )}
         </div>
+
+        <button
+          onClick={() => setScreen("stats")}
+          className="w-full flex items-center justify-center gap-2 mt-2 transition-opacity hover:opacity-100"
+          style={{ fontSize: "11px", textTransform: "uppercase", fontWeight: 700, color: colors.textSecondary, opacity: 0.8, background: "transparent", border: "none" }}
+        >
+          <PieChart size={14} /> {t.stats}
+        </button>
+        <button
+          onClick={() => setScreen("account")}
+          className="w-full flex items-center justify-center gap-2 mt-2 transition-opacity hover:opacity-100"
+          style={{ fontSize: "11px", textTransform: "uppercase", fontWeight: 700, color: colors.textSecondary, opacity: 0.8, background: "transparent", border: "none" }}
+        >
+          <ShieldCheck size={14} /> {t.account}
+        </button>
+        <button
+          onClick={() => setScreen("links")}
+          className="w-full flex items-center justify-center gap-2 mt-2 transition-opacity hover:opacity-100"
+          style={{ fontSize: "11px", textTransform: "uppercase", fontWeight: 700, color: colors.textSecondary, opacity: 0.8, background: "transparent", border: "none" }}
+        >
+          <Link2 size={14} /> {t.links}
+        </button>
+        {isAdmin && (
+          <button
+            onClick={() => setScreen("dashboard")}
+            className="w-full flex items-center justify-center gap-2 mt-2 transition-opacity hover:opacity-100"
+            style={{ fontSize: "11px", textTransform: "uppercase", fontWeight: 700, color: colors.textSecondary, opacity: 0.8, background: "transparent", border: "none" }}
+          >
+            <LayoutDashboard size={14} /> {isFr ? "Tableau de bord" : "Dashboard"}
+          </button>
+        )}
       </div>
+
+      <BottomNav active="home" onNavigate={setScreen} />
     </div>
   );
 }

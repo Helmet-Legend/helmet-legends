@@ -1,6 +1,4 @@
 import React, { useState } from "react";
-import monFondExpert from "../assets/helmet-bg.png";
-
 import {
   BookOpen,
   ChevronDown,
@@ -9,14 +7,12 @@ import {
   Search,
   ArrowLeft,
   History,
-  AlertTriangle,
   Wind,
   Anchor,
   Zap,
   FlaskConical,
   Binary,
   Scale,
-  Fingerprint,
   Crosshair,
   Cloud,
   Microscope,
@@ -64,6 +60,7 @@ const CHECKLIST_ITEMS = [
 const Handbook = ({ setScreen, lang }) => {
   const [openSection, setOpenSection] = useState(null);
   const [checklist, setChecklist] = useState({});
+  const [query, setQuery] = useState("");
   const isFr = lang === "fr";
   const toggleSection = (id) => setOpenSection(openSection === id ? null : id);
   const toggleCheck = (id) =>
@@ -1087,56 +1084,85 @@ const Handbook = ({ setScreen, lang }) => {
     },
   ];
 
-  return (
-    <div className="min-h-screen bg-[#1a1812] text-[#d0c7a8] font-serif relative overflow-hidden">
-      <div
-        className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat scale-110 pointer-events-none"
-        style={{
-          backgroundImage: `url(${monFondExpert})`,
-          filter: "brightness(0.3) blur(5px)",
-        }}
-      ></div>
+  const q = query.trim().toLowerCase();
+  const filteredSections = q
+    ? sections.filter((s) => s.title.toLowerCase().includes(q))
+    : sections;
 
-      <div className="relative z-10 p-6 pb-32 max-w-2xl mx-auto h-screen overflow-y-auto custom-scrollbar">
-        <div className="flex items-center justify-between mb-8 border-b-2 border-amber-800 pb-4 shadow-xl backdrop-blur-sm bg-black/20 p-4 rounded-t-xl">
-          <div className="flex items-center gap-3">
-            <BookOpen className="text-amber-500" size={32} />
-            <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white">
-              {isFr ? "Manuel Expert" : "Expert Handbook"}
-            </h2>
-          </div>
+  return (
+    <div
+      className="min-h-screen relative overflow-hidden"
+      style={{ background: "#1c1a17", color: "#f4f1ea", fontFamily: "'Inter', system-ui, sans-serif" }}
+    >
+      <div className="relative z-10 p-5 pb-32 max-w-2xl mx-auto h-screen overflow-y-auto custom-scrollbar">
+        <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 20 }}>
           <button
             onClick={() => setScreen("home")}
-            className="flex items-center gap-1 px-5 py-2 bg-amber-900/40 rounded-full border border-amber-700/50 text-[10px] uppercase font-black active:scale-90 transition-transform shadow-lg"
+            className="shrink-0 mt-1 w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95"
+            style={{ background: "#2a2824", border: "1px solid rgba(255,255,255,0.1)" }}
+            aria-label={isFr ? "Retour" : "Back"}
           >
-            <ArrowLeft size={14} /> {isFr ? "Retour" : "Back"}
+            <ArrowLeft size={16} color="#f4f1ea" />
           </button>
+          <BookOpen color="#c69255" size={30} className="shrink-0 mt-1" />
+          <div>
+            <h2
+              style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "26px", fontWeight: 600, letterSpacing: "-0.01em" }}
+            >
+              {isFr ? "Base documentaire" : "Documentation base"}
+            </h2>
+            <p style={{ fontSize: "13px", color: "#9a9893", marginTop: 4 }}>
+              {isFr
+                ? "Recherchez dans la base historique des casques, fabricants, marquages et variantes."
+                : "Search the historical base of helmets, manufacturers, markings and variants."}
+            </p>
+          </div>
         </div>
 
-        <div className="space-y-5">
-          {sections.map((section) => (
+        <div
+          style={{ display: "flex", alignItems: "center", gap: 8, background: "#2a2824", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, height: 44, padding: "0 14px", marginBottom: 24 }}
+        >
+          <Search size={16} strokeWidth={1.75} color="#8e8c87" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={isFr ? "Modèle, fabricant, code de lot..." : "Model, manufacturer, lot code..."}
+            style={{ flex: 1, background: "transparent", border: "none", outline: "none", color: "#f4f1ea", fontSize: "14px" }}
+          />
+        </div>
+
+        <div className="space-y-4">
+          {filteredSections.length === 0 && (
+            <p style={{ fontSize: "13px", color: "#9a9893", textAlign: "center", padding: "24px 0" }}>
+              {isFr ? "Aucune section ne correspond à cette recherche." : "No section matches this search."}
+            </p>
+          )}
+          {filteredSections.map((section) => (
             <div
               key={section.id}
-              className="border-2 border-amber-900/30 rounded-2xl overflow-hidden bg-black/60 backdrop-blur-md shadow-2xl"
+              style={{ background: "#2a2824", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 16, overflow: "hidden" }}
             >
               <button
                 onClick={() => toggleSection(section.id)}
-                className="w-full flex items-center justify-between p-6 text-left active:bg-amber-900/20 transition-all duration-300"
+                className="transition-all duration-200 active:scale-[0.99]"
+                style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "20px", textAlign: "left" }}
               >
-                <div className="flex items-center gap-4">
-                  <span className="text-amber-600">{section.icon}</span>
-                  <span className="font-black uppercase text-base tracking-widest text-white">
-                    {section.title}
-                  </span>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span style={{ color: "#c69255" }}>{section.icon}</span>
+                  <span style={{ fontWeight: 600, fontSize: "14px", color: "#f4f1ea" }}>{section.title}</span>
                 </div>
                 {openSection === section.id ? (
-                  <ChevronUp size={24} />
+                  <ChevronUp size={18} color="#9a9893" />
                 ) : (
-                  <ChevronDown size={24} />
+                  <ChevronDown size={18} color="#9a9893" />
                 )}
               </button>
               {openSection === section.id && (
-                <div className="p-8 pt-0 text-base leading-relaxed border-t border-amber-900/20 animate-in slide-in-from-top-4 duration-500">
+                <div
+                  className="p-6 pt-0 text-base leading-relaxed"
+                  style={{ borderTop: "1px solid rgba(255,255,255,0.1)", color: "#c8c5be" }}
+                >
                   {section.content}
                 </div>
               )}
@@ -1144,13 +1170,13 @@ const Handbook = ({ setScreen, lang }) => {
           ))}
         </div>
 
-        <div className="mt-10 p-5 bg-black/60 backdrop-blur-md rounded-2xl border border-amber-600/10 shadow-2xl text-center">
-          <p className="text-xs italic opacity-40 uppercase tracking-widest">
+        <div className="mt-8 p-5 rounded-2xl text-center" style={{ background: "#2a2824", border: "1px solid rgba(255,255,255,0.1)" }}>
+          <p className="text-xs uppercase tracking-widest" style={{ color: "#6e6c68" }}>
             Helmet Legends Forensic Database v4.1 — Reference Sources
           </p>
         </div>
       </div>
-      <style>{`.custom-scrollbar::-webkit-scrollbar { width: 6px; } .custom-scrollbar::-webkit-scrollbar-track { background: transparent; } .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(217, 119, 6, 0.3); border-radius: 10px; }`}</style>
+      <style>{`.custom-scrollbar::-webkit-scrollbar { width: 6px; } .custom-scrollbar::-webkit-scrollbar-track { background: transparent; } .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(198, 146, 85, 0.3); border-radius: 10px; }`}</style>
     </div>
   );
 };

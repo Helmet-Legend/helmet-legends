@@ -1,3 +1,89 @@
+/* --- SYSTÈME DE DESIGN HELMET LEGENDS (Phase 8.1 / 8.2) ---
+ * Jeton unique pour la direction artistique déjà en usage dans la
+ * majorité des écrans (noir charbon / graphite / bronze-cuivre / ivoire),
+ * centralisé ici pour que plus aucun écran n'ait à redéfinir sa propre
+ * palette. Les classes Tailwind utilitaires (chargées via CDN, pas de
+ * build-time config dans ce projet) peuvent référencer ces variables
+ * avec la syntaxe valeur arbitraire : bg-[var(--hl-charcoal)].
+ * Les écrans qui utilisent des objets `style={{...}}` bruts (ex.
+ * LotSearch.jsx) doivent utiliser src/styles/tokens.js, qui expose les
+ * mêmes valeurs côté JS.
+ */
+:root {
+  /* Couleurs — direction "Musée Sombre / Archive Historique de Luxe" */
+  --hl-charcoal: #1c1a17; /* charbon éclairci — fond principal */
+  --hl-graphite: #2a2824; /* surface — fond secondaire / cartes */
+  --hl-graphite-light: #34312c; /* surface surélevée */
+  --hl-bronze: #9a9893; /* texte secondaire / gris chaud */
+  --hl-copper: #c69255; /* or / bronze patiné — accent principal */
+  --hl-copper-light: #c9975b; /* dégradé CTA, point de départ */
+  --hl-copper-dark: #9e6e3b; /* dégradé CTA, point d'arrivée */
+  --hl-ivory: #f4f1ea; /* blanc ivoire — texte principal sur fond sombre */
+  --hl-warm-gray: #9a9893; /* gris chaud — texte secondaire */
+  --hl-text-tertiary: #6e6c68; /* placeholder / texte tertiaire */
+  --hl-inactive: #8e8c87; /* icônes/texte nav inactifs */
+  --hl-border: rgba(255, 255, 255, 0.1); /* bordures subtiles */
+  --hl-success: #68b970;
+  --hl-success-bg: rgba(46, 125, 50, 0.18);
+  --hl-success-border: rgba(104, 185, 112, 0.3);
+  --hl-warning: #e2ae67;
+  --hl-warning-bg: rgba(198, 146, 85, 0.14);
+  --hl-warning-border: rgba(226, 174, 103, 0.35);
+  --hl-error: #f87171; /* rouge — erreurs (= red-400) */
+
+  /* Typographie */
+  --hl-font-serif: "Playfair Display", Georgia, serif;
+  --hl-font-sans: "Inter", system-ui, -apple-system, sans-serif;
+
+  /* Espacements (échelle 4px) */
+  --hl-space-1: 4px;
+  --hl-space-2: 8px;
+  --hl-space-3: 12px;
+  --hl-space-4: 16px;
+  --hl-space-6: 24px;
+  --hl-space-8: 32px;
+
+  /* Rayons */
+  --hl-radius-sm: 6px;
+  --hl-radius-md: 12px;
+  --hl-radius-lg: 16px;
+  --hl-radius-pill: 9999px;
+
+  /* Ombres */
+  --hl-shadow-sm: 0 4px 10px rgba(0, 0, 0, 0.3);
+  --hl-shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.5);
+
+  /* Points de rupture (référence — media queries CSS, Tailwind gère les siens) */
+  --hl-breakpoint-sm: 390px;
+  --hl-breakpoint-md: 768px;
+  --hl-breakpoint-lg: 1366px;
+}
+
+/* Reset des boutons : l'app est entièrement en thème sombre, un bouton
+ * sans classe de fond explicite ne doit jamais retomber sur le blanc
+ * par défaut du navigateur. */
+button {
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* États communs (8.5 — focus/disabled visibles, zones tactiles ~44px) */
+.hl-focus-visible:focus-visible {
+  outline: 2px solid var(--hl-copper-light);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
 .App {
   font-family: sans-serif;
   text-align: center;

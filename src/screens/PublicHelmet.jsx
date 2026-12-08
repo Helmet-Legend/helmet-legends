@@ -203,6 +203,12 @@ export default function PublicHelmet({ helmetId }) {
               </div>
             </div>
 
+            <p className="text-[10px] italic leading-relaxed opacity-50 border-t border-amber-900/20 pt-4 mb-4">
+              {isFr
+                ? "Ce document présente les informations enregistrées par le propriétaire et les sources associées. Il ne constitue pas, à lui seul, un certificat d'authenticité."
+                : "This document presents the information recorded by the owner and the associated sources. On its own, it does not constitute a certificate of authenticity."}
+            </p>
+
             <p className="text-[8px] text-center uppercase opacity-30 italic tracking-widest">
               {isFr
                 ? "Base de données Helmet Legends - Archive de Référence"

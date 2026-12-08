@@ -1,6 +1,6 @@
 import React from "react";
 // --- FOND D'ÉCRAN ---
-import monFondExpert from "../assets/helmet-bg.png";
+import monFondExpert from "../assets/helmet-bg.webp";
 
 import {
   PieChart,
@@ -9,7 +9,6 @@ import {
   TrendingUp,
   Factory,
   Layers,
-  History,
 } from "lucide-react";
 
 export default function Stats({ setScreen, helmets = [], lang }) {

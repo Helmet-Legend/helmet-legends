@@ -1,18 +1,14 @@
-import React, { useState } from "react";
-// Assure-toi que le chemin de ton image de fond est correct
-import monFondExpert from "../assets/helmet-bg.png";
-import {
-  Plus,
-  Trash2,
-  ChevronRight,
-  Shield,
-  ArrowLeft,
-  Database,
-  Download,
-  Loader2,
-} from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Plus, Download, Loader2 } from "lucide-react";
 import { generateHelmetPDF } from "../utils/pdfGenerator";
+import { colors } from "../styles/tokens";
+import BottomNav from "../components/BottomNav";
+import SearchBar from "../components/SearchBar";
+import HelmetCard from "../components/HelmetCard";
 
+const BRANCHES = ["Heer", "Luftwaffe", "Kriegsmarine"];
+
+// --- ÉCRAN COLLECTION (Refonte "Musée Sombre / Archive Historique de Luxe") ---
 export default function Registry({
   setScreen = () => {},
   helmets = [],
@@ -22,6 +18,8 @@ export default function Registry({
 }) {
   const isFr = lang === "fr";
   const [downloadingId, setDownloadingId] = useState(null);
+  const [query, setQuery] = useState("");
+  const [branch, setBranch] = useState("all");
 
   const handleDownloadPDF = async (helmet) => {
     setDownloadingId(helmet.id);
@@ -35,142 +33,177 @@ export default function Registry({
     }
   };
 
+  const isDocumented = (h) => !!(h.manufacturer && h.lot_number && h.image_url_main);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return helmets.filter((h) => {
+      if (branch !== "all" && h.branch !== branch) return false;
+      if (!q) return true;
+      return [h.model, h.manufacturer, h.lot_number]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q));
+    });
+  }, [helmets, query, branch]);
+
   return (
-    <div className="h-screen overflow-y-auto bg-[#1a1812] text-[#d0c7a8] font-serif relative">
-      {/* --- IMAGE DE FOND --- */}
-      <div
-        className="fixed inset-0 z-0 bg-cover bg-center bg-no-repeat scale-110 pointer-events-none"
-        style={{
-          backgroundImage: `url(${monFondExpert})`,
-          filter: "brightness(0.15) blur(10px)",
-        }}
-      ></div>
-
-      {/* --- CONTENU PRINCIPAL --- */}
-      <div className="relative z-10 p-4 md:p-8 pb-32 max-w-5xl mx-auto">
-        {/* HEADER STICKY */}
-        <div className="sticky top-0 z-20 flex items-center justify-between mb-8 border-b-2 border-amber-800 pb-4 backdrop-blur-xl bg-black/40 p-4 rounded-2xl shadow-2xl">
-          <div className="flex items-center gap-3">
-            <Shield className="text-amber-500" size={28} />
-            <h2 className="text-xl md:text-2xl font-black uppercase italic tracking-tighter">
-              {isFr ? "Registre d'Archives" : "Archive Registry"}
-            </h2>
-          </div>
-          <button
-            onClick={() => setScreen("home")}
-            className="p-2 bg-amber-900/40 rounded-full border border-amber-700/50 text-amber-500 hover:bg-amber-600 hover:text-black transition-all"
-          >
-            <ArrowLeft size={20} />
-          </button>
-        </div>
-
-        {/* BOUTON AJOUTER */}
+    <div
+      className="h-screen overflow-y-auto"
+      style={{ background: colors.background, color: colors.textPrimary, fontFamily: colors.fontSans, paddingBottom: "84px" }}
+    >
+      <div style={{ padding: "20px 20px 14px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <h1 style={{ fontFamily: colors.fontSerif, fontSize: "28px", fontWeight: 600, letterSpacing: "-0.01em" }}>
+          {isFr ? "Ma collection" : "My collection"}
+        </h1>
         <button
+          type="button"
           onClick={() => onEdit(null)}
-          className="w-full mb-8 bg-amber-600 hover:bg-amber-500 text-black font-black py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg uppercase text-sm tracking-widest"
+          className="transition-all duration-200 active:scale-[0.96]"
+          style={{
+            width: "38px",
+            height: "38px",
+            borderRadius: "50%",
+            background: "#a87946",
+            color: colors.textPrimary,
+            border: "none",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+          aria-label={isFr ? "Ajouter un casque" : "Add a helmet"}
         >
-          <Plus size={20} />{" "}
-          {isFr ? "Ajouter une nouvelle pièce" : "Add New Piece"}
+          <Plus size={20} />
         </button>
-
-        {/* LISTE EN GRILLE */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {!helmets || helmets.length === 0 ? (
-            <div className="col-span-full text-center py-20 bg-black/40 backdrop-blur-md rounded-2xl border border-dashed border-amber-900/30">
-              <Database size={48} className="mx-auto mb-4 opacity-20" />
-              <p className="text-sm italic opacity-50">
-                {isFr ? "Aucune archive enregistrée..." : "No records found..."}
-              </p>
-            </div>
-          ) : (
-            helmets.map((h) => (
-              <div
-                key={h.id}
-                className="group bg-black/60 backdrop-blur-lg border border-amber-900/30 rounded-2xl overflow-hidden hover:border-amber-500/50 transition-all duration-300 flex h-32 shadow-xl"
-              >
-                {/* ✅ MINIATURE CORRIGÉE : Accès direct à la colonne image_url_main */}
-                <div className="w-32 h-full bg-black flex-shrink-0 border-r border-amber-900/20">
-                  {h.image_url_main ? (
-                    <img
-                      src={h.image_url_main}
-                      alt="Helmet"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center opacity-20">
-                      <Shield size={32} />
-                    </div>
-                  )}
-                </div>
-
-                {/* INFOS */}
-                <div className="flex-1 p-4 flex flex-col justify-between min-w-0">
-                  <div className="flex justify-between items-start gap-2">
-                    <div className="truncate">
-                      <h3 className="text-amber-500 font-black uppercase italic truncate text-base">
-                        {h.model || (isFr ? "Modèle Inconnu" : "Unknown Model")}
-                      </h3>
-                      {/* ✅ NUMÉRO DE LOT CORRIGÉ : lot_number au lieu de lotNumber */}
-                      <p className="text-[10px] text-white/40 font-bold tracking-widest">
-                        LOT #{h.lot_number || "---"}
-                      </p>
-                    </div>
-
-                    {/* ACTIONS */}
-                    <div className="flex gap-2">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDownloadPDF(h);
-                        }}
-                        className="p-1.5 text-amber-700 hover:text-amber-400 transition-colors"
-                        title="Download PDF"
-                      >
-                        {downloadingId === h.id ? (
-                          <Loader2 size={16} className="animate-spin" />
-                        ) : (
-                          <Download size={16} />
-                        )}
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (
-                            window.confirm(
-                              isFr
-                                ? "Supprimer cette archive ?"
-                                : "Delete this record?"
-                            )
-                          ) {
-                            onDelete(h.id);
-                          }
-                        }}
-                        className="p-1.5 text-red-900/40 hover:text-red-500 transition-colors"
-                        title="Delete"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* BAS DE CARTE */}
-                  <div className="flex justify-between items-center mt-auto">
-                    <span className="text-[9px] bg-amber-900/20 px-2 py-0.5 rounded border border-amber-900/40 text-amber-200 uppercase font-bold">
-                      {h.manufacturer || "N/A"}
-                    </span>
-                    <button
-                      onClick={() => onEdit(h)}
-                      className="flex items-center gap-1 text-[10px] font-bold text-amber-500 hover:text-white transition-colors uppercase tracking-wider"
-                    >
-                      {isFr ? "Détails" : "Details"} <ChevronRight size={14} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
       </div>
+
+      <div style={{ padding: "0 20px" }}>
+        <SearchBar
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={isFr ? "Rechercher un casque..." : "Search a helmet..."}
+        />
+      </div>
+
+      <div style={{ display: "flex", gap: "8px", padding: "14px 20px 4px", overflowX: "auto" }}>
+        {[{ key: "all", label: isFr ? "Tous" : "All" }, ...BRANCHES.map((b) => ({ key: b, label: b }))].map(
+          ({ key, label }) => {
+            const active = branch === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setBranch(key)}
+                className="transition-all duration-200 active:scale-[0.96]"
+                style={{
+                  padding: "8px 16px",
+                  borderRadius: colors.radiiPill || "9999px",
+                  fontSize: "12.5px",
+                  whiteSpace: "nowrap",
+                  fontWeight: active ? 700 : 500,
+                  background: active ? "#a87946" : "#1f1d1a",
+                  color: active ? colors.textPrimary : "#c8c5be",
+                  border: active ? "none" : "1px solid #3d3933",
+                }}
+              >
+                {label}
+              </button>
+            );
+          }
+        )}
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 20px 10px" }}>
+        <span style={{ fontSize: "13px", color: "#c8c5be" }}>
+          {filtered.length} {isFr ? "casque(s)" : "helmet(s)"}
+        </span>
+      </div>
+
+      <div style={{ padding: "0 20px 20px" }}>
+        {filtered.length === 0 ? (
+          <div
+            style={{
+              textAlign: "center",
+              padding: "60px 20px",
+              border: "1px dashed rgba(255,255,255,0.15)",
+              borderRadius: "16px",
+            }}
+          >
+            <p style={{ fontSize: "16px", fontWeight: 600, marginBottom: "6px" }}>
+              {isFr ? "Votre collection est vide" : "Your collection is empty"}
+            </p>
+            <p style={{ fontSize: "13px", color: colors.textSecondary, marginBottom: "18px" }}>
+              {isFr ? "Ajoutez votre première pièce pour commencer votre registre." : "Add your first piece to start your registry."}
+            </p>
+            <button
+              type="button"
+              onClick={() => onEdit(null)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+                background: `linear-gradient(135deg, ${colors.accentGradientFrom} 0%, ${colors.accentGradientTo} 100%)`,
+                color: colors.textPrimary,
+                fontWeight: 700,
+                fontSize: "14px",
+                border: "none",
+                borderRadius: "12px",
+                padding: "12px 20px",
+              }}
+            >
+              <Plus size={16} /> {isFr ? "Ajouter un casque" : "Add a helmet"}
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+            {filtered.map((h) => (
+              <div key={h.id} style={{ position: "relative" }}>
+                <HelmetCard
+                  image={h.image_url_main}
+                  model={h.model || (isFr ? "Modèle inconnu" : "Unknown model")}
+                  code={[h.manufacturer, h.lot_number].filter(Boolean).join(" · ") || "—"}
+                  status={isDocumented(h) ? "success" : "warning"}
+                  statusLabel={isDocumented(h) ? (isFr ? "Documenté" : "Documented") : (isFr ? "À compléter" : "To complete")}
+                  onClick={() => onEdit(h)}
+                  onMenuClick={() => {
+                    if (window.confirm(isFr ? "Supprimer cette pièce ?" : "Delete this piece?")) {
+                      onDelete(h.id);
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDownloadPDF(h);
+                  }}
+                  style={{
+                    position: "absolute",
+                    bottom: 10,
+                    right: 10,
+                    width: 28,
+                    height: 28,
+                    borderRadius: "50%",
+                    background: "rgba(0,0,0,0.55)",
+                    border: "none",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                  title={isFr ? "Export PDF" : "Export PDF"}
+                >
+                  {downloadingId === h.id ? (
+                    <Loader2 size={14} color={colors.textPrimary} className="animate-spin" />
+                  ) : (
+                    <Download size={14} color={colors.textPrimary} />
+                  )}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <BottomNav active="registry" onNavigate={setScreen} />
     </div>
   );
 }

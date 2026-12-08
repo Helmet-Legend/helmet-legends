@@ -1,17 +1,13 @@
 import React, { useState, useRef } from "react";
 // --- IMPORT DU FOND ---
-import monFondExpert from "../assets/helmet-bg.png";
+import monFondExpert from "../assets/helmet-bg.webp";
 import {
   X,
   Upload,
   ZoomIn,
-  Move,
   ShieldCheck,
   RefreshCw,
   Cpu,
-  Activity,
-  Sun,
-  Maximize,
   Target,
   Wand2,
   CheckCircle2,
@@ -161,7 +157,7 @@ export default function Compare({ setScreen, lang }) {
   const isFr = lang === "fr";
   const [userImg, setUserImg] = useState(null);
   const [refImg, setRefImg] = useState(AUTHENTIC_DECALS[0]);
-  const [fileInfo, setFileInfo] = useState(null);
+  const [, setFileInfo] = useState(null);
 
   // ÉTATS DE COMPARAISON
   const [isOptimizing, setIsOptimizing] = useState(false);

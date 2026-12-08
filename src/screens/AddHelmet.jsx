@@ -1,8 +1,17 @@
 import React, { useState, useEffect } from "react";
-import { X, ImageIcon, AlertTriangle, CheckCircle, Upload } from "lucide-react";
+import {
+  X,
+  ImageIcon,
+  AlertTriangle,
+  CheckCircle,
+  Upload,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
 import { TexturedButton } from "../components/TexturedButton";
 import { translations } from "../data/translations";
 import { uploadToCloudinary } from "../utils/cloudinary";
+import { logEvent } from "../utils/analytics";
 
 const MANUFACTURERS = {
   ET: "Eisenhüttenwerke, Thale",
@@ -121,13 +130,13 @@ export const getExpertise = (helmet, lang) => {
         ? "M35 : Standard double insignes."
         : "M35: Standard double decals."
     );
-  } else if (mdl.includes("M40") && dec.includes("Double")) {
+  } else if (mdl.includes("M40") && dec?.includes("Double")) {
     messages.push(
       isFr
         ? "ANOMALIE : Décret Mars 1940 (M40 mono-insigne)."
         : "ANOMALY: March 1940 Decree (M40 single decal)."
     );
-  } else if (mdl.includes("M42") && dec.includes("Double")) {
+  } else if (mdl.includes("M42") && dec?.includes("Double")) {
     messages.push(
       isFr
         ? "ALERTE : M42 double insignes aberrant (Risque de faux)."
@@ -285,6 +294,19 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
   );
   const [uploading, setUploading] = useState({});
   const [saving, setSaving] = useState(false);
+  // --- MODE RAPIDE PAR DÉFAUT (friction d'activation) ---
+  // Au premier ajout, seul le modèle est requis (seule colonne NOT NULL
+  // en base) : on replie les champs avancés par défaut pour ne montrer
+  // qu'un minimum à remplir. En modification d'une pièce existante, on
+  // les montre d'emblée pour ne rien cacher de ce qui a déjà une valeur.
+  const [advancedOpen, setAdvancedOpen] = useState(!!helmet);
+
+  // --- TUNNEL D'ACTIVATION : écran d'ajout affiché (uniquement pour une
+  // nouvelle pièce, pas en modification) ---
+  useEffect(() => {
+    if (!helmet) logEvent("add_helmet_screen_viewed");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [validation, setValidation] = useState({
     message: "",
     color: "text-gray-500",
@@ -306,6 +328,7 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
         <CheckCircle size={14} />
       ),
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     current.model,
     current.manufacturer,
@@ -326,14 +349,14 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
         images: { ...prev.images, [type]: url },
       }));
     } catch (error) {
-      alert(isFr ? "Erreur upload image" : "Image upload error");
+      alert((isFr ? "Erreur upload image : " : "Image upload error: ") + error.message);
       console.error(error);
     } finally {
       setUploading((prev) => ({ ...prev, [type]: false }));
     }
   };
 
-  // Sauvegarde — délègue à useCollection via onSave (évite le double upsert)
+  // Sauvegarde — délègue à App.js via onSave (évite le double upsert)
   const handleSave = async () => {
     setSaving(true);
     try {
@@ -372,242 +395,265 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
       </div>
 
       <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <label className="text-[9px] uppercase font-black text-gray-500">
-              {t.labelModel}
-            </label>
-            <select
-              className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs font-black text-[#f0ede0] outline-none"
-              value={current.model}
-              onChange={(e) =>
-                setCurrent({ ...current, model: e.target.value })
-              }
-            >
-              <option value="">-- {isFr ? "Sélectionner" : "Select"} --</option>
-              {MODEL_GROUPS.map((group) => (
-                <optgroup
-                  key={group.label}
-                  label={group.label}
-                  className="bg-[#2a2822] text-amber-500"
+        {/* --- MODE RAPIDE : seul champ requis en base + photo principale --- */}
+        <div className="space-y-2">
+          <label className="text-[9px] uppercase font-black text-gray-500">
+            {t.labelModel}
+          </label>
+          <select
+            className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs font-black text-[#f0ede0] outline-none"
+            value={current.model}
+            onChange={(e) => setCurrent({ ...current, model: e.target.value })}
+          >
+            <option value="">-- {isFr ? "Sélectionner" : "Select"} --</option>
+            {MODEL_GROUPS.map((group) => (
+              <optgroup
+                key={group.label}
+                label={group.label}
+                className="bg-[#2a2822] text-amber-500"
+              >
+                {group.options.map((opt) => (
+                  <option key={opt} value={opt} className="text-[#f0ede0]">
+                    {opt}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </div>
+
+        <UploadRow
+          type="main"
+          label={isFr ? "Principale" : "Main"}
+          current={current}
+          onUpload={handleUpload}
+          uploading={uploading}
+          height="h-32"
+        />
+
+        <button
+          type="button"
+          onClick={() =>
+            setAdvancedOpen((v) => {
+              if (!v) logEvent("add_helmet_advanced_opened");
+              return !v;
+            })
+          }
+          className="w-full flex items-center justify-center gap-2 py-3 text-[10px] font-black uppercase tracking-widest text-amber-500/80 hover:text-amber-400 transition-colors"
+        >
+          {advancedOpen
+            ? isFr
+              ? "Masquer les détails avancés"
+              : "Hide advanced details"
+            : isFr
+            ? "Ajouter des détails (optionnel)"
+            : "Add details (optional)"}
+          {advancedOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        </button>
+
+        {advancedOpen && (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <label className="text-[9px] uppercase font-black text-gray-500">
+                {t.labelDecal}
+              </label>
+              <select
+                className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs font-bold text-[#f0ede0] outline-none"
+                value={current.decals || ""}
+                onChange={(e) =>
+                  setCurrent({ ...current, decals: e.target.value })
+                }
+              >
+                <option value="">--</option>
+                {DECAL_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-[9px] uppercase font-black text-gray-500">
+                  {t.labelFactory}
+                </label>
+                <select
+                  className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs font-bold text-amber-500 outline-none"
+                  value={current.manufacturer}
+                  onChange={(e) =>
+                    setCurrent({ ...current, manufacturer: e.target.value })
+                  }
                 >
-                  {group.options.map((opt) => (
-                    <option key={opt} value={opt} className="text-[#f0ede0]">
+                  <option value="">--</option>
+                  {Object.entries(MANUFACTURERS).map(([code, name]) => (
+                    <option key={code} value={code}>
+                      {code} - {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-[9px] uppercase font-black text-gray-500">
+                  {t.labelLot}
+                </label>
+                <input
+                  placeholder="ex: 1234"
+                  className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs text-amber-500 font-bold h-[52px] outline-none"
+                  value={current.lotNumber || ""}
+                  onChange={(e) =>
+                    setCurrent({ ...current, lotNumber: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[9px] uppercase font-black text-gray-500">
+                {isFr ? "Branche / Arme" : "Branch / Service"}
+              </label>
+              <select
+                className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs font-bold text-[#f0ede0] outline-none"
+                value={current.branch || ""}
+                onChange={(e) =>
+                  setCurrent({ ...current, branch: e.target.value })
+                }
+              >
+                <option value="">--</option>
+                {BRANCHES.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div
+              className={`p-4 rounded-2xl bg-[#1a1812] border-2 ${validation.color.replace(
+                "text",
+                "border"
+              )} bg-opacity-10 shadow-inner`}
+            >
+              <div
+                className={`flex items-center gap-2 ${validation.color} font-black text-[10px] uppercase tracking-widest`}
+              >
+                {validation.icon} Expertise
+              </div>
+              <p className="text-xs text-[#f0ede0] leading-relaxed italic opacity-90">
+                "{validation.message}"
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-2">
+                <label className="text-[9px] uppercase font-black text-gray-500">
+                  {t.labelSize}
+                </label>
+                <select
+                  className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs text-white outline-none"
+                  value={current.shellSize || ""}
+                  onChange={(e) =>
+                    setCurrent({ ...current, shellSize: e.target.value })
+                  }
+                >
+                  <option value="">--</option>
+                  {SHELL_SIZES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+                {HEAD_CIRCUMFERENCE[current.shellSize] && (
+                  <p className="text-[8px] text-amber-600/70 italic">
+                    ≈ {HEAD_CIRCUMFERENCE[current.shellSize]}{" "}
+                    {isFr ? "de tour de tête" : "head circumference"}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <label className="text-[9px] uppercase font-black text-gray-500">
+                  {isFr ? "Coiffe" : "Liner"}
+                </label>
+                <select
+                  className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs text-white outline-none"
+                  value={current.linerSize || ""}
+                  onChange={(e) =>
+                    setCurrent({ ...current, linerSize: e.target.value })
+                  }
+                >
+                  <option value="">--</option>
+                  {LINER_SIZES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-[9px] uppercase font-black text-gray-500">
+                  {t.labelPaint}
+                </label>
+                <select
+                  className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs font-bold text-amber-500 outline-none"
+                  value={current.paintCondition || ""}
+                  onChange={(e) =>
+                    setCurrent({ ...current, paintCondition: e.target.value })
+                  }
+                >
+                  <option value="">--</option>
+                  {PAINT_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
                       {opt}
                     </option>
                   ))}
-                </optgroup>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-2">
-            <label className="text-[9px] uppercase font-black text-gray-500">
-              {t.labelDecal}
-            </label>
-            <select
-              className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs font-bold text-[#f0ede0] outline-none"
-              value={current.decals || ""}
-              onChange={(e) =>
-                setCurrent({ ...current, decals: e.target.value })
-              }
-            >
-              <option value="">--</option>
-              {DECAL_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+                </select>
+              </div>
+            </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <label className="text-[9px] uppercase font-black text-gray-500">
-              {t.labelFactory}
-            </label>
-            <select
-              className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs font-bold text-amber-500 outline-none"
-              value={current.manufacturer}
-              onChange={(e) =>
-                setCurrent({ ...current, manufacturer: e.target.value })
-              }
-            >
-              <option value="">--</option>
-              {Object.entries(MANUFACTURERS).map(([code, name]) => (
-                <option key={code} value={code}>
-                  {code} - {name}
-                </option>
+            <div className="space-y-2">
+              <label className="text-[9px] uppercase font-black text-gray-500">
+                {t.labelStrap}
+              </label>
+              <select
+                className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs text-[#f0ede0] outline-none"
+                value={current.chinstrapState || ""}
+                onChange={(e) =>
+                  setCurrent({ ...current, chinstrapState: e.target.value })
+                }
+              >
+                <option value="">--</option>
+                {CHINSTRAP_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              {["front", "left", "right", "interior"].map((v) => (
+                <UploadRow
+                  key={v}
+                  type={v}
+                  label={v}
+                  current={current}
+                  onUpload={handleUpload}
+                  uploading={uploading}
+                />
               ))}
-            </select>
-          </div>
-          <div className="space-y-2">
-            <label className="text-[9px] uppercase font-black text-gray-500">
-              {t.labelLot}
-            </label>
-            <input
-              placeholder="ex: 1234"
-              className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs text-amber-500 font-bold h-[52px] outline-none"
-              value={current.lotNumber || ""}
+            </div>
+
+            <textarea
+              rows="4"
+              placeholder={t.labelNote}
+              className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs italic text-[#d0c7a8] outline-none"
+              value={current.description}
               onChange={(e) =>
-                setCurrent({ ...current, lotNumber: e.target.value })
+                setCurrent({ ...current, description: e.target.value })
               }
             />
           </div>
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-[9px] uppercase font-black text-gray-500">
-            {isFr ? "Branche / Arme" : "Branch / Service"}
-          </label>
-          <select
-            className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs font-bold text-[#f0ede0] outline-none"
-            value={current.branch || ""}
-            onChange={(e) => setCurrent({ ...current, branch: e.target.value })}
-          >
-            <option value="">--</option>
-            {BRANCHES.map((b) => (
-              <option key={b} value={b}>
-                {b}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div
-          className={`p-4 rounded-2xl bg-[#1a1812] border-2 ${validation.color.replace(
-            "text",
-            "border"
-          )} bg-opacity-10 shadow-inner`}
-        >
-          <div
-            className={`flex items-center gap-2 ${validation.color} font-black text-[10px] uppercase tracking-widest`}
-          >
-            {validation.icon} Expertise
-          </div>
-          <p className="text-xs text-[#f0ede0] leading-relaxed italic opacity-90">
-            "{validation.message}"
-          </p>
-        </div>
-
-        <div className="grid grid-cols-3 gap-3">
-          <div className="space-y-2">
-            <label className="text-[9px] uppercase font-black text-gray-500">
-              {t.labelSize}
-            </label>
-            <select
-              className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs text-white outline-none"
-              value={current.shellSize || ""}
-              onChange={(e) =>
-                setCurrent({ ...current, shellSize: e.target.value })
-              }
-            >
-              <option value="">--</option>
-              {SHELL_SIZES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-            {HEAD_CIRCUMFERENCE[current.shellSize] && (
-              <p className="text-[8px] text-amber-600/70 italic">
-                ≈ {HEAD_CIRCUMFERENCE[current.shellSize]}{" "}
-                {isFr ? "de tour de tête" : "head circumference"}
-              </p>
-            )}
-          </div>
-          <div className="space-y-2">
-            <label className="text-[9px] uppercase font-black text-gray-500">
-              {isFr ? "Coiffe" : "Liner"}
-            </label>
-            <select
-              className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs text-white outline-none"
-              value={current.linerSize || ""}
-              onChange={(e) =>
-                setCurrent({ ...current, linerSize: e.target.value })
-              }
-            >
-              <option value="">--</option>
-              {LINER_SIZES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-2">
-            <label className="text-[9px] uppercase font-black text-gray-500">
-              {t.labelPaint}
-            </label>
-            <select
-              className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs font-bold text-amber-500 outline-none"
-              value={current.paintCondition || ""}
-              onChange={(e) =>
-                setCurrent({ ...current, paintCondition: e.target.value })
-              }
-            >
-              <option value="">--</option>
-              {PAINT_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-[9px] uppercase font-black text-gray-500">
-            {t.labelStrap}
-          </label>
-          <select
-            className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs text-[#f0ede0] outline-none"
-            value={current.chinstrapState || ""}
-            onChange={(e) =>
-              setCurrent({ ...current, chinstrapState: e.target.value })
-            }
-          >
-            <option value="">--</option>
-            {CHINSTRAP_OPTIONS.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="pt-4 space-y-3">
-          <UploadRow
-            type="main"
-            label={isFr ? "Principale" : "Main"}
-            current={current}
-            onUpload={handleUpload}
-            uploading={uploading}
-            height="h-32"
-          />
-          <div className="grid grid-cols-4 gap-2">
-            {["front", "left", "right", "interior"].map((v) => (
-              <UploadRow
-                key={v}
-                type={v}
-                label={v}
-                current={current}
-                onUpload={handleUpload}
-                uploading={uploading}
-              />
-            ))}
-          </div>
-        </div>
-
-        <textarea
-          rows="4"
-          placeholder={t.labelNote}
-          className="w-full bg-[#1a1812] border-2 border-[#3a3832] p-4 rounded-xl text-xs italic text-[#d0c7a8] outline-none"
-          value={current.description}
-          onChange={(e) =>
-            setCurrent({ ...current, description: e.target.value })
-          }
-        />
+        )}
 
         <TexturedButton
           label={

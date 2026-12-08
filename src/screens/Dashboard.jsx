@@ -10,6 +10,11 @@ import {
   MessageCircle,
   Flag,
   Loader2,
+  TrendingUp,
+  Clock,
+  Repeat,
+  Search,
+  AlertTriangle,
 } from "lucide-react";
 import { supabase } from "../supabaseClient";
 
@@ -160,6 +165,40 @@ export default function Dashboard({ setScreen, lang }) {
                 label={isFr ? "Messages" : "Messages"}
                 value={stats.total_messages}
                 sub={`${stats.total_conversations} ${isFr ? "conversations" : "conversations"}`}
+              />
+            </div>
+
+            {/* --- Phase 15.2 : indicateurs hebdomadaires --- */}
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+              <StatCard
+                icon={TrendingUp}
+                label={isFr ? "Taux d'activation" : "Activation rate"}
+                value={`${stats.activation_rate_pct}%`}
+                sub={isFr ? "Comptes avec ≥1 casque" : "Accounts with ≥1 helmet"}
+              />
+              <StatCard
+                icon={Clock}
+                label={isFr ? "Délai médian 1er casque" : "Median time to 1st helmet"}
+                value={
+                  stats.median_days_to_first_helmet != null
+                    ? `${stats.median_days_to_first_helmet} ${isFr ? "j" : "d"}`
+                    : "—"
+                }
+              />
+              <StatCard
+                icon={Repeat}
+                label={isFr ? "Rétention J7 / J30" : "Retention D7 / D30"}
+                value={`${stats.retention_d7_pct}% / ${stats.retention_d30_pct}%`}
+              />
+              <StatCard
+                icon={Search}
+                label={isFr ? "Recherches de lot (7j)" : "Lot searches (7d)"}
+                value={stats.lot_searches_7d}
+              />
+              <StatCard
+                icon={AlertTriangle}
+                label={isFr ? "Erreurs (7j)" : "Errors (7d)"}
+                value={stats.errors_7d}
               />
             </div>
 

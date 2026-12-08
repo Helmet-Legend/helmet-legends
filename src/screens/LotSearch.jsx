@@ -1,43 +1,47 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { SearchX } from "lucide-react";
-import expertBg from "../assets/expert-bg.jpg";
+import expertBg from "../assets/expert-bg.webp";
+import { supabase } from "../supabaseClient";
+import { colors, radii, shadows } from "../styles/tokens";
+import { logEvent } from "../utils/analytics";
 
 // IMPORTATION DES ASSETS
-import heerImg from "../assets/heer_decal.png";
-import kmImg from "../assets/km_decal.png";
-import ssImg from "../assets/SS_decal.png";
-import poliImg from "../assets/polize_decali.png";
-import lwImg from "../assets/lw_decal.png";
+import heerImg from "../assets/heer_decal.webp";
+import kmImg from "../assets/km_decal.webp";
+import ssImg from "../assets/SS_decal.webp";
+import poliImg from "../assets/polize_decali.webp";
+import lwImg from "../assets/lw_decal.webp";
 
+// --- MISE EN PAGE UNIQUEMENT (visuel par branche) ---
+// Les effectifs (count) ne sont plus codés en dur ici : ils viennent
+// de l'Edge Function `search-lot-registry` (action "stats"), calculés
+// en direct sur la vraie base plutôt que figés à un instant donné
+// (voir KNOWN_ISSUES.md #3).
 const BRANCH_CONFIG = {
-  Heer: { bg: "#4a5d43", label: "HEER", img: heerImg, count: 14560 },
-  Luftwaffe: { bg: "#3c4e5e", label: "LUFTWAFFE", img: lwImg, count: 7764 },
-  "Waffen-SS": { bg: "#1a1a1a", label: "WAFFEN-SS", img: ssImg, count: 2338 },
-  Kriegsmarine: {
-    bg: "#8b7355",
-    label: "KRIEGSMARINE",
-    img: kmImg,
-    count: 879,
-  },
-  Polizei: { bg: "#2c3e50", label: "POLIZEI", img: poliImg, count: 1336 },
-  default: { bg: "#333", label: "À CONFIRMER", img: null, count: 5791 },
+  Heer: { bg: "#4a5d43", label: "HEER", img: heerImg },
+  Luftwaffe: { bg: "#3c4e5e", label: "LUFTWAFFE", img: lwImg },
+  "Waffen-SS": { bg: "#1a1a1a", label: "WAFFEN-SS", img: ssImg },
+  Kriegsmarine: { bg: "#8b7355", label: "KRIEGSMARINE", img: kmImg },
+  Polizei: { bg: "#2c3e50", label: "POLIZEI", img: poliImg },
+  default: { bg: "#333", label: "À CONFIRMER", img: null },
 };
 
-const MFR_STATS = [
-  { name: "ET (Thale)", nameEn: "ET (Thale)", count: 10797 },
-  { name: "EF (Fulda)", nameEn: "EF (Fulda)", count: 6334 },
-  { name: "SE (Berlin)", nameEn: "SE (Berlin)", count: 3769 },
-  { name: "NS (Esslingen)", nameEn: "NS (Esslingen)", count: 3600 },
-  { name: "CKL (Thale tardif)", nameEn: "CKL (Late Thale)", count: 3463 },
-  { name: "Q (Quist)", nameEn: "Q (Quist)", count: 2426 },
-  { name: "HKP (Berlin tardif)", nameEn: "HKP (Late Berlin)", count: 2144 },
-];
+const MFR_LABELS = {
+  ET: { name: "ET (Thale)", nameEn: "ET (Thale)" },
+  EF: { name: "EF (Fulda)", nameEn: "EF (Fulda)" },
+  SE: { name: "SE (Berlin)", nameEn: "SE (Berlin)" },
+  NS: { name: "NS (Esslingen)", nameEn: "NS (Esslingen)" },
+  CKL: { name: "CKL (Thale tardif)", nameEn: "CKL (Late Thale)" },
+  Q: { name: "Q (Quist)", nameEn: "Q (Quist)" },
+  HKP: { name: "HKP (Berlin tardif)", nameEn: "HKP (Late Berlin)" },
+};
+// Ordre d'affichage historique, conservé pour la cohérence visuelle.
+const MFR_DISPLAY_ORDER = ["ET", "EF", "SE", "NS", "CKL", "Q", "HKP"];
 
 const RESULTS_PAGE_SIZE = 20;
 
 const LotSearch = ({ setScreen, lang }) => {
   const isFr = lang === "fr";
-  const [db, setDb] = useState(null);
   const [dbLoading, setDbLoading] = useState(false);
   const [dbError, setDbError] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -46,50 +50,56 @@ const LotSearch = ({ setScreen, lang }) => {
   const [hasSearched, setHasSearched] = useState(false);
   const [visibleCount, setVisibleCount] = useState(RESULTS_PAGE_SIZE);
   const [isStatsOpen, setIsStatsOpen] = useState(false);
+  const [stats, setStats] = useState(null);
+  const [statsError, setStatsError] = useState(false);
 
-  const runSearch = (data) => {
-    const numericInput = searchTerm.replace(/\D/g, "");
-    const rawInput = searchTerm.trim().toUpperCase();
-    // Comparé en nombre (et non en chaîne) pour ignorer les zéros de tête :
-    // un lot stocké "0086" doit être trouvé en tapant "86".
-    const numericValue = numericInput ? parseInt(numericInput, 10) : null;
-    const matches = data.filter((item) => {
-      const mfrMatch =
-        item.manufacturer?.toUpperCase() === selectedMfr.toUpperCase();
-      if (!mfrMatch) return false;
-      const itemNumeric =
-        item.lot_number != null ? parseInt(item.lot_number, 10) : null;
-      const lotMatch =
-        (numericValue !== null &&
-          itemNumeric !== null &&
-          itemNumeric === numericValue) ||
-        item.lot_raw?.toUpperCase() === rawInput;
-      return lotMatch;
-    });
-    setResults(matches);
-    setHasSearched(true);
-    setVisibleCount(RESULTS_PAGE_SIZE);
-  };
+  // --- STATISTIQUES CALCULÉES CÔTÉ SERVEUR (Phase 6 V2) ---
+  // Chargées une seule fois à l'ouverture de l'écran (payload minuscule,
+  // contrairement à l'ancien téléchargement des 16 Mo de la base entière).
+  useEffect(() => {
+    let mounted = true;
+    supabase.functions
+      .invoke("search-lot-registry", { body: { action: "stats" } })
+      .then(({ data, error }) => {
+        if (!mounted) return;
+        if (error || !data?.stats) {
+          setStatsError(true);
+          return;
+        }
+        setStats(data.stats);
+      })
+      .catch(() => {
+        if (mounted) setStatsError(true);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
-  // La base (16 Mo / 32 668 entrées) n'est chargée qu'au premier lancement
-  // d'une recherche, pas à l'ouverture de l'écran.
+  // --- RECHERCHE : filtrage délégué à l'Edge Function (Phase 6 V2) ---
+  // Le client ne télécharge plus la base entière (16 Mo / 32 668
+  // entrées) : seuls les résultats correspondants sont renvoyés.
   const handleSearch = async () => {
     if (!searchTerm) return;
-    if (db) {
-      runSearch(db);
-      return;
-    }
     setDbLoading(true);
     setDbError(false);
     try {
-      const res = await fetch("/DATABASE_ULTIME_NORMALISEE.json");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setDb(data);
-      runSearch(data);
+      const { data, error } = await supabase.functions.invoke("search-lot-registry", {
+        body: { action: "search", manufacturer: selectedMfr, lotNumber: searchTerm },
+      });
+      if (error) throw error;
+      setResults(data?.results || []);
+      setHasSearched(true);
+      setVisibleCount(RESULTS_PAGE_SIZE);
+      // --- INDICATEUR HEBDOMADAIRE (Phase 15.2) : usage réel de la recherche ---
+      logEvent("lot_search_performed", {
+        manufacturer: selectedMfr,
+        result_count: data?.results?.length || 0,
+      });
     } catch (err) {
       console.error(err);
       setDbError(true);
+      logEvent("lot_search_error", { manufacturer: selectedMfr });
     } finally {
       setDbLoading(false);
     }
@@ -106,8 +116,8 @@ const LotSearch = ({ setScreen, lang }) => {
               {isFr ? "Registre d'Expertise" : "Expertise Registry"}
             </h1>
             <p style={styles.subTitle}>
-              {db
-                ? `${db.length.toLocaleString()} ${
+              {stats
+                ? `${stats.total.toLocaleString()} ${
                     isFr ? "ENTRÉES RÉPERTORIÉES" : "LISTED ENTRIES"
                   }`
                 : isFr
@@ -139,84 +149,102 @@ const LotSearch = ({ setScreen, lang }) => {
 
           {isStatsOpen && (
             <div style={styles.accordionBody}>
-              <div style={styles.statsGrid}>
-                <div style={styles.statsCol}>
-                  <h4 style={styles.statsTitle}>
-                    {isFr ? "RÉPARTITION PAR ARME" : "BREAKDOWN BY BRANCH"}
-                  </h4>
-                  {Object.entries(BRANCH_CONFIG)
-                    .filter(([k]) => k !== "default")
-                    .map(([key, cfg]) => (
-                      <div key={key} style={styles.statRow}>
-                        <span style={styles.statLabel}>{cfg.label}</span>
-                        <div style={styles.progressBarBg}>
-                          <div
-                            style={{
-                              ...styles.progressBarFill,
-                              width: `${((cfg.count / 32668) * 100).toFixed(
-                                1
-                              )}%`,
-                              backgroundColor: cfg.bg,
-                            }}
-                          />
-                        </div>
-                        <span style={styles.statValue}>{cfg.count}</span>
-                      </div>
-                    ))}
-                  <div
-                    style={{
-                      ...styles.statRow,
-                      marginTop: "15px",
-                      borderTop: "1px solid #333",
-                      paddingTop: "10px",
-                    }}
-                  >
+              {statsError && (
+                <p style={styles.errorHint}>
+                  {isFr
+                    ? "Statistiques indisponibles pour le moment."
+                    : "Statistics unavailable right now."}
+                </p>
+              )}
+              {!statsError && !stats && (
+                <p style={styles.loadingHint}>
+                  {isFr ? "Calcul en cours…" : "Computing…"}
+                </p>
+              )}
+              {stats && (
+                <div style={styles.statsGrid}>
+                  <div style={styles.statsCol}>
                     <h4 style={styles.statsTitle}>
-                      {isFr ? "MODÈLES" : "MODELS"}
+                      {isFr ? "RÉPARTITION PAR ARME" : "BREAKDOWN BY BRANCH"}
                     </h4>
-                  </div>
-                  <div style={styles.statRow}>
-                    <span style={styles.statLabel}>M35</span>
-                    <span style={styles.statValue}>37.2%</span>
-                  </div>
-                  <div style={styles.statRow}>
-                    <span style={styles.statLabel}>M40</span>
-                    <span style={styles.statValue}>28.6%</span>
-                  </div>
-                  <div style={styles.statRow}>
-                    <span style={styles.statLabel}>M42</span>
-                    <span style={styles.statValue}>34.1%</span>
-                  </div>
-                </div>
-
-                <div style={styles.statsCol}>
-                  <h4 style={styles.statsTitle}>
-                    {isFr ? "PRINCIPALES USINES" : "MAIN FACTORIES"}
-                  </h4>
-                  {MFR_STATS.map((mfr, i) => (
-                    <div key={i} style={styles.statRow}>
-                      <span style={{ ...styles.statLabel, width: "110px" }}>
-                        {isFr ? mfr.name : mfr.nameEn}
-                      </span>
-                      <div style={styles.progressBarBg}>
-                        <div
-                          style={{
-                            ...styles.progressBarFill,
-                            width: `${((mfr.count / 10797) * 100).toFixed(1)}%`,
-                            backgroundColor: "#d3791d",
-                          }}
-                        />
-                      </div>
-                      <span style={styles.statValue}>{mfr.count}</span>
+                    {Object.entries(BRANCH_CONFIG)
+                      .filter(([k]) => k !== "default")
+                      .map(([key, cfg]) => {
+                        const count = stats.branchCounts[key] || 0;
+                        return (
+                          <div key={key} style={styles.statRow}>
+                            <span style={styles.statLabel}>{cfg.label}</span>
+                            <div style={styles.progressBarBg}>
+                              <div
+                                style={{
+                                  ...styles.progressBarFill,
+                                  width: `${((count / stats.total) * 100).toFixed(1)}%`,
+                                  backgroundColor: cfg.bg,
+                                }}
+                              />
+                            </div>
+                            <span style={styles.statValue}>{count}</span>
+                          </div>
+                        );
+                      })}
+                    <div
+                      style={{
+                        ...styles.statRow,
+                        marginTop: "15px",
+                        borderTop: "1px solid #333",
+                        paddingTop: "10px",
+                      }}
+                    >
+                      <h4 style={styles.statsTitle}>
+                        {isFr ? "MODÈLES" : "MODELS"}
+                      </h4>
                     </div>
-                  ))}
-                  <p style={styles.statsFooter}>
-                    {isFr
-                      ? "Données consolidées : Brian Ice, GHV & V3 Master."
-                      : "Consolidated data: Brian Ice, GHV & V3 Master."}
-                  </p>
+                    {["M35", "M40", "M42"].map((model) => {
+                      const count = stats.modelCounts[model] || 0;
+                      const pct = ((count / stats.total) * 100).toFixed(1);
+                      return (
+                        <div key={model} style={styles.statRow}>
+                          <span style={styles.statLabel}>{model}</span>
+                          <span style={styles.statValue}>{pct}%</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div style={styles.statsCol}>
+                    <h4 style={styles.statsTitle}>
+                      {isFr ? "PRINCIPALES USINES" : "MAIN FACTORIES"}
+                    </h4>
+                    {MFR_DISPLAY_ORDER.map((code) => {
+                      const count = stats.manufacturerCounts[code] || 0;
+                      const maxCount = stats.manufacturerCounts.ET || 1;
+                      const label = MFR_LABELS[code];
+                      return (
+                        <div key={code} style={styles.statRow}>
+                          <span style={{ ...styles.statLabel, width: "110px" }}>
+                            {isFr ? label.name : label.nameEn}
+                          </span>
+                          <div style={styles.progressBarBg}>
+                            <div
+                              style={{
+                                ...styles.progressBarFill,
+                                width: `${((count / maxCount) * 100).toFixed(1)}%`,
+                                backgroundColor: "#d3791d",
+                              }}
+                            />
+                          </div>
+                          <span style={styles.statValue}>{count}</span>
+                        </div>
+                      );
+                    })}
+                    <p style={styles.statsFooter}>
+                      {isFr
+                        ? "Données consolidées : Brian Ice, GHV & V3 Master."
+                        : "Consolidated data: Brian Ice, GHV & V3 Master."}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
         </div>
@@ -280,9 +308,7 @@ const LotSearch = ({ setScreen, lang }) => {
               </div>
               {dbLoading && (
                 <p style={styles.loadingHint}>
-                  {isFr
-                    ? "Chargement de la base de référence (32 668 entrées)…"
-                    : "Loading the reference database (32,668 entries)…"}
+                  {isFr ? "Recherche en cours…" : "Searching…"}
                 </p>
               )}
               {dbError && !dbLoading && (
@@ -409,13 +435,22 @@ const LotSearch = ({ setScreen, lang }) => {
   );
 };
 
+// --- PALETTE : système de design partagé (Phase 8.2) ---
+// Cet écran utilisait auparavant sa propre palette inline (#050505,
+// #d3791d, #c1b49a...), légèrement différente de celle utilisée
+// ailleurs dans l'app (amber-600 Tailwind, #1a1812, #d0c7a8...) — une
+// des violations concrètes visées par la règle "aucun écran ne doit
+// définir une palette différente en CSS inline". Remplacé par les
+// jetons partagés de src/styles/tokens.js ; seules les teintes de gris
+// purement décoratives (bordures/séparateurs très discrets) restent
+// locales, elles ne faisaient pas partie de la palette de marque.
 const styles = {
   container: {
     position: "relative",
     height: "100vh",
     overflowY: "auto",
-    backgroundColor: "#050505",
-    color: "#d1d1d1",
+    backgroundColor: colors.charcoal,
+    color: colors.warmGray,
     padding: "40px 20px",
     fontFamily: "Georgia, serif",
   },
@@ -445,7 +480,7 @@ const styles = {
   },
   mainTitle: {
     fontSize: "1.6rem",
-    color: "#c1b49a",
+    color: colors.warmGray,
     textTransform: "uppercase",
     letterSpacing: "3px",
     margin: 0,
@@ -458,8 +493,8 @@ const styles = {
   },
   backBtn: {
     background: "none",
-    border: "1px solid #c1b49a",
-    color: "#c1b49a",
+    border: `1px solid ${colors.warmGray}`,
+    color: colors.warmGray,
     padding: "8px 16px",
     cursor: "pointer",
     fontSize: "0.7rem",
@@ -467,17 +502,17 @@ const styles = {
   },
 
   accordionWrapper: {
-    background: "rgba(15, 15, 15, 0.95)",
+    background: "rgba(42, 40, 34, 0.95)",
     border: "1px solid #222",
     marginBottom: "25px",
-    boxShadow: "0 10px 30px rgba(0,0,0,0.5)",
+    boxShadow: shadows.lg,
   },
   accordionHeader: {
     width: "100%",
     padding: "15px 20px",
     background: "none",
     border: "none",
-    color: "#d3791d",
+    color: colors.copper,
     display: "flex",
     justifyContent: "space-between",
     cursor: "pointer",
@@ -495,7 +530,7 @@ const styles = {
   statsCol: { flex: 1, minWidth: "250px" },
   statsTitle: {
     fontSize: "0.65rem",
-    color: "#c1b49a",
+    color: colors.warmGray,
     marginBottom: "15px",
     borderBottom: "1px solid #333",
     display: "inline-block",
@@ -509,11 +544,11 @@ const styles = {
     fontSize: "0.75rem",
   },
   statLabel: { width: "100px", color: "#777" },
-  statValue: { fontWeight: "bold", color: "#fff", marginLeft: "auto" },
+  statValue: { fontWeight: "bold", color: colors.ivory, marginLeft: "auto" },
   progressBarBg: {
     flex: 1,
     height: "3px",
-    background: "#1a1a1a",
+    background: colors.graphite,
     borderRadius: "1px",
     overflow: "hidden",
   },
@@ -526,17 +561,17 @@ const styles = {
   },
 
   searchBox: {
-    background: "#111",
+    background: colors.graphite,
     padding: "30px",
     border: "1px solid #222",
     marginBottom: "30px",
-    borderRadius: "8px",
+    borderRadius: radii.md,
     boxShadow: "0 20px 40px rgba(0,0,0,0.6)",
   },
   fieldLabel: {
     display: "block",
     fontSize: "0.7rem",
-    color: "#d3791d",
+    color: colors.copper,
     fontWeight: "bold",
     marginBottom: "10px",
     letterSpacing: "1px",
@@ -553,22 +588,22 @@ const styles = {
     alignItems: "center",
     gap: "12px",
     fontSize: "0.75rem",
-    color: "#e67373",
+    color: colors.error,
   },
   retryBtn: {
     background: "transparent",
-    border: "1px solid #e67373",
-    color: "#e67373",
+    border: `1px solid ${colors.error}`,
+    color: colors.error,
     padding: "4px 12px",
     fontSize: "0.65rem",
     fontWeight: "bold",
     letterSpacing: "0.5px",
-    borderRadius: "4px",
+    borderRadius: radii.sm,
     cursor: "pointer",
   },
   resultsSummary: {
     fontSize: "0.75rem",
-    color: "#c1b49a",
+    color: colors.warmGray,
     letterSpacing: "0.5px",
     marginBottom: "15px",
   },
@@ -579,9 +614,9 @@ const styles = {
     textAlign: "center",
     gap: "12px",
     padding: "50px 20px",
-    background: "#111",
+    background: colors.graphite,
     border: "1px solid #222",
-    borderRadius: "8px",
+    borderRadius: radii.md,
     marginBottom: "30px",
   },
   emptyStateTitle: {
@@ -603,8 +638,8 @@ const styles = {
     display: "block",
     width: "100%",
     background: "none",
-    border: "1px solid #d3791d",
-    color: "#d3791d",
+    border: `1px solid ${colors.copper}`,
+    color: colors.copper,
     padding: "14px",
     marginTop: "5px",
     marginBottom: "30px",
@@ -612,46 +647,46 @@ const styles = {
     fontWeight: "bold",
     fontSize: "0.75rem",
     letterSpacing: "1px",
-    borderRadius: "4px",
+    borderRadius: radii.sm,
   },
   select: {
     width: "100%",
-    background: "#000",
-    color: "#fff",
+    background: colors.charcoal,
+    color: colors.ivory,
     border: "1px solid #333",
     padding: "12px",
     outline: "none",
-    borderRadius: "4px",
+    borderRadius: radii.sm,
   },
   input: {
     flex: 1,
-    background: "#000",
-    color: "#fff",
+    background: colors.charcoal,
+    color: colors.ivory,
     border: "1px solid #333",
     padding: "12px",
     outline: "none",
-    borderRadius: "4px",
+    borderRadius: radii.sm,
     fontSize: "1rem",
   },
   searchBtn: {
-    background: "#d3791d",
+    background: colors.copper,
     border: "none",
-    color: "#000",
+    color: colors.charcoal,
     padding: "0 25px",
     fontWeight: "bold",
     cursor: "pointer",
-    borderRadius: "4px",
+    borderRadius: radii.sm,
     transition: "0.2s",
   },
 
   expertCard: {
     position: "relative",
-    background: "#1a1a1a",
+    background: colors.graphite,
     padding: "30px",
     border: "1px solid #222",
     marginBottom: "20px",
-    borderRadius: "12px",
-    boxShadow: "0 10px 25px rgba(0,0,0,0.3)",
+    borderRadius: radii.lg,
+    boxShadow: shadows.sm,
   },
   cardSideDecoration: {
     position: "absolute",
@@ -675,7 +710,7 @@ const styles = {
   },
   helmetTitle: {
     fontSize: "1.6rem",
-    color: "#fff",
+    color: colors.ivory,
     margin: "8px 0 15px 0",
     letterSpacing: "-0.5px",
   },
@@ -684,13 +719,13 @@ const styles = {
     padding: "5px 12px",
     fontSize: "0.7rem",
     fontWeight: "bold",
-    color: "#fff",
+    color: colors.ivory,
     borderRadius: "3px",
     letterSpacing: "0.5px",
   },
   insigniaBadge: {
-    border: "1px solid #d3791d",
-    color: "#d3791d",
+    border: `1px solid ${colors.copper}`,
+    color: colors.copper,
     padding: "4px 12px",
     fontSize: "0.7rem",
     fontWeight: "bold",
@@ -704,11 +739,11 @@ const styles = {
     minWidth: "120px",
     background: "rgba(0,0,0,0.2)",
     padding: "15px",
-    borderRadius: "8px",
+    borderRadius: radii.md,
   },
   lotStamp: {
-    background: "#d3791d",
-    color: "#000",
+    background: colors.copper,
+    color: colors.charcoal,
     padding: "5px 15px",
     fontWeight: "900",
     fontSize: "1.1rem",

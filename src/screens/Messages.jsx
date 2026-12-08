@@ -181,7 +181,7 @@ export default function Messages({
       });
       if (error) throw error;
     } catch (err) {
-      alert(isFr ? "Erreur d'envoi de la photo" : "Error sending photo");
+      alert((isFr ? "Erreur d'envoi de la photo : " : "Error sending photo: ") + err.message);
     } finally {
       setUploadingImage(false);
     }
