@@ -1,9 +1,11 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { ExternalLink, Gem } from "lucide-react";
 import {
   filterHelmetListings,
   analyzeBestOpportunity,
 } from "../utils/helmetFilter";
+import { colors, fonts } from "../styles/tokens";
+import EmptyState from "./EmptyState";
 
 // Tableau de veille "opportunités" : reçoit une liste brute d'annonces
 // (voir la forme attendue en en-tête de src/utils/helmetFilter.js) et un
@@ -36,13 +38,30 @@ export default function WatchlistTable({ listings = [], referenceDatabase = [], 
   const rejectedCount = evaluations.length - opportunities.length;
 
   return (
-    <div className="bg-black/40 border border-amber-900/20 rounded-2xl overflow-hidden">
-      <div className="p-5 border-b border-amber-900/20 flex items-center justify-between">
-        <p className="text-[10px] uppercase font-black text-amber-600 tracking-widest">
+    <div
+      style={{
+        background: colors.surface,
+        border: `1px solid ${colors.border}`,
+        borderRadius: 16,
+        overflow: "hidden",
+      }}
+    >
+      <div
+        style={{
+          padding: 20,
+          borderBottom: `1px solid ${colors.border}`,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+          flexWrap: "wrap",
+        }}
+      >
+        <p style={{ fontSize: 10, textTransform: "uppercase", fontWeight: 800, color: colors.accent, letterSpacing: 1.5, margin: 0 }}>
           {isFr ? "Opportunités retenues" : "Retained opportunities"}
         </p>
         {evaluations.length > 0 && (
-          <p className="text-[10px] italic opacity-40">
+          <p style={{ fontSize: 10, fontStyle: "italic", color: colors.textTertiary, margin: 0 }}>
             {opportunities.length}/{evaluations.length}{" "}
             {isFr ? "annonces conformes" : "matching listings"}
           </p>
@@ -50,52 +69,65 @@ export default function WatchlistTable({ listings = [], referenceDatabase = [], 
       </div>
 
       {opportunities.length === 0 ? (
-        <p className="p-8 text-center text-xs italic opacity-50">
-          {isFr
-            ? "Aucune annonce ne passe les critères stricts pour le moment."
-            : "No listing currently passes the strict criteria."}
-        </p>
+        <EmptyState
+          icon={Gem}
+          title={isFr ? "Aucune opportunité" : "No opportunity"}
+          description={
+            isFr
+              ? "Aucune annonce ne passe les critères stricts pour le moment."
+              : "No listing currently passes the strict criteria."
+          }
+        />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ width: "100%", fontSize: 12, borderCollapse: "collapse" }}>
             <thead>
-              <tr className="text-[9px] uppercase font-black text-amber-600/80 tracking-widest border-b border-amber-900/20">
-                <th className="text-left p-3">{isFr ? "Modèle" : "Model"}</th>
-                <th className="text-left p-3">{isFr ? "Vendeur" : "Seller"}</th>
-                <th className="text-left p-3">{isFr ? "Localisation" : "Location"}</th>
-                <th className="text-right p-3">{isFr ? "Prix" : "Price"}</th>
-                <th className="text-left p-3">{isFr ? "État des insignes" : "Insignia condition"}</th>
-                <th className="text-center p-3">{isFr ? "Lien" : "Link"}</th>
+              <tr
+                style={{
+                  fontSize: 9,
+                  textTransform: "uppercase",
+                  fontWeight: 800,
+                  color: colors.accentLight,
+                  letterSpacing: 1.5,
+                  borderBottom: `1px solid ${colors.border}`,
+                }}
+              >
+                <th style={{ textAlign: "left", padding: 12 }}>{isFr ? "Modèle" : "Model"}</th>
+                <th style={{ textAlign: "left", padding: 12 }}>{isFr ? "Vendeur" : "Seller"}</th>
+                <th style={{ textAlign: "left", padding: 12 }}>{isFr ? "Localisation" : "Location"}</th>
+                <th style={{ textAlign: "right", padding: 12 }}>{isFr ? "Prix" : "Price"}</th>
+                <th style={{ textAlign: "left", padding: 12 }}>{isFr ? "État des insignes" : "Insignia condition"}</th>
+                <th style={{ textAlign: "center", padding: 12 }}>{isFr ? "Lien" : "Link"}</th>
               </tr>
             </thead>
             <tbody>
               {opportunities.map(({ listing, rarityScore }) => (
                 <tr
                   key={listing.id}
-                  className="border-b border-amber-900/10 last:border-0 hover:bg-amber-900/5"
+                  style={{ borderBottom: `1px solid ${colors.border}` }}
                 >
-                  <td className="p-3 font-bold text-[#f0ede0]">
+                  <td style={{ padding: 12, fontWeight: 700, color: colors.textPrimary, fontFamily: fonts.fontSans }}>
                     {listing.model} {listing.manufacturer || ""}
                     {rarityScore >= 40 && (
-                      <Gem size={11} className="inline ml-1.5 text-amber-500" />
+                      <Gem size={11} style={{ display: "inline", marginLeft: 6, color: colors.accent }} />
                     )}
                   </td>
-                  <td className="p-3 opacity-80">{listing.seller || "—"}</td>
-                  <td className="p-3 opacity-80">{listing.location || "—"}</td>
-                  <td className="p-3 text-right font-bold text-amber-500">
+                  <td style={{ padding: 12, color: colors.textSecondary }}>{listing.seller || "—"}</td>
+                  <td style={{ padding: 12, color: colors.textSecondary }}>{listing.location || "—"}</td>
+                  <td style={{ padding: 12, textAlign: "right", fontWeight: 700, color: colors.accent }}>
                     {listing.price} €
                   </td>
-                  <td className="p-3 opacity-80">
+                  <td style={{ padding: 12, color: colors.textSecondary }}>
                     {listing.decal?.type || "—"}
                     {listing.decal?.condition ? ` (${listing.decal.condition})` : ""}
                   </td>
-                  <td className="p-3 text-center">
+                  <td style={{ padding: 12, textAlign: "center" }}>
                     {listing.url ? (
                       <a
                         href={listing.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-amber-500 hover:text-white inline-flex"
+                        style={{ color: colors.accent, display: "inline-flex" }}
                       >
                         <ExternalLink size={14} />
                       </a>
@@ -111,16 +143,16 @@ export default function WatchlistTable({ listings = [], referenceDatabase = [], 
       )}
 
       {rejectedCount > 0 && (
-        <p className="px-5 pb-3 text-[10px] italic opacity-30">
+        <p style={{ padding: "0 20px 12px", fontSize: 10, fontStyle: "italic", color: colors.textTertiary, margin: 0 }}>
           {rejectedCount} {isFr ? "annonce(s) écartée(s) par les critères." : "listing(s) excluded by the criteria."}
         </p>
       )}
 
-      <div className="p-5 border-t border-amber-900/20 bg-black/20">
-        <p className="text-[9px] uppercase font-black text-amber-600/80 tracking-widest mb-2">
+      <div style={{ padding: 20, borderTop: `1px solid ${colors.border}`, background: colors.surfaceSecondary }}>
+        <p style={{ fontSize: 9, textTransform: "uppercase", fontWeight: 800, color: colors.accentLight, letterSpacing: 1.5, marginBottom: 8 }}>
           {isFr ? "Analyse" : "Analysis"}
         </p>
-        <p className="text-xs italic leading-relaxed opacity-90">{analysis}</p>
+        <p style={{ fontSize: 12, fontStyle: "italic", lineHeight: 1.6, color: colors.textPrimary, margin: 0 }}>{analysis}</p>
       </div>
     </div>
   );
