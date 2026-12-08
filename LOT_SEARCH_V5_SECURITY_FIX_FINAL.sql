@@ -217,31 +217,38 @@ security definer
 set search_path = public
 as $$
 declare
-  v_submission_id uuid;
+  v_rows integer;
 begin
   if p_actor_id is null or not public.is_admin(p_actor_id) then
     raise exception 'mark_media_cloudinary_deleted : actor_id (%) ne correspond à aucun administrateur enregistré dans admin_users', p_actor_id;
   end if;
 
-  select submission_id into v_submission_id
-  from public.lot_submission_media
-  where id = p_media_id
-    and cloudinary_deletion_status = 'CLOUDINARY_DELETION_IN_PROGRESS'
-    and cloudinary_reservation_token = p_reservation_token;
-
-  if v_submission_id is null then
-    -- Idempotence ET protection anti-double-traitement : média déjà traité
-    -- (DELETED), jamais réservé, OU réservation reprise par un autre appel
-    -- (jeton différent) depuis — dans tous les cas on ne touche à rien.
-    return false;
-  end if;
-
+  -- CORRECTIF (clôture, round 3) : le SELECT de garde précédent vérifiait
+  -- id + status + token, mais les UPDATE qui suivaient ne filtraient QUE sur
+  -- id — une fenêtre (TOCTOU) existait entre la vérification et l'écriture :
+  -- si la réservation de ce média était expirée puis reprise par un AUTRE
+  -- appel (jeton différent) exactement entre le SELECT et l'UPDATE, cet
+  -- appel aurait tout de même écrasé l'état du nouveau détenteur. La
+  -- correction consiste à faire porter la condition complète (id + status
+  -- IN_PROGRESS + jeton exact) directement sur chaque UPDATE : la
+  -- vérification et l'écriture deviennent une seule opération atomique,
+  -- plus de fenêtre possible entre les deux.
   if p_success then
     update public.lot_submission_media
     set cloudinary_deletion_status = 'CLOUDINARY_DELETED',
         cloudinary_deletion_attempted_at = now(),
         cloudinary_deletion_error = null
-    where id = p_media_id;
+    where id = p_media_id
+      and cloudinary_deletion_status = 'CLOUDINARY_DELETION_IN_PROGRESS'
+      and cloudinary_reservation_token = p_reservation_token;
+    get diagnostics v_rows = row_count;
+
+    if v_rows = 0 then
+      -- Aucune ligne modifiée : média déjà traité, jamais réservé, ou
+      -- réservation reprise par un autre appel depuis — on n'écrit AUCUN
+      -- journal (ni succès ni échec) et on ne touche à rien d'autre.
+      return false;
+    end if;
 
     insert into public.lot_change_log (actor_id, action_type, target_table, target_id, justification)
     values (p_actor_id, 'submission_media_deleted', 'lot_submission_media', p_media_id,
@@ -252,7 +259,14 @@ begin
     set cloudinary_deletion_status = 'CLOUDINARY_DELETION_FAILED',
         cloudinary_deletion_attempted_at = now(),
         cloudinary_deletion_error = coalesce(p_error_message, 'erreur non précisée')
-    where id = p_media_id;
+    where id = p_media_id
+      and cloudinary_deletion_status = 'CLOUDINARY_DELETION_IN_PROGRESS'
+      and cloudinary_reservation_token = p_reservation_token;
+    get diagnostics v_rows = row_count;
+
+    if v_rows = 0 then
+      return false;
+    end if;
 
     insert into public.lot_change_log (actor_id, action_type, target_table, target_id, justification)
     values (p_actor_id, 'submission_media_deletion_failed', 'lot_submission_media', p_media_id,
