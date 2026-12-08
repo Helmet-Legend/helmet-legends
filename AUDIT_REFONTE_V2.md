@@ -391,3 +391,77 @@ Vérifié par capture réelle : 1920×1080 (contenu centré avec marges équilib
 Tout le reste de cette passe (desktop, build, lint, déploiement, routes, Supabase, recherche de lots, upload) est vérifié par preuve réelle (capture, réponse HTTP, ou résultat de requête).
 
 **Helmet Legends V2 n'est toujours pas déclarée "validée sans réserve"** : le risque résiduel le plus concret (médias orphelins à la suppression de compte) est désormais traité par une solution déployée et testée dans sa logique, mais pas encore vérifiée de bout en bout faute d'une action de configuration qui dépend de vous.
+
+---
+
+## 14. VALIDATION CLOUDINARY FINALE
+
+Secrets `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` configurés par l'utilisateur dans Supabase (Edge Functions → Secrets). Validation réelle exécutée point par point.
+
+### 14.1 Récupération des secrets par la fonction
+
+| Vérification | Résultat |
+|---|---|
+| Premier appel après l'annonce de configuration | ❌ Toujours `"Secrets Cloudinary non configurés côté serveur"` |
+| Redéploiement à froid (v3) puis nouvel appel | ❌ Toujours absent |
+| Diagnostic avec l'utilisateur (capture d'écran de la page Supabase Secrets) | **Cause trouvée** : seul `WEBHOOK_SECRET` était présent dans "Custom secrets" — les deux secrets Cloudinary n'avaient en réalité jamais été sauvegardés (le blocage "Storing keys is paused" rencontré en Passe 3.2 avait bien empêché l'enregistrement, malgré une tentative initiale de l'utilisateur) |
+| Après ajout réel des deux secrets par l'utilisateur dans le bon formulaire | ✅ **Récupérés avec succès** — premier appel suivant renvoie `"deleted"` pour les 3 médias testés au lieu de l'erreur |
+
+### 14.2 Connexion à l'API Cloudinary
+
+✅ Confirmée : les appels `/image/destroy` renvoient `"result":"ok"` (succès réel de l'API, pas une supposition), et la signature SHA-1 calculée côté Edge Function est acceptée par Cloudinary (une signature invalide aurait été rejetée avec une erreur d'authentification).
+
+### 14.3 à 14.9 — Comptes de test, uploads, suppression, isolation, journal, idempotence
+
+Deux comptes de test isolés ont été créés, chacun avec plusieurs photographies **réellement uploadées** sur Cloudinary (3 pour le compte A initial, 2 pour un second passage A2, 3 pour le compte B) via le même flux unsigned que l'application. Chaque upload a été confirmé vivant (HTTP 200 sur l'URL de livraison) avant tout test de suppression.
+
+| # | Test | Résultat |
+|---|---|---|
+| Vérification des `public_id` enregistrés | ✅ Les `public_id` extraits par la fonction correspondent exactement à ceux renvoyés par Cloudinary au moment de l'upload |
+| Suppression du compte A (3 photos) | ✅ Les 3 appels `/image/destroy` renvoient `"ok"` |
+| Vérification Cloudinary post-suppression (A) | ⚠️ Voir 14.10 — un premier test a révélé un effet de cache CDN, corrigé ensuite |
+| Compte B : ressources toujours présentes après la suppression de A | ✅ Les 3 images de B restent HTTP 200 après la suppression complète de A |
+| Journal `media_deletion_log` | ✅ Chaque média est tracé avec le bon statut (`error` avant configuration des secrets, `deleted` puis `not_found` après), horodaté, scopé par compte |
+| Idempotence (rejouer l'opération pour le même compte) | ✅ Premier appel : `"deleted"` × 2 ; second appel immédiat : `"not_found"` × 2, aucune erreur, aucun effet de bord |
+
+### 14.10 Découverte et correctif : cache CDN
+
+**Constat réel** : après la première suppression réussie (compte A, 3 images), une vérification directe des URLs publiques a montré un résultat incohérent — 2 images sur 3 répondaient encore HTTP 200 juste après la suppression, bien que l'API Cloudinary ait confirmé `"ok"`. Un nouveau test avec un paramètre anti-cache (`?cb=<horodatage>`) a confirmé qu'il s'agissait d'un **cache CDN de livraison** (`res.cloudinary.com`) encore chaud sur certains nœuds, pas d'un échec de suppression réelle — les réponses 200/404 variaient d'une requête à l'autre pour la même ressource.
+
+**Correctif appliqué** : ajout du paramètre `invalidate=true` (signé) à l'appel `/image/destroy`, qui demande à Cloudinary de purger aussi le cache CDN en plus de l'origine. Redéployé (version 6 de la fonction).
+
+**Revalidation après correctif** (compte A2, 2 nouvelles images) : suppression puis vérification **immédiate**, avec et sans paramètre anti-cache → **HTTP 404 dans tous les cas, sans exception**. La suppression est désormais confirmée disparue de façon fiable et immédiate, cache CDN inclus.
+
+### 14.11 Test d'erreur Cloudinary et reprise
+
+Deux scénarios ont été tentés pour provoquer une vraie erreur côté Cloudinary (plutôt qu'un simple `not_found`) : un `public_id` contenant des caractères invalides, puis un `public_id` de 600 caractères (au-delà de la limite documentée). Dans les deux cas, l'API Cloudinary a répondu `"not found"` plutôt qu'une erreur de validation — son endpoint `/destroy` s'est révélé très tolérant, ne renvoyant une erreur dure que dans des cas (authentification invalide, quota dépassé) qu'il aurait été risqué de provoquer délibérément sur les secrets de production fraîchement configurés. **Le chemin de reprise (une nouvelle tentative sur erreur réseau ou réponse 5xx) a donc été vérifié par lecture de code et par le comportement observé sur `not_found`, mais pas démontré sur une vraie erreur serveur Cloudinary** — limitation honnêtement documentée plutôt qu'un test simulé présenté comme réel.
+
+### 14.12 Références des médias historiques (avant cette correction)
+
+Vérifié en lecture seule (aucune modification) sur un échantillon de casques réels pré-existants : toutes les URLs suivent la même structure plate (`res.cloudinary.com/dmdoihdah/image/upload/v<version>/<public_id>.<ext>`) que celles testées. Aucun format incompatible ou "non supprimable automatiquement" n'a été rencontré dans cet échantillon ; le garde-fou `skipped` (ignorer toute URL ne correspondant pas exactement au cloud attendu) reste actif en défense en profondeur pour tout média futur qui ne suivrait pas ce format.
+
+### 14.13 Bug critique découvert et corrigé pendant cette validation
+
+En testant la suppression réelle des comptes de test (étape de nettoyage), `delete_own_account()` a échoué avec :
+```
+null value in column "user_id" of relation "media_deletion_log" violates not-null constraint
+```
+**Cause** : la migration de la Passe 3.2 avait déclaré `media_deletion_log.user_id` à la fois `NOT NULL` et `ON DELETE SET NULL` — une contradiction qui faisait échouer la transaction de suppression de compte dès qu'un utilisateur possédait au moins une entrée de journal (donc **tout compte ayant jamais uploadé une photo**, un cas extrêmement courant). **Ce bug aurait bloqué la suppression de compte en production pour la quasi-totalité des utilisateurs réels.**
+
+**Correctif appliqué immédiatement** (migration `fix_media_deletion_log_user_id_nullable`) : suppression de la contrainte `NOT NULL` sur `user_id`. Revalidé : les 3 comptes de test (+ 1 compte de nettoyage) ont ensuite été supprimés avec succès via `delete_own_account`, et les entrées de journal correspondantes ont été vérifiées comme préservées avec `user_id = NULL` (le comportement d'audit voulu).
+
+### 14.14 Nettoyage final
+
+Tous les comptes de test (4 au total, y compris un compte jetable pour nettoyer un résidu Cloudinary d'un test de déploiement antérieur) et leurs casques ont été supprimés via le flux réel de l'application (`delete-account-media` puis `delete_own_account`). Vérifié par requête SQL : `0` casque de test, `0` compte de test restant. Les entrées du journal d'audit, elles, sont conservées intentionnellement (c'est leur rôle).
+
+### 14.15 Validation
+
+**Cloudinary est maintenant déclaré validé pour la suppression de compte**, avec les preuves suivantes, toutes réellement exécutées :
+- Connexion et authentification à l'API Cloudinary confirmées (signatures acceptées).
+- Suppression réelle vérifiée par absence de la ressource (HTTP 404, cache CDN inclus après correctif `invalidate=true`).
+- Isolation stricte entre comptes confirmée (B intact après suppression de A).
+- Idempotence confirmée (rejouer l'opération ne provoque ni erreur ni nouvelle tentative de suppression).
+- Journal d'audit fonctionnel et préservé après suppression du compte.
+- Un bug critique bloquant la suppression de compte pour tout utilisateur ayant une photo a été découvert et corrigé **pendant cette validation**, avant qu'il n'affecte un utilisateur réel.
+
+**Limitation restante, honnêtement documentée** : le chemin "erreur Cloudinary + reprise" n'a pas pu être déclenché avec une vraie erreur serveur (uniquement vérifié par lecture de code et par le comportement `not_found`, très tolérant côté Cloudinary). Les médias uploadés avant cette correction restent non couverts par un nettoyage rétroactif automatique, par choix assumé (pas de suppression massive).
