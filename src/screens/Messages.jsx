@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import { uploadToCloudinary } from "../utils/cloudinary";
+import { colors } from "../styles/tokens";
+import EmptyState from "../components/EmptyState";
 
 // Messagerie entre membres sécurisés. Une seule conversation par paire
 // d'utilisateurs (comme une vraie messagerie), les nouveaux messages
@@ -234,62 +236,77 @@ export default function Messages({
   };
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#1a1812] font-serif text-[#d0c7a8] relative flex flex-col">
-      <div className="sticky top-0 z-20 flex items-center justify-between mb-2 border-b-2 border-amber-800 pb-4 backdrop-blur-xl bg-black/40 p-4 shadow-2xl shrink-0">
-        <div className="flex items-center gap-3">
+    <div
+      className="h-screen overflow-y-auto flex flex-col"
+      style={{ background: colors.background, color: colors.textPrimary, fontFamily: colors.fontSans }}
+    >
+      <div
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 20,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "16px 20px",
+          borderBottom: `1px solid ${colors.border}`,
+          background: colors.background,
+          flexShrink: 0,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           {view === "thread" ? (
-            <button
-              onClick={() => window.history.back()}
-              className="p-1 text-amber-500 active:scale-90 transition-transform"
-            >
-              <ArrowLeft size={22} />
+            <button type="button" onClick={() => window.history.back()} style={{ color: colors.accent }}>
+              <ArrowLeft size={20} />
             </button>
           ) : (
-            <MessageCircle className="text-amber-500" size={24} />
+            <MessageCircle color={colors.accent} size={22} />
           )}
-          <h2 className="text-xl font-black uppercase italic tracking-tighter">
-            {view === "thread"
-              ? activeConv?.other_username
-              : isFr
-              ? "Messagerie"
-              : "Messages"}
+          <h2 style={{ fontFamily: colors.fontSerif, fontSize: "20px", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            {view === "thread" ? activeConv?.other_username : isFr ? "Messagerie" : "Messages"}
           </h2>
         </div>
-        <div className="flex items-center gap-2">
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
           {view === "thread" && (
-            <div className="relative">
+            <div style={{ position: "relative" }}>
               <button
+                type="button"
                 onClick={() => setShowMenu((v) => !v)}
-                className="p-2 bg-amber-900/40 rounded-full border border-amber-700/50 text-amber-500 active:scale-90 transition-transform"
+                style={{ width: 34, height: 34, borderRadius: "50%", background: colors.surface, border: `1px solid ${colors.border}`, display: "flex", alignItems: "center", justifyContent: "center" }}
               >
-                <MoreVertical size={18} />
+                <MoreVertical size={16} color={colors.textPrimary} />
               </button>
               {showMenu && (
-                <div className="absolute right-0 top-full mt-2 w-52 bg-[#1a1812] border border-amber-900/40 rounded-xl shadow-2xl overflow-hidden z-30">
+                <div
+                  style={{
+                    position: "absolute",
+                    right: 0,
+                    top: "100%",
+                    marginTop: 8,
+                    width: 200,
+                    background: colors.surface,
+                    border: `1px solid ${colors.border}`,
+                    borderRadius: 12,
+                    overflow: "hidden",
+                    zIndex: 30,
+                  }}
+                >
                   <button
+                    type="button"
                     onClick={handleToggleBlock}
                     disabled={blocking}
-                    className="w-full flex items-center gap-2 px-4 py-3 text-xs font-bold text-left hover:bg-amber-900/20 disabled:opacity-40"
+                    style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "12px 16px", fontSize: "12.5px", fontWeight: 600, textAlign: "left", opacity: blocking ? 0.4 : 1 }}
                   >
-                    {activeConv?.i_blocked_them ? (
-                      <UserCheck size={14} />
-                    ) : (
-                      <UserX size={14} />
-                    )}
-                    {activeConv?.i_blocked_them
-                      ? isFr
-                        ? "Débloquer"
-                        : "Unblock"
-                      : isFr
-                      ? "Bloquer"
-                      : "Block"}
+                    {activeConv?.i_blocked_them ? <UserCheck size={14} /> : <UserX size={14} />}
+                    {activeConv?.i_blocked_them ? (isFr ? "Débloquer" : "Unblock") : isFr ? "Bloquer" : "Block"}
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       setShowMenu(false);
                       setShowReportForm(true);
                     }}
-                    className="w-full flex items-center gap-2 px-4 py-3 text-xs font-bold text-left text-red-400 hover:bg-red-900/10"
+                    style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "12px 16px", fontSize: "12.5px", fontWeight: 600, textAlign: "left", color: colors.error }}
                   >
                     <Flag size={14} />
                     {isFr ? "Signaler" : "Report"}
@@ -299,82 +316,85 @@ export default function Messages({
             </div>
           )}
           <button
+            type="button"
             onClick={() => setScreen("home")}
-            className="p-2 bg-amber-900/40 rounded-full border border-amber-700/50 text-amber-500 active:scale-90 transition-transform"
+            style={{ width: 34, height: 34, borderRadius: "50%", background: colors.surface, border: `1px solid ${colors.border}`, display: "flex", alignItems: "center", justifyContent: "center" }}
           >
-            <X size={20} />
+            <X size={16} color={colors.textPrimary} />
           </button>
         </div>
       </div>
 
       {view === "inbox" && (
-        <div className="max-w-2xl mx-auto w-full p-4 flex-1">
+        <div className="max-w-2xl mx-auto w-full" style={{ padding: 20, flex: 1 }}>
           {loadingInbox && (
-            <div className="flex flex-col items-center justify-center py-24 opacity-50">
-              <Loader2 size={32} className="animate-spin mb-3" />
-              <p className="text-xs uppercase tracking-widest font-bold">
-                {isFr ? "Chargement..." : "Loading..."}
-              </p>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "96px 0", color: colors.textSecondary }}>
+              <Loader2 size={28} className="animate-spin" style={{ marginBottom: 12 }} />
+              <p style={{ fontSize: "12.5px" }}>{isFr ? "Chargement..." : "Loading..."}</p>
             </div>
           )}
 
           {!loadingInbox && conversations.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-24 px-6 text-center opacity-60">
-              <MessageCircle size={48} className="mb-4 opacity-30" />
-              <p className="text-sm uppercase font-black tracking-widest mb-2">
-                {isFr ? "Aucune conversation" : "No conversations"}
-              </p>
-              <p className="text-xs italic opacity-60 max-w-xs">
-                {isFr
+            <EmptyState
+              icon={MessageCircle}
+              title={isFr ? "Aucune conversation" : "No conversations"}
+              description={
+                isFr
                   ? "Contacte un membre depuis la Galerie ou Vente & Échange pour démarrer."
-                  : "Contact a member from the Gallery or Buy & Trade to get started."}
-              </p>
-            </div>
+                  : "Contact a member from the Gallery or Buy & Trade to get started."
+              }
+            />
           )}
 
-          <div className="space-y-3">
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {conversations.map((c) => (
               <button
                 key={c.id}
+                type="button"
                 onClick={() => openThread(c)}
-                className="w-full flex items-center gap-4 bg-black/50 border border-amber-900/30 rounded-2xl p-4 text-left hover:border-amber-600/50 transition-colors"
+                style={{
+                  width: "100%",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 14,
+                  background: colors.surface,
+                  border: `1px solid ${colors.border}`,
+                  borderRadius: 14,
+                  padding: 14,
+                  textAlign: "left",
+                }}
               >
-                <div className="w-14 h-14 rounded-xl bg-black flex items-center justify-center shrink-0 overflow-hidden border border-amber-900/20">
+                <div style={{ width: 52, height: 52, borderRadius: 12, background: colors.surfaceSecondary, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, overflow: "hidden" }}>
                   {c.helmet_image ? (
-                    <img
-                      src={c.helmet_image}
-                      alt=""
-                      className="w-full h-full object-cover"
-                    />
+                    <img src={c.helmet_image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   ) : (
-                    <HardHat size={24} className="opacity-30" />
+                    <HardHat size={22} color={colors.textTertiary} />
                   )}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-black uppercase italic text-amber-500 truncate">
-                      {c.other_username}
-                    </p>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <p style={{ fontWeight: 700, color: colors.accent, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.other_username}</p>
                     {c.unread_count > 0 && (
-                      <span className="bg-red-600 text-white text-[10px] font-black min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center shrink-0">
+                      <span style={{ background: colors.error, color: "#fff", fontSize: "10px", fontWeight: 700, minWidth: 20, height: 20, padding: "0 5px", borderRadius: "9999px", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                         {c.unread_count > 9 ? "9+" : c.unread_count}
                       </span>
                     )}
                   </div>
                   {c.helmet_model && (
-                    <p className="text-[9px] uppercase font-bold text-amber-700 tracking-widest">
-                      {c.helmet_model}
-                    </p>
+                    <p style={{ fontSize: "9.5px", textTransform: "uppercase", fontWeight: 700, color: colors.textTertiary, letterSpacing: "0.05em" }}>{c.helmet_model}</p>
                   )}
                   <p
-                    className={`text-xs truncate ${
-                      c.unread_count > 0
-                        ? "text-white font-bold"
-                        : "text-white/50 italic"
-                    }`}
+                    style={{
+                      fontSize: "12.5px",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      color: c.unread_count > 0 ? colors.textPrimary : colors.textSecondary,
+                      fontWeight: c.unread_count > 0 ? 700 : 400,
+                      fontStyle: c.unread_count > 0 ? "normal" : "italic",
+                    }}
                   >
-                    {c.last_message ||
-                      (isFr ? "Aucun message" : "No message yet")}
+                    {c.last_message || (isFr ? "Aucun message" : "No message yet")}
                   </p>
                 </div>
               </button>
@@ -384,17 +404,13 @@ export default function Messages({
       )}
 
       {view === "thread" && (
-        <div className="flex-1 flex flex-col max-w-2xl mx-auto w-full overflow-hidden">
+        <div className="max-w-2xl mx-auto w-full" style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
           {activeConv?.helmet_model && (
-            <div className="flex items-center gap-3 px-4 py-3 bg-black/30 border-b border-amber-900/20 shrink-0">
+            <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 16px", borderBottom: `1px solid ${colors.border}`, flexShrink: 0 }}>
               {activeConv.helmet_image && (
-                <img
-                  src={activeConv.helmet_image}
-                  alt=""
-                  className="w-9 h-9 rounded-lg object-cover"
-                />
+                <img src={activeConv.helmet_image} alt="" style={{ width: 34, height: 34, borderRadius: 8, objectFit: "cover" }} />
               )}
-              <p className="text-[10px] uppercase font-bold text-amber-500 tracking-widest">
+              <p style={{ fontSize: "10.5px", textTransform: "uppercase", fontWeight: 700, color: colors.accent, letterSpacing: "0.05em" }}>
                 {isFr ? "À propos de : " : "About: "}
                 {activeConv.helmet_model}
               </p>
@@ -402,17 +418,14 @@ export default function Messages({
           )}
 
           {showTip && (
-            <div className="mx-4 mt-3 p-3 bg-amber-900/10 border border-amber-900/30 rounded-xl flex gap-3 items-start shrink-0">
-              <ShieldAlert size={16} className="text-amber-500 shrink-0 mt-0.5" />
-              <p className="text-[10px] leading-relaxed text-amber-200/90 flex-1">
+            <div style={{ margin: "12px 16px 0", padding: 12, background: colors.warningBg, border: `1px solid ${colors.warningBorder}`, borderRadius: 12, display: "flex", gap: 10, alignItems: "flex-start", flexShrink: 0 }}>
+              <ShieldAlert size={16} color={colors.warning} style={{ flexShrink: 0, marginTop: 2 }} />
+              <p style={{ fontSize: "11px", lineHeight: 1.6, color: colors.warning, flex: 1 }}>
                 {isFr
                   ? "Ne paie jamais avant d'avoir reçu ou inspecté la pièce, méfie-toi des offres trop urgentes, et utilise la fiche vérifiée pour t'assurer que l'annonce correspond bien à une pièce enregistrée sur l'app."
                   : "Never pay before receiving or inspecting the piece, be wary of urgent pressure, and use the verified record to make sure the listing matches a piece registered on the app."}
               </p>
-              <button
-                onClick={() => setShowTip(false)}
-                className="text-amber-500/50 hover:text-amber-500 shrink-0"
-              >
+              <button type="button" onClick={() => setShowTip(false)} style={{ color: colors.warning, opacity: 0.7, flexShrink: 0 }}>
                 <X size={14} />
               </button>
             </div>
@@ -421,79 +434,66 @@ export default function Messages({
           {showReportForm && (
             <form
               onSubmit={handleReport}
-              className="mx-4 mt-3 p-3 bg-red-900/10 border border-red-900/30 rounded-xl shrink-0 space-y-2"
+              style={{ margin: "12px 16px 0", padding: 12, background: colors.errorBg, border: `1px solid ${colors.errorBorder}`, borderRadius: 12, flexShrink: 0, display: "flex", flexDirection: "column", gap: 8 }}
             >
-              <p className="text-[10px] uppercase font-black text-red-400 tracking-widest">
+              <p style={{ fontSize: "10.5px", textTransform: "uppercase", fontWeight: 700, color: colors.error, letterSpacing: "0.05em" }}>
                 {isFr ? "Signaler ce membre" : "Report this member"}
               </p>
               <textarea
                 value={reportReason}
                 onChange={(e) => setReportReason(e.target.value)}
-                placeholder={
-                  isFr
-                    ? "Explique le problème..."
-                    : "Describe the issue..."
-                }
+                placeholder={isFr ? "Explique le problème..." : "Describe the issue..."}
                 rows={3}
-                className="w-full bg-black/60 border border-red-900/30 rounded-lg px-3 py-2 text-xs outline-none focus:border-red-500 resize-none"
+                style={{ width: "100%", boxSizing: "border-box", background: colors.surface, border: `1px solid ${colors.errorBorder}`, borderRadius: 10, padding: "8px 12px", fontSize: "12.5px", color: colors.textPrimary, outline: "none", resize: "none" }}
               />
-              <div className="flex gap-2">
+              <div style={{ display: "flex", gap: 8 }}>
                 <button
                   type="button"
                   onClick={() => setShowReportForm(false)}
-                  className="flex-1 py-2 text-[10px] font-black uppercase tracking-widest opacity-60"
+                  style={{ flex: 1, padding: "10px 0", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", color: colors.textSecondary }}
                 >
                   {isFr ? "Annuler" : "Cancel"}
                 </button>
                 <button
                   type="submit"
                   disabled={reporting || !reportReason.trim()}
-                  className="flex-1 py-2 bg-red-900/40 border border-red-700/50 text-red-300 rounded-lg text-[10px] font-black uppercase tracking-widest disabled:opacity-40"
+                  style={{ flex: 1, padding: "10px 0", background: colors.errorBg, border: `1px solid ${colors.errorBorder}`, color: colors.error, borderRadius: 10, fontSize: "11px", fontWeight: 700, textTransform: "uppercase", opacity: reporting || !reportReason.trim() ? 0.4 : 1 }}
                 >
-                  {reporting
-                    ? isFr
-                      ? "Envoi..."
-                      : "Sending..."
-                    : isFr
-                    ? "Envoyer"
-                    : "Send"}
+                  {reporting ? (isFr ? "Envoi..." : "Sending...") : isFr ? "Envoyer" : "Send"}
                 </button>
               </div>
             </form>
           )}
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
+          <div className="custom-scrollbar" style={{ flex: 1, overflowY: "auto", padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
             {loadingThread && (
-              <div className="flex justify-center py-10 opacity-50">
-                <Loader2 size={24} className="animate-spin" />
+              <div style={{ display: "flex", justifyContent: "center", padding: "40px 0", opacity: 0.5 }}>
+                <Loader2 size={22} className="animate-spin" />
               </div>
             )}
             {!loadingThread &&
               messages.map((m) => {
                 const mine = m.sender_id === authUserId;
                 return (
-                  <div
-                    key={m.id}
-                    className={`flex ${mine ? "justify-end" : "justify-start"}`}
-                  >
+                  <div key={m.id} style={{ display: "flex", justifyContent: mine ? "flex-end" : "flex-start" }}>
                     <div
-                      className={`max-w-[75%] rounded-2xl overflow-hidden ${
-                        mine
-                          ? "bg-amber-600 text-black rounded-br-sm"
-                          : "bg-black/60 border border-amber-900/20 text-[#d0c7a8] rounded-bl-sm"
-                      }`}
+                      style={{
+                        maxWidth: "75%",
+                        borderRadius: 16,
+                        overflow: "hidden",
+                        background: mine ? colors.accent : colors.surface,
+                        border: mine ? "none" : `1px solid ${colors.border}`,
+                        borderBottomRightRadius: mine ? 4 : 16,
+                        borderBottomLeftRadius: mine ? 16 : 4,
+                      }}
                     >
                       {m.image_url && (
                         <a href={m.image_url} target="_blank" rel="noopener noreferrer">
-                          <img
-                            src={m.image_url}
-                            alt=""
-                            className="max-w-full max-h-64 object-cover block"
-                          />
+                          <img src={m.image_url} alt="" style={{ maxWidth: "100%", maxHeight: 256, objectFit: "cover", display: "block" }} />
                         </a>
                       )}
                       {m.body && (
-                        <p className="px-4 py-2.5 text-sm leading-relaxed">
+                        <p style={{ padding: "10px 14px", fontSize: "13.5px", lineHeight: 1.5, color: mine ? colors.background : colors.textPrimary }}>
                           {m.body}
                         </p>
                       )}
@@ -505,52 +505,62 @@ export default function Messages({
           </div>
 
           {activeConv?.i_blocked_them ? (
-            <div className="p-4 border-t border-amber-900/20 shrink-0 flex items-center justify-between gap-3 bg-black/30">
-              <p className="text-xs italic opacity-60">
-                {isFr
-                  ? "Tu as bloqué ce membre."
-                  : "You've blocked this member."}
+            <div style={{ padding: 16, borderTop: `1px solid ${colors.border}`, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <p style={{ fontSize: "12.5px", fontStyle: "italic", color: colors.textSecondary }}>
+                {isFr ? "Tu as bloqué ce membre." : "You've blocked this member."}
               </p>
               <button
+                type="button"
                 onClick={handleToggleBlock}
                 disabled={blocking}
-                className="px-4 py-2 border border-amber-700/40 text-amber-400 rounded-full text-[10px] font-black uppercase tracking-widest shrink-0"
+                style={{ padding: "8px 16px", border: `1px solid ${colors.accent}`, color: colors.accent, borderRadius: "9999px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", flexShrink: 0 }}
               >
                 {isFr ? "Débloquer" : "Unblock"}
               </button>
             </div>
           ) : (
-            <form
-              onSubmit={handleSend}
-              className="p-4 border-t border-amber-900/20 flex gap-2 shrink-0"
-            >
-              <label className="p-3 bg-black/60 border border-amber-900/30 rounded-full shrink-0 text-amber-500 cursor-pointer flex items-center justify-center active:scale-90 transition-transform">
-                {uploadingImage ? (
-                  <Loader2 size={18} className="animate-spin" />
-                ) : (
-                  <Paperclip size={18} />
-                )}
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  disabled={uploadingImage}
-                  onChange={handleAttach}
-                />
+            <form onSubmit={handleSend} style={{ padding: 16, borderTop: `1px solid ${colors.border}`, display: "flex", gap: 8, flexShrink: 0 }}>
+              <label
+                style={{
+                  padding: 12,
+                  background: colors.surface,
+                  border: `1px solid ${colors.border}`,
+                  borderRadius: "9999px",
+                  flexShrink: 0,
+                  color: colors.accent,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {uploadingImage ? <Loader2 size={17} className="animate-spin" /> : <Paperclip size={17} />}
+                <input type="file" accept="image/*" style={{ display: "none" }} disabled={uploadingImage} onChange={handleAttach} />
               </label>
               <input
                 type="text"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 placeholder={isFr ? "Écris un message..." : "Write a message..."}
-                className="flex-1 bg-black/60 border border-amber-900/30 rounded-full px-4 py-3 text-sm outline-none focus:border-amber-500"
+                style={{ flex: 1, minWidth: 0, boxSizing: "border-box", background: colors.surface, border: `1px solid ${colors.border}`, borderRadius: "9999px", padding: "12px 16px", fontSize: "13.5px", color: colors.textPrimary, outline: "none" }}
               />
               <button
                 type="submit"
                 disabled={sending || !draft.trim()}
-                className="p-3 bg-amber-600 hover:bg-amber-500 disabled:opacity-30 text-black rounded-full shrink-0"
+                style={{
+                  padding: 12,
+                  background: colors.accent,
+                  color: colors.background,
+                  border: "none",
+                  borderRadius: "9999px",
+                  flexShrink: 0,
+                  opacity: sending || !draft.trim() ? 0.4 : 1,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
               >
-                <Send size={18} />
+                <Send size={17} />
               </button>
             </form>
           )}
@@ -559,7 +569,7 @@ export default function Messages({
 
       <style>{`
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(217, 119, 6, 0.2); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(185, 138, 80, 0.3); border-radius: 10px; }
       `}</style>
     </div>
   );
