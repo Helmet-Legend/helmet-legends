@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   X,
   LayoutDashboard,
@@ -17,6 +17,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { supabase } from "../supabaseClient";
+import { colors, fonts } from "../styles/tokens";
 
 // Tableau de bord réservé aux administrateurs (profiles.is_admin) — la
 // fonction serveur get_admin_dashboard_stats() vérifie ce statut de son
@@ -64,30 +65,34 @@ export default function Dashboard({ setScreen, lang }) {
   };
 
   const StatCard = ({ icon: Icon, label, value, sub }) => (
-    <div className="bg-black/50 border border-amber-900/30 rounded-2xl p-5">
-      <div className="flex items-center gap-2 mb-2 text-amber-600">
+    <div style={{ background: colors.surface, border: `1px solid ${colors.border}`, borderRadius: 16, padding: 20 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, color: colors.accent }}>
         <Icon size={16} />
-        <p className="text-[9px] uppercase font-black tracking-widest opacity-70">
+        <p style={{ fontSize: 9, textTransform: "uppercase", fontWeight: 800, letterSpacing: 1.5, opacity: 0.8, margin: 0 }}>
           {label}
         </p>
       </div>
-      <p className="text-3xl font-black italic text-white">{value}</p>
-      {sub && <p className="text-[10px] italic opacity-50 mt-1">{sub}</p>}
+      <p style={{ fontFamily: fonts.fontSerif, fontSize: 28, fontWeight: 700, color: colors.textPrimary, margin: 0 }}>{value}</p>
+      {sub && <p style={{ fontSize: 10, fontStyle: "italic", color: colors.textTertiary, marginTop: 4 }}>{sub}</p>}
     </div>
   );
 
-  const MiniBarChart = ({ data, colorClass }) => {
+  const MiniBarChart = ({ data, color }) => {
     const max = Math.max(1, ...data.map((d) => d.count));
     return (
-      <div className="flex items-end gap-1.5 h-24">
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 96 }}>
         {data.map((d) => (
-          <div key={d.day} className="flex-1 flex flex-col items-center gap-1">
+          <div key={d.day} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
             <div
-              className={`w-full rounded-t ${colorClass}`}
-              style={{ height: `${(d.count / max) * 80 + (d.count > 0 ? 4 : 0)}px` }}
+              style={{
+                width: "100%",
+                borderRadius: "3px 3px 0 0",
+                background: color,
+                height: `${(d.count / max) * 80 + (d.count > 0 ? 4 : 0)}px`,
+              }}
               title={`${d.day} : ${d.count}`}
             />
-            <span className="text-[7px] opacity-40">{d.day.slice(8, 10)}</span>
+            <span style={{ fontSize: 7, color: colors.textTertiary }}>{d.day.slice(8, 10)}</span>
           </div>
         ))}
       </div>
@@ -95,34 +100,59 @@ export default function Dashboard({ setScreen, lang }) {
   };
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#1a1812] font-serif text-[#d0c7a8] relative">
-      <div className="sticky top-0 z-20 flex items-center justify-between mb-2 border-b-2 border-amber-800 pb-4 backdrop-blur-xl bg-black/40 p-4 shadow-2xl">
-        <div className="flex items-center gap-3">
-          <LayoutDashboard className="text-amber-500" size={24} />
-          <h2 className="text-xl font-black uppercase italic tracking-tighter">
+    <div style={{ height: "100vh", overflowY: "auto", background: colors.background, fontFamily: fonts.fontSans, color: colors.textPrimary }}>
+      <div
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 20,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: 8,
+          borderBottom: `1px solid ${colors.border}`,
+          paddingBottom: 16,
+          background: `${colors.background}e6`,
+          backdropFilter: "blur(16px)",
+          padding: 16,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <LayoutDashboard color={colors.accent} size={22} />
+          <h2 style={{ fontFamily: fonts.fontSerif, fontSize: 20, fontWeight: 700, margin: 0 }}>
             {isFr ? "Tableau de bord" : "Dashboard"}
           </h2>
         </div>
         <button
           onClick={() => setScreen("home")}
-          className="p-2 bg-amber-900/40 rounded-full border border-amber-700/50 text-amber-500 active:scale-90 transition-transform"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: 40,
+            height: 40,
+            background: colors.surfaceSecondary,
+            borderRadius: "50%",
+            border: `1px solid ${colors.border}`,
+            color: colors.accent,
+          }}
         >
           <X size={20} />
         </button>
       </div>
 
-      <div className="max-w-3xl mx-auto p-6">
+      <div style={{ maxWidth: 768, margin: "0 auto", padding: 24 }}>
         {status === "loading" && (
-          <div className="flex flex-col items-center justify-center py-24 opacity-50">
-            <Loader2 size={32} className="animate-spin mb-3" />
-            <p className="text-xs uppercase tracking-widest font-bold">
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "96px 0", opacity: 0.5 }}>
+            <Loader2 size={32} className="animate-spin" style={{ marginBottom: 12 }} />
+            <p style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: 1.5, fontWeight: 700 }}>
               {isFr ? "Chargement..." : "Loading..."}
             </p>
           </div>
         )}
 
         {status === "error" && (
-          <p className="text-center py-24 text-sm opacity-50 italic">
+          <p style={{ textAlign: "center", padding: "96px 0", fontSize: 14, color: colors.textTertiary, fontStyle: "italic" }}>
             {isFr
               ? "Accès refusé ou erreur de chargement."
               : "Access denied or loading error."}
@@ -131,7 +161,7 @@ export default function Dashboard({ setScreen, lang }) {
 
         {status === "ok" && stats && (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 16, marginBottom: 32 }}>
               <StatCard
                 icon={Users}
                 label={isFr ? "Comptes total" : "Total accounts"}
@@ -169,7 +199,7 @@ export default function Dashboard({ setScreen, lang }) {
             </div>
 
             {/* --- Phase 15.2 : indicateurs hebdomadaires --- */}
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 16, marginBottom: 32 }}>
               <StatCard
                 icon={TrendingUp}
                 label={isFr ? "Taux d'activation" : "Activation rate"}
@@ -203,45 +233,56 @@ export default function Dashboard({ setScreen, lang }) {
             </div>
 
             {stats.total_reports > 0 || stats.total_blocks > 0 ? (
-              <div className="flex items-center gap-3 bg-red-900/10 border border-red-900/30 rounded-xl p-4 mb-8">
-                <Flag size={18} className="text-red-400 shrink-0" />
-                <p className="text-xs text-red-300">
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  background: colors.errorBg,
+                  border: `1px solid ${colors.errorBorder}`,
+                  borderRadius: 12,
+                  padding: 16,
+                  marginBottom: 32,
+                }}
+              >
+                <Flag size={18} color={colors.error} style={{ flexShrink: 0 }} />
+                <p style={{ fontSize: 12, color: colors.error, margin: 0 }}>
                   {stats.total_reports} {isFr ? "signalement(s)" : "report(s)"} ·{" "}
                   {stats.total_blocks} {isFr ? "blocage(s)" : "block(s)"}
                 </p>
               </div>
             ) : null}
 
-            <div className="bg-black/40 border border-amber-900/20 rounded-2xl p-5 mb-6">
-              <p className="text-[10px] uppercase font-black text-amber-600 tracking-widest mb-4">
+            <div style={{ background: colors.surface, border: `1px solid ${colors.border}`, borderRadius: 16, padding: 20, marginBottom: 24 }}>
+              <p style={{ fontSize: 10, textTransform: "uppercase", fontWeight: 800, color: colors.accent, letterSpacing: 1.5, marginBottom: 16 }}>
                 {isFr ? "Nouveaux comptes (14 derniers jours)" : "New accounts (last 14 days)"}
               </p>
               <MiniBarChart
                 data={buildDailySeries(stats.signups_by_day)}
-                colorClass="bg-amber-600"
+                color={colors.accent}
               />
             </div>
 
-            <div className="bg-black/40 border border-amber-900/20 rounded-2xl p-5 mb-8">
-              <p className="text-[10px] uppercase font-black text-amber-600 tracking-widest mb-4">
+            <div style={{ background: colors.surface, border: `1px solid ${colors.border}`, borderRadius: 16, padding: 20, marginBottom: 32 }}>
+              <p style={{ fontSize: 10, textTransform: "uppercase", fontWeight: 800, color: colors.accent, letterSpacing: 1.5, marginBottom: 16 }}>
                 {isFr ? "Casques ajoutés (14 derniers jours)" : "Helmets added (last 14 days)"}
               </p>
               <MiniBarChart
                 data={buildDailySeries(stats.helmets_by_day)}
-                colorClass="bg-blue-500"
+                color={colors.success}
               />
             </div>
 
-            <div className="text-[10px] italic opacity-40 space-y-1 text-center">
-              <p>
+            <div style={{ fontSize: 10, fontStyle: "italic", color: colors.textTertiary, textAlign: "center" }}>
+              <p style={{ margin: "0 0 4px" }}>
                 {isFr ? "Dernière connexion : " : "Last signup: "}
                 {formatDate(stats.last_signup)}
               </p>
-              <p>
+              <p style={{ margin: "0 0 4px" }}>
                 {isFr ? "Dernier casque ajouté : " : "Last helmet added: "}
                 {formatDate(stats.last_helmet_added)}
               </p>
-              <p className="pt-2">
+              <p style={{ paddingTop: 8, margin: 0 }}>
                 {isFr
                   ? "Un compte \"nouveau\" est créé automatiquement à chaque première visite sans session existante — ce n'est pas forcément une personne différente à chaque fois."
                   : "A \"new\" account is created automatically on every first visit without an existing session — it doesn't always mean a different person each time."}
