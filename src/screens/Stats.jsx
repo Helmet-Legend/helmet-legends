@@ -9,7 +9,6 @@ import {
   TrendingUp,
   Factory,
   Layers,
-  History,
 } from "lucide-react";
 
 export default function Stats({ setScreen, helmets = [], lang }) {

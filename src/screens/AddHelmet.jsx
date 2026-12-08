@@ -328,6 +328,7 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
         <CheckCircle size={14} />
       ),
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     current.model,
     current.manufacturer,
