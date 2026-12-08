@@ -133,39 +133,108 @@ Deno.serve(async (req: Request) => {
     return json({ error: "purge réelle : confirm:true requis explicitement" }, 400);
   }
 
-  // Phase 1 : réserver les médias éligibles (idempotent).
+  // Phase 1 : réserver les médias éligibles (idempotent, protégé contre le
+  // double traitement par FOR UPDATE SKIP LOCKED côté SQL). Toute erreur RPC
+  // ici est fatale pour cet appel : on ne poursuit jamais sur un résultat
+  // incertain.
   const { data: eligibleMedia, error: eligibleError } = await serviceClient.rpc(
     "get_purge_eligible_media",
     { actor_id: callerId }
   );
-  if (eligibleError) return json({ error: eligibleError.message }, 500);
+  if (eligibleError) {
+    return json({ error: `get_purge_eligible_media a échoué : ${eligibleError.message}` }, 500);
+  }
 
   // Phase 2 : suppression Cloudinary un par un, compte-rendu systématique
-  // (succès ou échec), jamais de suppression groupée.
-  const mediaResults: Array<{ mediaId: string; publicId: string; ok: boolean; error?: string }> = [];
+  // (succès ou échec), jamais de suppression groupée. Le résultat de
+  // mark_media_cloudinary_deleted est TOUJOURS contrôlé :
+  //   - erreur RPC (ex : réseau, contrainte) -> le média reste dans l'état
+  //     où la tentative Cloudinary l'a laissé (DELETED/FAILED selon le cas
+  //     réel côté Cloudinary), MAIS le compte-rendu SQL n'est pas confirmé
+  //     -> on ne le considère PAS comme traité, et on l'exclut explicitement
+  //     de ce qui pourra être purgé à la phase 3 en le gardant signalé en
+  //     erreur, jamais en le faisant passer pour réussi par défaut.
+  //   - RPC réussie mais applied=false (réservation reprise par un autre
+  //     appel, jeton différent) -> on ne compte PAS ce média comme traité
+  //     par CET appel ; il sera repris par celui qui détient la réservation
+  //     actuelle, pas par celui-ci. On ne réessaie jamais à l'intérieur du
+  //     même appel (éviterait justement le double traitement que le jeton
+  //     est censé empêcher).
+  const mediaResults: Array<{
+    mediaId: string;
+    publicId: string;
+    cloudinaryOk: boolean;
+    cloudinaryError?: string;
+    rpcConfirmed: boolean;
+    rpcError?: string;
+  }> = [];
+  let anyRpcFailure = false;
+
   for (const media of eligibleMedia ?? []) {
     const result = await deleteCloudinaryResource(media.public_id);
-    await serviceClient.rpc("mark_media_cloudinary_deleted", {
-      p_media_id: media.media_id,
-      p_success: result.ok,
-      p_error_message: result.error ?? null,
-      p_actor_id: callerId,
+    const { data: applied, error: markError } = await serviceClient.rpc(
+      "mark_media_cloudinary_deleted",
+      {
+        p_media_id: media.media_id,
+        p_success: result.ok,
+        p_error_message: result.error ?? null,
+        p_actor_id: callerId,
+        p_reservation_token: media.reservation_token,
+      }
+    );
+
+    if (markError) {
+      // Ne JAMAIS poursuivre silencieusement : la suppression Cloudinary a
+      // pu réussir côté Cloudinary, mais sans confirmation SQL validée, ce
+      // média ne doit jamais être considéré comme confirmé supprimé — il
+      // reste gelé en CLOUDINARY_DELETION_IN_PROGRESS côté base (purge_
+      // expired_submissions l'exclura donc de toute suppression tant que
+      // l'incident n'est pas résolu), et une erreur explicite est renvoyée
+      // à l'appelant plutôt que d'être avalée.
+      anyRpcFailure = true;
+      mediaResults.push({
+        mediaId: media.media_id,
+        publicId: media.public_id,
+        cloudinaryOk: result.ok,
+        cloudinaryError: result.error,
+        rpcConfirmed: false,
+        rpcError: markError.message,
+      });
+      continue;
+    }
+
+    mediaResults.push({
+      mediaId: media.media_id,
+      publicId: media.public_id,
+      cloudinaryOk: result.ok,
+      cloudinaryError: result.error,
+      rpcConfirmed: applied === true,
     });
-    mediaResults.push({ mediaId: media.media_id, publicId: media.public_id, ok: result.ok, error: result.error });
   }
 
   // Phase 3 : suppression SQL, gatée par l'état Cloudinary de chaque média
   // (voir LOT_SEARCH_V5_SECURITY_FIX_FINAL.sql §3 — une soumission avec un
   // média encore FAILED/IN_PROGRESS est explicitement ignorée, pas supprimée).
+  // Si une confirmation RPC de la phase 2 a échoué, on exécute quand même
+  // cette phase (elle est de toute façon gatée par l'état réel des médias :
+  // un média non confirmé reste IN_PROGRESS ou FAILED, donc bloquant), mais
+  // on le signale explicitement dans la réponse plutôt que de prétendre que
+  // tout s'est bien passé.
   const { data: purgeResults, error: purgeError } = await serviceClient.rpc(
     "purge_expired_submissions",
     { dry_run: false, actor_id: callerId }
   );
-  if (purgeError) return json({ error: purgeError.message }, 500);
+  if (purgeError) {
+    return json({
+      error: `purge_expired_submissions a échoué : ${purgeError.message}`,
+      media_results: mediaResults,
+    }, 500);
+  }
 
   return json({
     mode: "real_purge",
     actor_id: callerId,
+    partial_rpc_failure: anyRpcFailure,
     media_results: mediaResults,
     submission_results: purgeResults,
   });

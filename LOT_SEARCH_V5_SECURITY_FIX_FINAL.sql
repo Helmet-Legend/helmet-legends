@@ -1,19 +1,30 @@
 -- ============================================================================
--- HELMET LEGENDS — LOT SEARCH V5 — CORRECTIF DE SÉCURITÉ FINAL
+-- HELMET LEGENDS — LOT SEARCH V5 — CORRECTIF DE SÉCURITÉ FINAL (clôture)
 -- purge_expired_submissions() : identité serveur vérifiée + purge Cloudinary
--- traçable et reprise sur échec.
+-- traçable, reprise sur échec ET sur interruption, sans double traitement.
 -- ============================================================================
--- STATUT : testé sur PostgreSQL local jetable (logique SQL, états, journal,
--- non-régression). Le correctif précédent (LOT_SEARCH_V5_SECURITY_FIX.sql,
--- commit 8db9dc6) restait insuffisant sur deux points signalés par l'audit :
---   1. actor_id n'était validé que par son existence dans admin_users, pas
---      par la preuve qu'il s'agit bien de l'appelant réel.
---   2. La suppression des médias Cloudinary n'était pas effectuée : la
---      fonction SQL supprimait la ligne de soumission sans que les fichiers
---      physiques aient réellement été retirés de Cloudinary.
--- Ce fichier NE remplace PAS LOT_SEARCH_V5_SECURITY_FIX.sql pour le §1.1/1.2
--- (REVOKE/GRANT) : il en reprend le principe et l'étend à deux nouvelles
--- fonctions, et remplace le corps de purge_expired_submissions().
+-- STATUT : testé sur PostgreSQL local jetable. Historique des corrections :
+--   - commit 8db9dc6 : actor_id validé seulement par son existence dans
+--     admin_users, pas par la preuve qu'il s'agit de l'appelant réel.
+--   - commit ab69842 : ajout du cycle de vie Cloudinary (NONE/PENDING/
+--     IN_PROGRESS/FAILED/DELETED), mais trois défauts restants signalés par
+--     l'audit de clôture :
+--       1. une réservation IN_PROGRESS interrompue (panne, timeout) restait
+--          bloquée indéfiniment, jamais reprise ;
+--       2. aucune expiration de réservation ⇒ deux appels concurrents
+--          auraient pu tenter de traiter le même média deux fois (le filtre
+--          "in ('NONE','CLOUDINARY_DELETION_FAILED')" n'empêchait pas deux
+--          transactions concurrentes de lire la même ligne avant que l'une
+--          des deux n'ait validé son UPDATE) ;
+--       3. le journal de réservation ("submission_media_deletion_reserved")
+--          était alimenté par une re-sélection sur fenêtre de temps
+--          ("attempted_at >= now() - interval '5 seconds'"), qui pouvait
+--          capturer les réservations d'un AUTRE appel concurrent survenu
+--          dans la même fenêtre — journal potentiellement inexact.
+-- Ce fichier corrige ces trois points (§1) et ne modifie plus seulement le
+-- corps mais aussi la signature de get_purge_eligible_media (ajout d'un
+-- jeton de réservation) et de mark_media_cloudinary_deleted (vérification
+-- de ce jeton). Voir LOT_SEARCH_V5_SECURITY_FIX_CLOSURE_REPORT.md.
 -- NON APPLIQUÉ sur le projet Supabase réel — en attente d'autorisation.
 -- ============================================================================
 
@@ -32,7 +43,22 @@ alter table public.lot_submission_media
       'CLOUDINARY_DELETED'               -- confirmé supprimé chez Cloudinary (ou absent dès l'origine)
     )),
   add column if not exists cloudinary_deletion_attempted_at timestamptz,
-  add column if not exists cloudinary_deletion_error text;
+  add column if not exists cloudinary_deletion_error text,
+  -- Jeton de l'appel qui détient la réservation en cours (permet à
+  -- mark_media_cloudinary_deleted de vérifier qu'il referme bien SA PROPRE
+  -- réservation, pas celle d'un appel concurrent qui aurait repris le média
+  -- après expiration).
+  add column if not exists cloudinary_reservation_token uuid,
+  -- Délai de bail documenté : 10 minutes. Choisi largement au-dessus du
+  -- temps d'un appel Cloudinary normal (quelques secondes), pour ne pas
+  -- reprendre une réservation encore légitimement en cours ; suffisamment
+  -- court pour qu'une interruption réelle (panne, crash, timeout réseau)
+  -- ne bloque pas un média plus de 10 minutes avant reprise automatique.
+  add column if not exists cloudinary_reservation_expires_at timestamptz,
+  -- Historique des tentatives : incrémenté à chaque réservation, jamais
+  -- remis à zéro. Combiné à lot_change_log (qui conserve CHAQUE échec, pas
+  -- seulement le dernier), donne l'historique complet des tentatives.
+  add column if not exists cloudinary_deletion_attempts integer not null default 0;
 
 create index if not exists idx_lot_submission_media_cloudinary_status
   on public.lot_submission_media (cloudinary_deletion_status);
@@ -67,23 +93,42 @@ alter table public.lot_change_log add constraint lot_change_log_action_type_chec
 --   - journalise la réservation,
 --   - renvoie au processus serveur la liste des (media_id, submission_id,
 --     public_id) à traiter réellement contre l'API Cloudinary.
+-- drop obligatoire : la forme précédente (sans colonne reservation_token en
+-- retour) n'est pas remplaçable par un simple CREATE OR REPLACE (changement
+-- de signature de sortie).
+drop function if exists public.get_purge_eligible_media(uuid);
+
+-- Signature étendue : renvoie désormais aussi reservation_token (uuid généré
+-- par CET appel), que le processus serveur doit reporter tel quel à
+-- mark_media_cloudinary_deleted. Une réservation IN_PROGRESS dont le bail
+-- (cloudinary_reservation_expires_at) est expiré est de nouveau éligible à
+-- la réservation — c'est le mécanisme de reprise après interruption.
 create or replace function public.get_purge_eligible_media(actor_id uuid)
 returns table (
   media_id uuid,
   submission_id uuid,
   public_id text,
-  media_type text
+  media_type text,
+  reservation_token uuid
 )
 language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_token uuid := gen_random_uuid();
+  v_reserved_ids uuid[];
 begin
   if actor_id is null or not public.is_admin(actor_id) then
     raise exception 'get_purge_eligible_media : actor_id (%) ne correspond à aucun administrateur enregistré dans admin_users', actor_id;
   end if;
 
-  return query
+  -- Verrouillage explicite (FOR UPDATE SKIP LOCKED) : si un appel concurrent
+  -- (autre administrateur, autre instance du processus serveur) détient déjà
+  -- un verrou de ligne sur un média candidat (parce qu'il est au milieu de
+  -- sa propre réservation), cette transaction l'ignore silencieusement
+  -- plutôt que d'attendre ou de le traiter en double. C'est la garantie
+  -- qu'un même média n'est jamais réservé par deux appels à la fois.
   with eligible as (
     select s.id
     from public.lot_submissions s
@@ -92,27 +137,52 @@ begin
       or
       (s.status = 'archivee' and s.updated_at < now() - interval '24 months')
   ),
+  candidates as (
+    select m.id
+    from public.lot_submission_media m
+    where m.submission_id in (select id from eligible)
+      and m.public_id is not null
+      and (
+        m.cloudinary_deletion_status in ('NONE', 'CLOUDINARY_DELETION_FAILED')
+        or (
+          m.cloudinary_deletion_status = 'CLOUDINARY_DELETION_IN_PROGRESS'
+          and m.cloudinary_reservation_expires_at < now()
+        )
+      )
+    for update skip locked
+  ),
   reserved as (
     update public.lot_submission_media m
     set cloudinary_deletion_status = 'CLOUDINARY_DELETION_IN_PROGRESS',
         cloudinary_deletion_attempted_at = now(),
-        cloudinary_deletion_error = null
-    where m.submission_id in (select id from eligible)
-      and m.cloudinary_deletion_status in ('NONE', 'CLOUDINARY_DELETION_FAILED')
-      and m.public_id is not null
-    returning m.id, m.submission_id, m.public_id, m.media_type
+        cloudinary_deletion_error = null,
+        cloudinary_reservation_token = v_token,
+        cloudinary_reservation_expires_at = now() + interval '10 minutes',
+        cloudinary_deletion_attempts = m.cloudinary_deletion_attempts + 1
+    from candidates c
+    where m.id = c.id
+    returning m.id
   )
-  select r.id, r.submission_id, r.public_id, r.media_type from reserved r;
+  select array_agg(id) into v_reserved_ids from reserved;
 
+  if v_reserved_ids is null then
+    return;
+  end if;
+
+  -- Journal alimenté EXCLUSIVEMENT à partir des identifiants effectivement
+  -- réservés par CET appel (v_reserved_ids), jamais par une fenêtre de
+  -- temps — élimine le risque de capturer la réservation d'un appel
+  -- concurrent survenu dans le même intervalle.
   insert into public.lot_change_log (actor_id, action_type, target_table, target_id, justification)
-  select actor_id, 'submission_media_deletion_reserved', 'lot_submission_media', id,
-         format('Réservation pour suppression Cloudinary (purge admin %s).', actor_id)
-  from (
-    select m.id
-    from public.lot_submission_media m
-    where m.cloudinary_deletion_status = 'CLOUDINARY_DELETION_IN_PROGRESS'
-      and m.cloudinary_deletion_attempted_at >= now() - interval '5 seconds'
-  ) just_reserved;
+  select actor_id, 'submission_media_deletion_reserved', 'lot_submission_media', mid,
+         format('Réservation (jeton %s, expiration dans 10 minutes, tentative n°%s).',
+                v_token, (select cloudinary_deletion_attempts from public.lot_submission_media where id = mid))
+  from unnest(v_reserved_ids) as mid;
+
+  return query
+  select m.id, m.submission_id, m.public_id, m.media_type, m.cloudinary_reservation_token
+  from public.lot_submission_media m
+  where m.id = any(v_reserved_ids);
 end;
 $$;
 
@@ -126,13 +196,22 @@ grant execute on function public.get_purge_eligible_media(uuid) to service_role;
 -- Le processus serveur appelle cette fonction après CHAQUE tentative réelle
 -- de suppression auprès de l'API Cloudinary (succès ou échec), pour un seul
 -- média à la fois — jamais de suppression globale par préfixe.
+-- Signature étendue : p_reservation_token obligatoire. La mise à jour n'est
+-- appliquée que si le média est encore IN_PROGRESS AVEC CE JETON EXACT — si
+-- la réservation a expiré et a été reprise par un autre appel (autre jeton)
+-- pendant le traitement, ce compte-rendu tardif est ignoré plutôt que
+-- d'écraser l'état du nouveau détenteur de la réservation. C'est le
+-- complément de FOR UPDATE SKIP LOCKED côté écriture du compte-rendu.
+drop function if exists public.mark_media_cloudinary_deleted(uuid, boolean, text, uuid);
+
 create or replace function public.mark_media_cloudinary_deleted(
   p_media_id uuid,
   p_success boolean,
   p_error_message text,
-  p_actor_id uuid
+  p_actor_id uuid,
+  p_reservation_token uuid
 )
-returns void
+returns boolean  -- true si la mise à jour a bien été appliquée, false si ignorée (réservation reprise entre-temps)
 language plpgsql
 security definer
 set search_path = public
@@ -146,12 +225,15 @@ begin
 
   select submission_id into v_submission_id
   from public.lot_submission_media
-  where id = p_media_id and cloudinary_deletion_status = 'CLOUDINARY_DELETION_IN_PROGRESS';
+  where id = p_media_id
+    and cloudinary_deletion_status = 'CLOUDINARY_DELETION_IN_PROGRESS'
+    and cloudinary_reservation_token = p_reservation_token;
 
   if v_submission_id is null then
-    -- Idempotence : média déjà traité (DELETED) ou jamais réservé (IN_PROGRESS
-    -- absent) — on ne touche à rien plutôt que de risquer un état incohérent.
-    return;
+    -- Idempotence ET protection anti-double-traitement : média déjà traité
+    -- (DELETED), jamais réservé, OU réservation reprise par un autre appel
+    -- (jeton différent) depuis — dans tous les cas on ne touche à rien.
+    return false;
   end if;
 
   if p_success then
@@ -164,6 +246,7 @@ begin
     insert into public.lot_change_log (actor_id, action_type, target_table, target_id, justification)
     values (p_actor_id, 'submission_media_deleted', 'lot_submission_media', p_media_id,
             'Suppression Cloudinary confirmée.');
+    return true;
   else
     update public.lot_submission_media
     set cloudinary_deletion_status = 'CLOUDINARY_DELETION_FAILED',
@@ -174,12 +257,13 @@ begin
     insert into public.lot_change_log (actor_id, action_type, target_table, target_id, justification)
     values (p_actor_id, 'submission_media_deletion_failed', 'lot_submission_media', p_media_id,
             format('Échec suppression Cloudinary : %s', coalesce(p_error_message, 'erreur non précisée')));
+    return true;
   end if;
 end;
 $$;
 
-revoke execute on function public.mark_media_cloudinary_deleted(uuid, boolean, text, uuid) from public, anon, authenticated;
-grant execute on function public.mark_media_cloudinary_deleted(uuid, boolean, text, uuid) to service_role;
+revoke execute on function public.mark_media_cloudinary_deleted(uuid, boolean, text, uuid, uuid) from public, anon, authenticated;
+grant execute on function public.mark_media_cloudinary_deleted(uuid, boolean, text, uuid, uuid) to service_role;
 
 
 -- ----------------------------------------------------------------------------
@@ -236,10 +320,19 @@ begin
     age_months := rec.age_months;
 
     select count(*) into media_count from public.lot_submission_media where lot_submission_media.submission_id = rec.id;
+    -- Bloquant = tout média qui a un public_id (donc une ressource réelle
+    -- chez Cloudinary) et dont la suppression n'est pas CONFIRMÉE
+    -- (CLOUDINARY_DELETED). 'NONE' (jamais encore traité) EST bloquant ici
+    -- — correction d'un défaut trouvé en test : un média encore à son état
+    -- initial ne doit jamais laisser purger sa soumission, même s'il n'a
+    -- pas encore été réservé par get_purge_eligible_media. Seul un média
+    -- sans public_id (rien à supprimer chez Cloudinary) n'est jamais
+    -- bloquant, quel que soit son statut.
     select count(*) into media_blocking
     from public.lot_submission_media
     where lot_submission_media.submission_id = rec.id
-      and cloudinary_deletion_status not in ('NONE', 'CLOUDINARY_DELETED');
+      and public_id is not null
+      and cloudinary_deletion_status <> 'CLOUDINARY_DELETED';
 
     if dry_run then
       action := format(

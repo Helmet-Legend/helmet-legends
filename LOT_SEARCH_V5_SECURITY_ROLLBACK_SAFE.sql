@@ -19,8 +19,8 @@
 revoke execute on function public.get_purge_eligible_media(uuid) from public, anon, authenticated, service_role;
 drop function if exists public.get_purge_eligible_media(uuid);
 
-revoke execute on function public.mark_media_cloudinary_deleted(uuid, boolean, text, uuid) from public, anon, authenticated, service_role;
-drop function if exists public.mark_media_cloudinary_deleted(uuid, boolean, text, uuid);
+revoke execute on function public.mark_media_cloudinary_deleted(uuid, boolean, text, uuid, uuid) from public, anon, authenticated, service_role;
+drop function if exists public.mark_media_cloudinary_deleted(uuid, boolean, text, uuid, uuid);
 
 alter table public.lot_change_log drop constraint if exists lot_change_log_action_type_check;
 alter table public.lot_change_log add constraint lot_change_log_action_type_check
@@ -35,6 +35,9 @@ alter table public.lot_change_log add constraint lot_change_log_action_type_chec
 alter table public.lot_submission_media drop column if exists cloudinary_deletion_status;
 alter table public.lot_submission_media drop column if exists cloudinary_deletion_attempted_at;
 alter table public.lot_submission_media drop column if exists cloudinary_deletion_error;
+alter table public.lot_submission_media drop column if exists cloudinary_reservation_token;
+alter table public.lot_submission_media drop column if exists cloudinary_reservation_expires_at;
+alter table public.lot_submission_media drop column if exists cloudinary_deletion_attempts;
 
 -- Restaure la version du corps de purge_expired_submissions issue du premier
 -- correctif (LOT_SEARCH_V5_SECURITY_FIX.sql) : validation actor_id simple,
