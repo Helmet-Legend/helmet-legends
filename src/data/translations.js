@@ -2,7 +2,7 @@
 export const translations = {
   fr: {
     home: {
-      expert: "Aide a l'identification",
+      expert: "Aide à l'identification",
       handbook: "Manuel de l'Expert",
       lotSearch: "Recherche par Lot",
       registry: "Ma Collection",

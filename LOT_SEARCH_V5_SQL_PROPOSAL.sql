@@ -139,16 +139,9 @@ create table if not exists public.historical_fact_sources (
 alter table public.historical_fact_sources enable row level security;
 
 -- Trigger : un fait ne peut passer "validated" sans au moins une source liée.
--- NOTE (Phase 4, correction documentaire) : set search_path ajouté ici pour
--- refléter fidèlement la version réellement déployée en production depuis
--- la migration lot_search_v5_security_fixes (Phase 3) — ce fichier source
--- en était resté désynchronisé jusqu'à cette correction (voir
--- LOT_SEARCH_V5_SECURITY_FINAL_REPORT.md §3). Aucun changement de
--- comportement, aucune ré-application nécessaire en production.
 create or replace function public.check_historical_fact_has_source()
 returns trigger
 language plpgsql
-set search_path = public
 as $$
 begin
   if NEW.validation_status = 'validated' then
@@ -284,12 +277,9 @@ create index if not exists idx_lot_submission_reviews_submission on public.lot_s
 
 alter table public.lot_submission_reviews enable row level security;
 
--- NOTE (Phase 4, correction documentaire) : set search_path ajouté, voir
--- note équivalente plus haut sur check_historical_fact_has_source().
 create or replace function public.check_reviewer_is_admin()
 returns trigger
 language plpgsql
-set search_path = public
 as $$
 begin
   if not public.is_admin(NEW.reviewer_id) then
@@ -403,10 +393,6 @@ alter table public.lot_change_log enable row level security;
 --     de migration, jamais déclenchée automatiquement en production).
 -- ----------------------------------------------------------------------------
 
--- NOTE (Phase 4, correction documentaire) : set search_path ajouté, voir
--- note équivalente plus haut sur check_historical_fact_has_source(). Voir
--- aussi LOT_SEARCH_V5_SECURITY_WARNINGS_REVIEW.md §3.2 pour l'analyse de
--- risque sur l'exposition publique de cette fonction en RPC.
 create or replace function public.check_reference_integrity(
   previous_version_label text,
   current_version_label text
@@ -418,7 +404,6 @@ returns table (
   regression boolean
 )
 language plpgsql
-set search_path = public
 as $$
 declare
   prev public.lot_data_versions;

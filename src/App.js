@@ -1,27 +1,54 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { supabase } from "./supabaseClient";
 import { logEvent } from "./utils/analytics";
 import Home from "./screens/Home";
-import Registry from "./screens/Registry";
-import Stats from "./screens/Stats";
-import AddHelmet from "./screens/AddHelmet";
-import Details from "./screens/Details";
-import Expert from "./screens/Expert";
-import Compare from "./screens/Compare";
-import Handbook from "./screens/Handbook";
-import LotSearch from "./screens/LotSearch";
-import SubmitLotMarking from "./screens/SubmitLotMarking";
-import MyLotSubmissions from "./screens/MyLotSubmissions";
-import LotModeration from "./screens/LotModeration";
-import Account from "./screens/Account";
-import Gallery from "./screens/Gallery";
-import Listings from "./screens/Listings";
-import Messages from "./screens/Messages";
-import Links from "./screens/Links";
-import Dashboard from "./screens/Dashboard";
+import ErrorBoundary from "./components/ErrorBoundary";
+const Registry = lazy(() => import("./screens/Registry"));
+const Stats = lazy(() => import("./screens/Stats"));
+const AddHelmet = lazy(() => import("./screens/AddHelmet"));
+const Details = lazy(() => import("./screens/Details"));
+const Expert = lazy(() => import("./screens/Expert"));
+const Compare = lazy(() => import("./screens/Compare"));
+const Handbook = lazy(() => import("./screens/Handbook"));
+const LotSearch = lazy(() => import("./screens/LotSearch"));
+const SubmitLotMarking = lazy(() => import("./screens/SubmitLotMarking"));
+const MyLotSubmissions = lazy(() => import("./screens/MyLotSubmissions"));
+const LotModeration = lazy(() => import("./screens/LotModeration"));
+const Account = lazy(() => import("./screens/Account"));
+const Gallery = lazy(() => import("./screens/Gallery"));
+const Listings = lazy(() => import("./screens/Listings"));
+const Messages = lazy(() => import("./screens/Messages"));
+const Links = lazy(() => import("./screens/Links"));
+const Dashboard = lazy(() => import("./screens/Dashboard"));
+
+const VALID_HASH_SCREENS = new Set([
+  "home",
+  "registry",
+  "add",
+  "stats",
+  "expert",
+  "compare",
+  "handbook",
+  "lotsearch",
+  "submitlotmarking",
+  "mylotsubmissions",
+  "lotmoderation",
+  "account",
+  "gallery",
+  "listings",
+  "messages",
+  "links",
+  "dashboard",
+]);
+
+function getInitialScreenFromHash() {
+  if (typeof window === "undefined") return "home";
+  const raw = (window.location.hash || "").replace(/^#\/?/, "").trim().toLowerCase();
+  return VALID_HASH_SCREENS.has(raw) ? raw : "home";
+}
 
 export default function App() {
-  const [screen, setScreenState] = useState("home");
+  const [screen, setScreenState] = useState(getInitialScreenFromHash);
   const [selectedHelmet, setSelectedHelmet] = useState(null);
   const [lang, setLang] = useState("fr");
   const [collection, setCollection] = useState([]);
@@ -45,13 +72,20 @@ export default function App() {
   // entre les écrans de l'app au lieu de la fermer.
   const setScreen = (next) => {
     setScreenState(next);
-    window.history.pushState({ screen: next }, "");
+    const targetHash = VALID_HASH_SCREENS.has(next) ? `#${next}` : "#home";
+    if (window.location.hash !== targetHash) {
+      window.history.pushState({ screen: next }, "", targetHash);
+    } else {
+      window.history.pushState({ screen: next }, "");
+    }
+    try { if (typeof window.scrollTo === "function") window.scrollTo(0, 0); } catch {}
   };
 
   useEffect(() => {
-    window.history.replaceState({ screen: "home" }, "");
+    const initial = getInitialScreenFromHash();
+    window.history.replaceState({ screen: initial }, "", `#${initial}`);
     const onPopState = (event) => {
-      setScreenState(event.state?.screen || "home");
+      setScreenState(event.state?.screen || getInitialScreenFromHash());
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
@@ -397,7 +431,30 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#2a2822]">
-      {renderScreen()}
+      <ErrorBoundary>
+      <Suspense
+        fallback={
+          <div
+            style={{
+              minHeight: "100vh",
+              background: "#171714",
+              color: "#d2a66b",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontFamily: "'Inter', system-ui, sans-serif",
+              fontSize: 13,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+            }}
+          >
+            Chargement…
+          </div>
+        }
+      >
+        {renderScreen()}
+      </Suspense>
+      </ErrorBoundary>
     </div>
   );
 }

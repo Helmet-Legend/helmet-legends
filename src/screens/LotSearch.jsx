@@ -1,3 +1,4 @@
+import { getEncyclopediaAlerts } from "../data/encyclopediaData";
 import React, { useState, useEffect } from "react";
 import { SearchX, BookOpen } from "lucide-react";
 import expertBg from "../assets/expert-bg.webp";
@@ -5,6 +6,7 @@ import { supabase } from "../supabaseClient";
 import { colors, radii, shadows } from "../styles/tokens";
 import { logEvent } from "../utils/analytics";
 import EmptyState from "../components/EmptyState";
+import BottomNav from "../components/BottomNav";
 
 // IMPORTATION DES ASSETS
 import heerImg from "../assets/heer_decal.webp";
@@ -30,11 +32,11 @@ const BRANCH_CONFIG = {
 const MFR_LABELS = {
   ET: { name: "ET (Thale)", nameEn: "ET (Thale)" },
   EF: { name: "EF (Fulda)", nameEn: "EF (Fulda)" },
-  SE: { name: "SE (Berlin)", nameEn: "SE (Berlin)" },
-  NS: { name: "NS (Esslingen)", nameEn: "NS (Esslingen)" },
+  SE: { name: "SE (Lauter)", nameEn: "SE (Lauter)" },
+  NS: { name: "NS (Schwerte)", nameEn: "NS (Schwerte)" },
   CKL: { name: "CKL (Thale tardif)", nameEn: "CKL (Late Thale)" },
   Q: { name: "Q (Quist)", nameEn: "Q (Quist)" },
-  HKP: { name: "HKP (Berlin tardif)", nameEn: "HKP (Late Berlin)" },
+  HKP: { name: "HKP (Lauter tardif)", nameEn: "HKP (Late Lauter)" },
 };
 // Ordre d'affichage historique, conservé pour la cohérence visuelle.
 const MFR_DISPLAY_ORDER = ["ET", "EF", "SE", "NS", "CKL", "Q", "HKP"];
@@ -335,12 +337,12 @@ const LotSearch = ({ setScreen, lang }) => {
                 <option value="CKL">
                   {isFr ? "CKL (Thale tardif)" : "CKL (Late Thale)"}
                 </option>
-                <option value="Q">Q (Quist)</option>
-                <option value="SE">SE (Berlin)</option>
+                <option value="Q">Q (Quist, Esslingen)</option>
+                <option value="SE">SE (Lauter)</option>
                 <option value="HKP">
-                  {isFr ? "HKP (Berlin tardif)" : "HKP (Late Berlin)"}
+                  {isFr ? "HKP (Lauter tardif)" : "HKP (Late Lauter)"}
                 </option>
-                <option value="NS">NS (Esslingen)</option>
+                <option value="NS">NS (Schwerte)</option>
                 <option value="EF">EF (Fulda)</option>
                 <optgroup label={isFr ? "Autres fabricants documentés (identité non confirmée)" : "Other documented manufacturers (identity unconfirmed)"}>
                   {OTHER_DOCUMENTED_MFR.map((code) => (
@@ -376,7 +378,7 @@ const LotSearch = ({ setScreen, lang }) => {
                   placeholder="Ex: 124"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  onKeyPress={(e) => e.key === "Enter" && handleSearch()}
+                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                   disabled={dbLoading}
                   style={{ ...styles.input, minWidth: "140px" }}
                 />
@@ -418,6 +420,79 @@ const LotSearch = ({ setScreen, lang }) => {
             </div>
           </div>
         </div>
+
+        {/* ALERTES CONTEXTUELLES ENCYCLOPÉDIE (Ch. 2, 4–8) */}
+        {(() => {
+          const encAlerts = getEncyclopediaAlerts({
+            manufacturer: selectedMfr,
+            branch: selectedBranch,
+            lotNumber: searchTerm,
+          });
+          if (!encAlerts.length) return null;
+          return (
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "16px" }}>
+              {encAlerts.map((al, idx) => {
+                const isErr = al.severity === "error";
+                const isWarn = al.severity === "warning";
+                return (
+                  <div
+                    key={idx}
+                    style={{
+                      padding: "12px 14px",
+                      borderRadius: "12px",
+                      background: isErr
+                        ? "rgba(201, 108, 104, 0.16)"
+                        : isWarn
+                        ? "rgba(214, 163, 78, 0.14)"
+                        : "#292824",
+                      border: `1px solid ${
+                        isErr
+                          ? "rgba(201, 108, 104, 0.4)"
+                          : isWarn
+                          ? "rgba(214, 163, 78, 0.4)"
+                          : "#44413a"
+                      }`,
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: "12px",
+                        fontWeight: 700,
+                        color: isErr ? "#c96c68" : isWarn ? "#d6a34e" : "#d2a66b",
+                        marginBottom: "4px",
+                      }}
+                    >
+                      {al.title} ({al.ref})
+                    </div>
+                    <p style={{ margin: "0 0 8px", fontSize: "12.5px", color: "#f2eee5", lineHeight: 1.45 }}>
+                      {al.text}
+                    </p>
+                    {setScreen && (
+                      <button
+                        type="button"
+                        onClick={() => setScreen("handbook")}
+                        style={{
+                          background: "transparent",
+                          border: "none",
+                          padding: 0,
+                          color: "#d2a66b",
+                          fontSize: "12px",
+                          fontWeight: 600,
+                          cursor: "pointer",
+                          textDecoration: "underline",
+                        }}
+                      >
+                        {isFr
+                          ? "Consulter le protocole dans le Manuel de l'Expert →"
+                          : "Read protocol in Expert Handbook →"}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })()}
 
         {/* RÉSULTATS */}
         {!hasSearched && !dbLoading && (
@@ -515,6 +590,7 @@ const LotSearch = ({ setScreen, lang }) => {
           );
         })()}
       </div>
+      {setScreen && <BottomNav active="lotsearch" onNavigate={setScreen} />}
     </div>
   );
 };
@@ -740,7 +816,7 @@ const styles = {
 
   searchBox: {
     background: colors.graphite,
-    padding: "20px",
+    padding: "20px 20px 88px",
     border: "1px solid #222",
     marginBottom: "30px",
     borderRadius: radii.md,

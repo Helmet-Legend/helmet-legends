@@ -1,1182 +1,1492 @@
-import React, { useState } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
+  ArrowLeft,
   BookOpen,
+  Search,
   ChevronDown,
   ChevronUp,
-  HardHat,
-  Search,
-  ArrowLeft,
-  History,
-  Wind,
-  Anchor,
-  Zap,
-  FlaskConical,
-  Binary,
-  Scale,
-  Crosshair,
-  Cloud,
-  Microscope,
-  Flame,
-  ShieldCheck,
-  Layers,
+  AlertTriangle,
+  Info,
+  ShieldAlert,
   CheckSquare,
   Square,
-  ClipboardList,
+  Wrench,
+  Award,
+  Layers,
+  CheckCircle2,
+  XCircle,
+  RotateCcw,
+  Sparkles,
+  ExternalLink,
 } from "lucide-react";
+import { colors, fonts, radii } from "../styles/tokens";
+import GlossaryModal from "../components/GlossaryModal";
+import { scoreAndFilterChapters, loadSearchHistory, saveSearchHistory } from "../utils/smartSearch";
+import {
+  ENCYCLOPEDIA_CATEGORIES,
+  ENCYCLOPEDIA_CHAPTERS,
+  ANNEX_A_HEER,
+  ANNEX_B_LUFTWAFFE,
+  ANNEX_C_SOURCES,
+  BUYER_CHECKLIST,
+  EXPERT_QUIZ,
+  decodeRBNr,
+  evaluateToningVsKM,
+} from "../data/encyclopediaData";
 
-const CHECKLIST_ITEMS = [
-  {
-    id: "pulver",
-    fr: "Scintillement solaire : la poudre d'aluminium (Pulver) d'un décal d'époque a un éclat incomparable ; un faux en plastique moderne est terne ou gris.",
-    en: "Solar scintillation: period aluminum powder (Pulver) has an incomparable shine; a modern plastic fake is dull or grey.",
-  },
-  {
-    id: "choc",
-    fr: "Comportement au choc : un décal d'époque en celluloïd s'écaille en micro-morceaux secs ; un faux moderne se recourbe ou se décolle en bloc.",
-    en: "Impact behavior: a period celluloid decal flakes off in dry micro-pieces; a modern fake curls or peels off in one piece.",
-  },
-  {
-    id: "uv",
-    fr: "Test UV : les fils de coiffe/jugulaire d'époque (lin, coton) restent mats sous lampe noire ; les fils synthétiques modernes brillent d'un blanc fluorescent.",
-    en: "UV test: period liner/chinstrap threads (linen, cotton) stay matte under blacklight; modern synthetic threads glow fluorescent white.",
-  },
-  {
-    id: "coherence",
-    fr: "Cohérence globale : l'usure de la coque, du liner, de la jugulaire et des décalcomanies ne présente aucune contradiction temporelle ou topographique.",
-    en: "Overall consistency: wear on the shell, liner, chinstrap and decals shows no temporal or topographical contradiction.",
-  },
-  {
-    id: "etat",
-    fr: "Le mythe de l'état parfait : un casque en excellent état n'est ni une preuve d'authenticité ni un motif de suspicion — il appelle simplement une vérification croisée plus poussée.",
-    en: "The 'perfect condition' myth: excellent condition is neither proof of authenticity nor a reason for suspicion — it simply calls for deeper cross-checking.",
-  },
-  {
-    id: "odeur",
-    fr: "Expertise olfactive : une odeur de solvant, de colle ou de cirage moderne doit immédiatement éveiller la méfiance, même si l'aspect visuel semble convaincant.",
-    en: "Olfactory test: a smell of solvent, glue or modern polish should immediately raise suspicion, even if the visual appearance looks convincing.",
-  },
-];
+import etHeerImg from "../assets/et-heer-decal.webp";
+import bigfootImg from "../assets/bigfoot-quist.webp";
+import quistHeerImg from "../assets/quist-heer-decal.webp";
+import etKMImg from "../assets/et-km-decal.webp";
+import etSSImg from "../assets/et-ss-decal.webp";
+import luftDroptailImg from "../assets/luft-droptail-decal.webp";
+import luftNSImg from "../assets/LUFT-NSM42.webp";
+import nsLuftImg from "../assets/ns-luft-decal.webp";
+import nsPolizeiImg from "../assets/ns-polizei-decal.webp";
+import m35HeroImg from "../assets/m35-hero.webp";
+import m40HeroImg from "../assets/m40-hero.webp";
+import m42HeroImg from "../assets/m42-hero.webp";
+
+const ASSET_MAP = {
+  etHeerImg,
+  bigfootImg,
+  quistHeerImg,
+  etKMImg,
+  etSSImg,
+  luftDroptailImg,
+  luftNSImg,
+  nsLuftImg,
+  nsPolizeiImg,
+  m35HeroImg,
+  m40HeroImg,
+  m42HeroImg,
+};
+
+const CHECKLIST_STORAGE_KEY = "hl_encyclopedia_checklist_v2";
+const QUIZ_BEST_STORAGE_KEY = "hl_encyclopedia_quiz_best_v2";
+
+function getAlertPalette(type) {
+  if (type === "error") {
+    return {
+      bg: colors.errorBg,
+      border: colors.errorBorder,
+      color: colors.error,
+      Icon: ShieldAlert,
+    };
+  }
+  if (type === "warning") {
+    return {
+      bg: colors.warningBg,
+      border: colors.warningBorder,
+      color: colors.warning,
+      Icon: AlertTriangle,
+    };
+  }
+  if (type === "success") {
+    return {
+      bg: colors.successBg,
+      border: colors.successBorder,
+      color: colors.success,
+      Icon: CheckCircle2,
+    };
+  }
+  return {
+    bg: colors.surfaceElevated,
+    border: colors.border,
+    color: colors.accentLight,
+    Icon: Info,
+  };
+}
 
 const Handbook = ({ setScreen, lang }) => {
-  const [openSection, setOpenSection] = useState(null);
-  const [checklist, setChecklist] = useState({});
-  const [query, setQuery] = useState("");
   const isFr = lang === "fr";
-  const toggleSection = (id) => setOpenSection(openSection === id ? null : id);
-  const toggleCheck = (id) =>
-    setChecklist((c) => ({ ...c, [id]: !c[id] }));
+  const [activeTab, setActiveTab] = useState("chapters"); // chapters | factories | tools | quiz
+  const [category, setCategory] = useState("all");
+  const [query, setQuery] = useState("");
+  const [openChapter, setOpenChapter] = useState("ch2bis");
+  const [factoryBranch, setFactoryBranch] = useState("heer"); // heer | luftwaffe
+  const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [searchHistory, setSearchHistory] = useState(() => loadSearchHistory("hl_handbook_history_v2", 5));
+
+  // Checklist persistée
+  const [checklist, setChecklist] = useState(() => {
+    try {
+      const saved = localStorage.getItem(CHECKLIST_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(checklist));
+    } catch {
+      // ignore storage errors
+    }
+  }, [checklist]);
+
+  // Décodeur RBNr
+  const [rbnrInput, setRbnrInput] = useState("");
+  const [rbnrYear, setRbnrYear] = useState("");
+  const rbnrResult = useMemo(
+    () => decodeRBNr(rbnrInput, rbnrYear),
+    [rbnrInput, rbnrYear]
+  );
+
+  // Test Toning vs KM
+  const [toningState, setToningState] = useState({
+    manufacturer: "EF",
+    model: "M40",
+    silverSpecs: "no",
+    ridgeOrStyle: "standard",
+    uvGlow: "no",
+  });
+  const toningResult = useMemo(
+    () => evaluateToningVsKM(toningState),
+    [toningState]
+  );
+
+  // Quiz Œil de l'Expert
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [quizScore, setQuizScore] = useState(0);
+  const [quizFinished, setQuizFinished] = useState(false);
+  const [bestScore, setBestScore] = useState(() => {
+    try {
+      const v = parseInt(localStorage.getItem(QUIZ_BEST_STORAGE_KEY) || "0", 10);
+      return Number.isNaN(v) ? 0 : v;
+    } catch {
+      return 0;
+    }
+  });
+
+  const filteredChapters = useMemo(
+    () => scoreAndFilterChapters(ENCYCLOPEDIA_CHAPTERS, query, category),
+    [category, query]
+  );
+
   const checkedCount = Object.values(checklist).filter(Boolean).length;
+  const toggleCheck = (id) =>
+    setChecklist((prev) => ({ ...prev, [id]: !prev[id] }));
+  const resetChecklist = () => setChecklist({});
 
-  const sections = [
-    {
-      id: "genesis",
-      title: isFr
-        ? "0. Genèse & Héraldique (1916-1934)"
-        : "0. Genesis & Heraldry (1916-1934)",
-      icon: <History size={20} />,
-      content: isFr ? (
-        <div className="space-y-4 text-base leading-relaxed">
-          <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20">
-            <p className="mb-3">
-              •{" "}
-              <span className="text-amber-500 font-bold underline">
-                Héritage (1917) :
-              </span>{" "}
-              Apparition d'emblèmes peints à la main sur le flanc gauche des
-              modèles M16 et M18[cite: 8].
-            </p>
-            <p className="mb-3">
-              •{" "}
-              <span className="text-amber-500 font-bold underline">
-                Standardisation (1933) :
-              </span>{" "}
-              Décret du 14 mars 1933 imposant le bouclier tricolore
-              (noir-blanc-rouge) à gauche pour standardiser l'hétérogénéité des
-              Länder[cite: 10].
-            </p>
-            <p className="mb-3">
-              •{" "}
-              <span className="text-amber-500 font-bold underline">
-                L'Ordre du 5 Avril 1934 :
-              </span>{" "}
-              Application de l'écusson national à droite et de l'emblème d'arme
-              à gauche[cite: 39, 41].{" "}
-              <span className="text-white font-bold underline">
-                Règle de pose :
-              </span>{" "}
-              l'insigne doit être placé précisément à 3 mm sous l'évent
-              d'aération.
-            </p>
-            <p>
-              •{" "}
-              <span className="text-amber-500 font-bold underline">
-                Configuration SS :
-              </span>{" "}
-              Inversion avec runes à droite et écu du parti à gauche. Adoption
-              des décalcomanies Pocher dès le 14 août 1935[cite: 43].
-            </p>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-4 text-base leading-relaxed">
-          <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20">
-            <p className="mb-3">
-              •{" "}
-              <span className="text-amber-500 font-bold underline">
-                Heritage (1917):
-              </span>{" "}
-              First hand-painted emblems appear on the left side of the M16
-              and M18 models[cite: 8].
-            </p>
-            <p className="mb-3">
-              •{" "}
-              <span className="text-amber-500 font-bold underline">
-                Standardization (1933):
-              </span>{" "}
-              Decree of March 14, 1933 imposing the tricolor shield
-              (black-white-red) on the left, to standardize the Länder's
-              heterogeneous emblems[cite: 10].
-            </p>
-            <p className="mb-3">
-              •{" "}
-              <span className="text-amber-500 font-bold underline">
-                The Order of April 5, 1934:
-              </span>{" "}
-              Application of the national shield on the right and the branch
-              emblem on the left[cite: 39, 41].{" "}
-              <span className="text-white font-bold underline">
-                Placement rule:
-              </span>{" "}
-              the decal must be positioned precisely 3 mm below the air
-              vent.
-            </p>
-            <p>
-              •{" "}
-              <span className="text-amber-500 font-bold underline">
-                SS Configuration:
-              </span>{" "}
-              Reversed, with runes on the right and party shield on the
-              left. Pocher decals adopted from August 14, 1935[cite: 43].
-            </p>
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "shells",
-      title: isFr ? "I. Modèles & Métallurgie" : "I. Models & Metallurgy",
-      icon: <HardHat size={20} />,
-      content: isFr ? (
-        <div className="space-y-6 text-base">
-          <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20 shadow-lg">
-            <h4 className="font-black text-amber-500 text-lg uppercase mb-2">
-              M35 (L'Apogée)
-            </h4>
-            <ul className="space-y-3">
-              <li>
-                •{" "}
-                <span className="text-white font-bold">Acier Molybdène :</span>{" "}
-                Alliage Chrome-Nickel-Molybdène offrant une résistance
-                supérieure[cite: 101].
-              </li>
-              <li>
-                •{" "}
-                <span className="text-white font-bold">
-                  Aérateurs Rapportés :
-                </span>{" "}
-                Orifices percés avec rivets creux sertis séparément appelés
-                "Donut"[cite: 11].
-              </li>
-              <li>
-                • <span className="text-white font-bold">Finition :</span> Bord
-                roulé (Rolled Edge) et peinture lisse (Apfelgrün).
-              </li>
-            </ul>
-          </div>
-          <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20 shadow-lg">
-            <h4 className="font-black text-amber-500 text-lg uppercase mb-2">
-              M40 & M42 (Rationalisation)
-            </h4>
-            <ul className="space-y-3">
-              <li>
-                •{" "}
-                <span className="text-white font-bold">M40 (Mars 1940) :</span>{" "}
-                Passage à l'acier Manganèse-Silicium et évents embossés
-                directement[cite: 101].{" "}
-                <span className="text-red-400 font-bold">21 Mars 1940 :</span>{" "}
-                Suppression de l'écu tricolore pour le camouflage[cite: 45].
-              </li>
-              <li>
-                •{" "}
-                <span className="text-white font-bold">M42 (Avril 1942) :</span>{" "}
-                Bord brut évasé (Flared Rim).{" "}
-                <span className="text-red-400 font-bold underline">
-                  Suppression finale :
-                </span>{" "}
-                l'aigle Heer s'arrête le 28 août 1943 [cite: 49] et les runes SS
-                le 10 octobre 1943[cite: 50].
-              </li>
-            </ul>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-6 text-base">
-          <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20 shadow-lg">
-            <h4 className="font-black text-amber-500 text-lg uppercase mb-2">
-              M35 (The Peak)
-            </h4>
-            <ul className="space-y-3">
-              <li>
-                •{" "}
-                <span className="text-white font-bold">Molybdenum Steel:</span>{" "}
-                Chrome-Nickel-Molybdenum alloy offering superior
-                resistance[cite: 101].
-              </li>
-              <li>
-                •{" "}
-                <span className="text-white font-bold">
-                  Applied Vents:
-                </span>{" "}
-                Drilled openings with separately crimped hollow rivets, known
-                as "Donuts"[cite: 11].
-              </li>
-              <li>
-                • <span className="text-white font-bold">Finish:</span> Rolled
-                edge and smooth paint (Apfelgrün).
-              </li>
-            </ul>
-          </div>
-          <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20 shadow-lg">
-            <h4 className="font-black text-amber-500 text-lg uppercase mb-2">
-              M40 & M42 (Streamlining)
-            </h4>
-            <ul className="space-y-3">
-              <li>
-                •{" "}
-                <span className="text-white font-bold">M40 (March 1940):</span>{" "}
-                Switch to Manganese-Silicon steel with vents stamped directly
-                into the shell[cite: 101].{" "}
-                <span className="text-red-400 font-bold">March 21, 1940:</span>{" "}
-                Removal of the tricolor shield for camouflage[cite: 45].
-              </li>
-              <li>
-                •{" "}
-                <span className="text-white font-bold">M42 (April 1942):</span>{" "}
-                Raw flared rim.{" "}
-                <span className="text-red-400 font-bold underline">
-                  Final phase-out:
-                </span>{" "}
-                the Heer eagle stops on August 28, 1943 [cite: 49] and the SS
-                runes on October 10, 1943[cite: 50].
-              </li>
-            </ul>
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "manufacturers",
-      title: isFr
-        ? "II. Les Cinq Géants & Codes"
-        : "II. The Five Giants & Codes",
-      icon: <Search size={20} />,
-      content: (
-        <div className="space-y-4">
-          {(isFr
-            ? [
-                {
-                  code: "ET / ckl",
-                  name: "Thale",
-                  desc: "Plus gros producteur. Monopole M38. Seul fabricant des tailles 70-74[cite: 94]. Type ET.",
-                },
-                {
-                  code: "Q",
-                  name: "Quist",
-                  desc: "Aciers robustes. Refus tardif du M42[cite: 94]. Aigle 'Bigfoot' et Runes Quist exclusifs[cite: 60, 77].",
-                },
-                {
-                  code: "SE / hkp",
-                  name: "Lauter",
-                  desc: "Signature : évents coniques sur M40. Jupe arrière très évasée[cite: 94]. Style ET ou SE Polizei.",
-                },
-                {
-                  code: "NS",
-                  name: "Schwerte",
-                  desc: "Visière pointue. Préfixe 'D' sur les lots M35[cite: 94]. HJ&K ou Pocher.",
-                },
-                {
-                  code: "EF / FS",
-                  name: "Fulda",
-                  desc: "Fournisseur SS majeur[cite: 94]. M35 parfois mal finis. HJ&K ou Runes EF.",
-                },
-                {
-                  code: "qvl / bvL",
-                  name: "Dissimulation",
-                  desc: "Production satellite de Thale (1944-45) liée au cryptage industriel.",
-                },
-              ]
-            : [
-                {
-                  code: "ET / ckl",
-                  name: "Thale",
-                  desc: "Largest producer. M38 monopoly. Sole maker of sizes 70-74[cite: 94]. Type ET.",
-                },
-                {
-                  code: "Q",
-                  name: "Quist",
-                  desc: "Sturdy steels. Late refusal to adopt the M42[cite: 94]. Exclusive 'Bigfoot' eagle and Quist runes[cite: 60, 77].",
-                },
-                {
-                  code: "SE / hkp",
-                  name: "Lauter",
-                  desc: "Signature: conical vents on the M40. Very flared rear skirt[cite: 94]. ET or SE Polizei style.",
-                },
-                {
-                  code: "NS",
-                  name: "Schwerte",
-                  desc: "Pointed visor. 'D' prefix on M35 lots[cite: 94]. HJ&K or Pocher.",
-                },
-                {
-                  code: "EF / FS",
-                  name: "Fulda",
-                  desc: "Major SS supplier[cite: 94]. M35s sometimes poorly finished. HJ&K or EF runes.",
-                },
-                {
-                  code: "qvl / bvL",
-                  name: "Concealment",
-                  desc: "Satellite production of Thale (1944-45) linked to industrial code-marking.",
-                },
-              ]
-          ).map((m) => (
-            <div
-              key={m.code}
-              className="bg-black/40 p-4 rounded-lg border border-amber-900/30 text-base"
-            >
-              <span className="text-amber-500 font-black italic">
-                {m.code} — {m.name}
-              </span>
-              <p className="text-amber-100/80 mt-1">{m.desc}</p>
-            </div>
-          ))}
-        </div>
-      ),
-    },
-    {
-      id: "heer_expert",
-      title: isFr ? "III. Expertise : HEER" : "III. Expertise: HEER",
-      icon: <Crosshair size={20} />,
-      content: isFr ? (
-        <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20 text-base leading-relaxed">
-          <p className="mb-3">
-            • <span className="text-white font-bold underline">Style ET :</span>{" "}
-            Ligne noire précise[cite: 55].{" "}
-            <span className="text-amber-500 font-bold italic">Détail :</span>{" "}
-            "dimple" (fossette) sur la griffe droite de la patte droite[cite:
-            126].
-          </p>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              Big Foot (Quist) :
-            </span>{" "}
-            Serres massives disproportionnées. Exclusif aux coques Q[cite: 60].
-          </p>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              HJ&K (Thin Wing) :
-            </span>{" "}
-            Ailes fines, texture granuleuse. Typique des coques EF et NS[cite:
-            56, 57].
-          </p>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              Variantes Rares :
-            </span>{" "}
-            Peiniger ("Mad Faced" [cite: 63]) et Methner & Burger (lignes
-            grises).
-          </p>
-          <p>
-            • <span className="text-white font-bold underline">Chimie :</span>{" "}
-            Intégration de{" "}
-            <span className="text-white font-bold underline">
-              poudre d'aluminium (Pulver)
-            </span>{" "}
-            pour l'éclat métallique d'origine[cite: 20, 134].
-          </p>
-        </div>
-      ) : (
-        <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20 text-base leading-relaxed">
-          <p className="mb-3">
-            • <span className="text-white font-bold underline">ET Style:</span>{" "}
-            Precise black line[cite: 55].{" "}
-            <span className="text-amber-500 font-bold italic">Detail:</span>{" "}
-            "dimple" on the right claw of the right foot[cite: 126].
-          </p>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              Big Foot (Quist):
-            </span>{" "}
-            Massive, disproportionate talons. Exclusive to Q shells[cite: 60].
-          </p>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              HJ&K (Thin Wing):
-            </span>{" "}
-            Thin wings, grainy texture. Typical of EF and NS shells[cite: 56,
-            57].
-          </p>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              Rare Variants:
-            </span>{" "}
-            Peiniger ("Mad Faced" [cite: 63]) and Methner & Burger (grey
-            lines).
-          </p>
-          <p>
-            • <span className="text-white font-bold underline">Chemistry:</span>{" "}
-            Integration of{" "}
-            <span className="text-white font-bold underline">
-              aluminum powder (Pulver)
-            </span>{" "}
-            for the original metallic shine[cite: 20, 134].
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: "luft_expert",
-      title: isFr ? "IV. Expertise : LUFTWAFFE" : "IV. Expertise: LUFTWAFFE",
-      icon: <Cloud size={20} />,
-      content: isFr ? (
-        <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20 text-base leading-relaxed">
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              Drooptail (1er Modèle) :
-            </span>{" "}
-            Plumes de la queue pointant vers le bas. Exclusif M35 SE, Q et
-            ET[cite: 66]. Variantes 'Snake Leg' et 'Straight Leg'[cite: 67].
-          </p>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              2nd Modèle (1937+) :
-            </span>{" "}
-            Design agressif et détaillé[cite: 68]. Point noir repère à la base
-            de l'aile sur ET, Q et SE.
-          </p>
-          <p>
-            •{" "}
-            <span className="text-white font-bold underline">
-              Variante NS :
-            </span>{" "}
-            La griffe semble "flotter" au-dessus de la swastika.
-          </p>
-        </div>
-      ) : (
-        <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20 text-base leading-relaxed">
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              Drooptail (1st Model):
-            </span>{" "}
-            Tail feathers pointing downward. Exclusive to M35 SE, Q and
-            ET[cite: 66]. 'Snake Leg' and 'Straight Leg' variants[cite: 67].
-          </p>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              2nd Model (1937+):
-            </span>{" "}
-            Aggressive, detailed design[cite: 68]. Black registration dot at
-            the base of the wing on ET, Q and SE.
-          </p>
-          <p>
-            •{" "}
-            <span className="text-white font-bold underline">
-              NS Variant:
-            </span>{" "}
-            The claw appears to "float" above the swastika.
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: "km_expert",
-      title: isFr
-        ? "V. Expertise : KRIEGSMARINE"
-        : "V. Expertise: KRIEGSMARINE",
-      icon: <Anchor size={20} />,
-      content: isFr ? (
-        <div className="p-5 bg-amber-900/10 rounded-xl border border-amber-900/30 text-base leading-relaxed">
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              The Ridge (La Crête) :
-            </span>{" "}
-            Signature absolue du type ET. Bordure noire en relief palpable
-            faisant le tour du bouclier[cite: 72].
-          </p>
-          <p className="mb-3">
-            • <span className="text-white font-bold underline">Vrai Or :</span>{" "}
-            Utilise une poudre de Bronze/Laiton[cite: 70]. Le Heer jauni
-            (toning) est une oxydation du vernis sans structure granulaire[cite:
-            71].
-          </p>
-          <p>
-            •{" "}
-            <span className="text-red-400 font-bold underline">
-              Avertissement NS :
-            </span>{" "}
-            L'usine NS n'a jamais produit d'insignes Kriegsmarine d'usine.
-          </p>
-        </div>
-      ) : (
-        <div className="p-5 bg-amber-900/10 rounded-xl border border-amber-900/30 text-base leading-relaxed">
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              The Ridge:
-            </span>{" "}
-            Absolute signature of the ET type. Palpable raised black border
-            running around the shield[cite: 72].
-          </p>
-          <p className="mb-3">
-            • <span className="text-white font-bold underline">True Gold:</span>{" "}
-            Uses a Bronze/Brass powder[cite: 70]. A yellowed Heer eagle
-            (toning) is a varnish oxidation with no granular structure[cite:
-            71].
-          </p>
-          <p>
-            •{" "}
-            <span className="text-red-400 font-bold underline">
-              NS Warning:
-            </span>{" "}
-            The NS factory never produced factory Kriegsmarine insignia.
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: "ss_expert",
-      title: isFr ? "VI. Expertise : WAFFEN-SS" : "VI. Expertise: WAFFEN-SS",
-      icon: <Zap size={20} />,
-      content: isFr ? (
-        <div className="p-5 bg-red-900/10 rounded-xl border border-red-900/30 text-base leading-relaxed">
-          <p className="mb-3">
-            • <span className="text-white font-bold underline">Style ET :</span>{" "}
-            Standard Thale. Runes pointues parfaitement proportionnées[cite:
-            76].
-          </p>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              Style Quist :
-            </span>{" "}
-            Plus massif, les runes descendent plus bas dans le bouclier[cite:
-            78].
-          </p>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              Style Pocher :
-            </span>{" "}
-            Très fréquent sur casques de transition M16/M18 réutilisés[cite:
-            80].
-          </p>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-amber-500 font-bold underline">
-              Champagne Runes :
-            </span>{" "}
-            Analyses de 2015 révélant une peinture au pochoir avec pigment
-            spécifique plutôt qu'une décalcomanie.
-          </p>
-          <p>
-            •{" "}
-            <span className="text-red-400 font-bold underline">
-              Tabou NS &amp; SE :
-            </span>{" "}
-            Ni Schwerte (NS) ni Lauter (SE/hkp) n'ont jamais reçu de contrat
-            d'usine pour la SS. Toute rune sur une coque NS ou SE est
-            statistiquement un faux — seule exception documentée : un
-            reconditionnement d'insignes Pocher en dépôt sur des coques NS,
-            jamais une production neuve.
-          </p>
-        </div>
-      ) : (
-        <div className="p-5 bg-red-900/10 rounded-xl border border-red-900/30 text-base leading-relaxed">
-          <p className="mb-3">
-            • <span className="text-white font-bold underline">ET Style:</span>{" "}
-            Standard Thale. Perfectly proportioned, pointed runes[cite: 76].
-          </p>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              Quist Style:
-            </span>{" "}
-            More massive, runes extend lower into the shield[cite: 78].
-          </p>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              Pocher Style:
-            </span>{" "}
-            Very common on reused M16/M18 transitional helmets[cite: 80].
-          </p>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-amber-500 font-bold underline">
-              Champagne Runes:
-            </span>{" "}
-            2015 analyses revealing stencil-painted pigment rather than a
-            decal.
-          </p>
-          <p>
-            •{" "}
-            <span className="text-red-400 font-bold underline">
-              NS &amp; SE Taboo:
-            </span>{" "}
-            Neither Schwerte (NS) nor Lauter (SE/hkp) ever received an SS
-            factory contract. Any runes on an NS or SE shell are
-            statistically fake — the only documented exception is a depot
-            reconditioning with Pocher insignia applied to NS shells, never
-            new factory production.
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: "polizei",
-      title: isFr ? "VII. Expertise : POLIZEI" : "VII. Expertise: POLIZEI",
-      icon: <ShieldCheck size={20} />,
-      content: isFr ? (
-        <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20 text-base leading-relaxed">
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              Configurations :
-            </span>{" "}
-            Deux insignes maintenus (Aigle à gauche / Écu du parti à
-            droite)[cite: 82].
-          </p>
-          <p>
-            • <span className="text-white font-bold underline">Styles :</span>{" "}
-            Borderless précoce (ET/Quist [cite: 85]) et Bordered tardif standard
-            pour SE et EF[cite: 87, 88].
-          </p>
-        </div>
-      ) : (
-        <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20 text-base leading-relaxed">
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              Configurations:
-            </span>{" "}
-            Two insignia retained (Eagle on the left / Party shield on the
-            right)[cite: 82].
-          </p>
-          <p>
-            • <span className="text-white font-bold underline">Styles:</span>{" "}
-            Early Borderless (ET/Quist [cite: 85]) and standard late
-            Bordered for SE and EF[cite: 87, 88].
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: "forensics",
-      title: isFr
-        ? "VIII. Laboratoire Forensique"
-        : "VIII. Forensic Laboratory",
-      icon: <FlaskConical size={20} />,
-      content: isFr ? (
-        <div className="space-y-5 text-base leading-relaxed">
-          <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20">
-            <p className="mb-3">
-              • <span className="text-white font-bold underline">Chimie :</span>{" "}
-              Émulsion incluant glucose (adhésion [cite: 17]) et liant à base
-              d'huile de lin[cite: 19].
-            </p>
-            <p className="mb-3">
-              •{" "}
-              <span className="text-white font-bold underline">
-                Spidering (Craquelage) :
-              </span>{" "}
-              Micro-fissures en toile d'araignée issues du séchage naturel du
-              vernis sur 80 ans[cite: 114].
-            </p>
-            <p className="mb-4">
-              •{" "}
-              <span className="text-white font-bold underline">
-                Réaction UV :
-              </span>{" "}
-              Vernis ancien ambre sombre. Le bleu vif trahit les azurants
-              modernes des faux[cite: 158].
-            </p>
-            <div className="p-4 bg-amber-900/10 rounded-xl flex items-center gap-4 italic border border-amber-900/30">
-              <Microscope size={24} className="text-amber-500 shrink-0" />
-              <p>
-                Trame "Saw Tooth" (Dents de scie) : visible au microscope x200
-                sur les faux numériques[cite: 132]. Les originaux montrent des
-                aplats fluides[cite: 133].
-              </p>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-5 text-base leading-relaxed">
-          <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20">
-            <p className="mb-3">
-              • <span className="text-white font-bold underline">Chemistry:</span>{" "}
-              Emulsion including glucose (adhesion [cite: 17]) and a
-              linseed-oil-based binder[cite: 19].
-            </p>
-            <p className="mb-3">
-              •{" "}
-              <span className="text-white font-bold underline">
-                Spidering:
-              </span>{" "}
-              Spiderweb-like micro-cracks from the varnish's natural drying
-              over 80 years[cite: 114].
-            </p>
-            <p className="mb-4">
-              •{" "}
-              <span className="text-white font-bold underline">
-                UV Reaction:
-              </span>{" "}
-              Period varnish is dark amber. Bright blue betrays the modern
-              brighteners used in fakes[cite: 158].
-            </p>
-            <div className="p-4 bg-amber-900/10 rounded-xl flex items-center gap-4 italic border border-amber-900/30">
-              <Microscope size={24} className="text-amber-500 shrink-0" />
-              <p>
-                "Saw Tooth" pattern: visible at x200 magnification on digital
-                fakes[cite: 132]. Originals show smooth, fluid fills[cite:
-                133].
-              </p>
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "reissue",
-      title: isFr
-        ? "IX. Reconditionnement & Volontaires"
-        : "IX. Reissue & Volunteers",
-      icon: <Layers size={20} />,
-      content: isFr ? (
-        <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20 text-base leading-relaxed">
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              Heereszeugamt :
-            </span>{" "}
-            Les dépôts sablaient ou repeignaient les casques avec une peinture
-            mate à l'oxyde d'aluminium[cite: 101]. Usage d'insignes Pocher ou
-            Methner & Bürger[cite: 103].
-          </p>
-          <p>
-            •{" "}
-            <span className="text-white font-bold underline">
-              Reverse Decals :
-            </span>{" "}
-            Runes SS à gauche chez les volontaires étrangers (Belges,
-            Hollandais) dues à des initiatives locales[cite: 106, 107].
-          </p>
-        </div>
-      ) : (
-        <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20 text-base leading-relaxed">
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">
-              Heereszeugamt:
-            </span>{" "}
-            Depots sandblasted or repainted helmets with a matte
-            aluminum-oxide paint[cite: 101]. Use of Pocher or Methner &
-            Bürger insignia[cite: 103].
-          </p>
-          <p>
-            •{" "}
-            <span className="text-white font-bold underline">
-              Reverse Decals:
-            </span>{" "}
-            SS runes on the left among foreign volunteers (Belgian, Dutch)
-            due to local initiatives[cite: 106, 107].
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: "paratroopers",
-      title: isFr
-        ? "X. Casques Parachutistes (M38)"
-        : "X. Paratrooper Helmets (M38)",
-      icon: <Wind size={20} />,
-      content: isFr ? (
-        <div className="bg-amber-900/10 p-5 rounded-xl border border-amber-600/20 text-base leading-relaxed">
-          <h4 className="text-amber-500 font-black uppercase mb-3">
-            Architecture Aérodynamique
-          </h4>
-          <ul className="space-y-3">
-            <li>
-              • <span className="text-white font-bold">Acier renforcé :</span>{" "}
-              Épaisseur de 1.5mm. Coque sphérique sans bords saillants.
-            </li>
-            <li>
-              •{" "}
-              <span className="text-white font-bold underline">Boulons :</span>{" "}
-              Passage des modèles 'Spanner' aux modèles 'Slotted' (fente
-              simple)[cite: 173].
-            </li>
-            <li>
-              • <span className="text-white font-bold">Rétention :</span>{" "}
-              Jugulaire en "Y" complexe à quatre points.
-            </li>
-          </ul>
-        </div>
-      ) : (
-        <div className="bg-amber-900/10 p-5 rounded-xl border border-amber-600/20 text-base leading-relaxed">
-          <h4 className="text-amber-500 font-black uppercase mb-3">
-            Aerodynamic Architecture
-          </h4>
-          <ul className="space-y-3">
-            <li>
-              • <span className="text-white font-bold">Reinforced steel:</span>{" "}
-              1.5mm thickness. Spherical shell with no protruding edges.
-            </li>
-            <li>
-              •{" "}
-              <span className="text-white font-bold underline">Bolts:</span>{" "}
-              Transition from 'Spanner' to 'Slotted' (single-slot)
-              models[cite: 173].
-            </li>
-            <li>
-              • <span className="text-white font-bold">Retention:</span>{" "}
-              Complex four-point "Y" chinstrap.
-            </li>
-          </ul>
-        </div>
-      ),
-    },
-    {
-      id: "civic",
-      title: isFr
-        ? "XI. Modèles Civiques & M34"
-        : "XI. Civic Models & Formations",
-      icon: <Flame size={20} />,
-      content: isFr ? (
-        <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20 text-base leading-relaxed">
-          <p className="mb-3">
-            •{" "}
-            <span className="text-amber-500 font-bold underline">
-              M34 Square Dip :
-            </span>{" "}
-            Transition abrupte visière-jupe pour l'étanchéité du masque à
-            gaz[cite: 146].
-          </p>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-amber-500 font-bold underline">
-              Gladiator :
-            </span>{" "}
-            Construction 3 pièces ou monobloc pour la Luftschutz (insigne
-            frontal ailé)[cite: 147, 148].
-          </p>
-          <p>
-            •{" "}
-            <span className="text-amber-500 font-bold underline">
-              Beaded (Bourrelet) :
-            </span>{" "}
-            Coques de combat avec défauts métallurgiques marquées d'un bourrelet
-            pour interdire l'usage au front[cite: 156].
-          </p>
-        </div>
-      ) : (
-        <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20 text-base leading-relaxed">
-          <p className="mb-3">
-            •{" "}
-            <span className="text-amber-500 font-bold underline">
-              M34 Square Dip:
-            </span>{" "}
-            Abrupt visor-to-skirt transition for gas-mask sealing[cite: 146].
-          </p>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-amber-500 font-bold underline">
-              Gladiator:
-            </span>{" "}
-            3-piece or monobloc construction for the Luftschutz (winged
-            frontal insignia)[cite: 147, 148].
-          </p>
-          <p>
-            •{" "}
-            <span className="text-amber-500 font-bold underline">
-              Beaded:
-            </span>{" "}
-            Combat shells with metallurgical defects, marked with a bead to
-            bar front-line use[cite: 156].
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: "lot_logic",
-      title: isFr ? "XII. Archivistique des Lots" : "XII. Lot Number Archiving",
-      icon: <Binary size={20} />,
-      content: isFr ? (
-        <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20 text-base leading-relaxed">
-          <h4 className="text-amber-500 font-black uppercase mb-3">
-            Méthode de Triangulation
-          </h4>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">Lotnummer :</span>{" "}
-            Désigne une coulée (heat) d'acier transformée en tôles.
-            Triangulation nécessaire pour valider la branche d'origine.
-          </p>
-          <p>
-            •{" "}
-            <span className="text-white font-bold underline">
-              Lot Twins (Jumeaux) :
-            </span>{" "}
-            Des coques du même lot peuvent porter des insignes de branches
-            différentes[cite: 165].
-          </p>
-        </div>
-      ) : (
-        <div className="bg-black/30 p-5 rounded-xl border border-amber-900/20 text-base leading-relaxed">
-          <h4 className="text-amber-500 font-black uppercase mb-3">
-            Triangulation Method
-          </h4>
-          <p className="mb-3">
-            •{" "}
-            <span className="text-white font-bold underline">Lotnummer:</span>{" "}
-            Designates a steel heat processed into sheets. Triangulation is
-            required to validate the branch of origin.
-          </p>
-          <p>
-            •{" "}
-            <span className="text-white font-bold underline">
-              Lot Twins:
-            </span>{" "}
-            Shells from the same lot can carry insignia from different
-            branches[cite: 165].
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: "buyers_checklist",
-      title: isFr
-        ? "XIII. Checklist d'Achat"
-        : "XIII. Buyer's Checklist",
-      icon: <ClipboardList size={20} />,
-      content: (
-        <div className="space-y-4">
-          <p className="text-xs italic opacity-60 mb-2">
-            {isFr
-              ? "Auto-évaluation avant achat — cochez chaque critère vérifié sur la pièce. Un outil d'aide personnelle, pas une certification."
-              : "Self-assessment before buying — check each criterion you've verified on the piece. A personal aid, not a certification."}
-          </p>
-          <div className="space-y-3">
-            {CHECKLIST_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => toggleCheck(item.id)}
-                className={`w-full text-left flex items-start gap-3 p-4 rounded-xl border transition-all ${
-                  checklist[item.id]
-                    ? "bg-green-900/20 border-green-700/40"
-                    : "bg-black/30 border-amber-900/20"
-                }`}
-              >
-                {checklist[item.id] ? (
-                  <CheckSquare
-                    size={20}
-                    className="text-green-500 shrink-0 mt-0.5"
-                  />
-                ) : (
-                  <Square
-                    size={20}
-                    className="text-amber-700 shrink-0 mt-0.5"
-                  />
-                )}
-                <span className="text-sm leading-relaxed">
-                  {isFr ? item.fr : item.en}
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className="text-center pt-2 text-xs uppercase font-black tracking-widest text-amber-500">
-            {checkedCount} / {CHECKLIST_ITEMS.length}{" "}
-            {isFr ? "critères vérifiés" : "criteria verified"}
-          </div>
-        </div>
-      ),
-    },
-    {
-      id: "metrology",
-      title: isFr ? "XIV. Table de Métrologie" : "XIV. Metrology Table",
-      icon: <Scale size={20} />,
-      content: (
-        <div className="overflow-x-auto">
-          <table className="w-full text-base border-collapse">
-            <thead>
-              <tr className="text-amber-500 uppercase border-b border-amber-900/30 text-left">
-                <th className="p-2">{isFr ? "Coque" : "Shell"}</th>
-                <th className="p-2">{isFr ? "Tête (cm)" : "Head (cm)"}</th>
-                <th className="p-2">{isFr ? "Poids (g)" : "Weight (g)"}</th>
-              </tr>
-            </thead>
-            <tbody className="text-amber-100/60 italic">
-              {[
-                "62:54/55:880-1000",
-                "64:56/57:920-1070",
-                "66:58/59:1000-1125",
-                "68:60/61:1025-1170",
-              ].map((row) => {
-                const [t, c, p] = row.split(":");
-                return (
-                  <tr key={t} className="border-b border-amber-900/10">
-                    <td className="p-2 font-black text-white">{t}</td>
-                    <td className="p-2">{c}</td>
-                    <td className="p-2">{p}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <div className="mt-5 p-4 bg-amber-900/10 rounded-xl border border-amber-900/30 text-sm italic leading-relaxed">
-            {isFr ? (
-              <>
-                <span className="text-amber-500 font-bold not-italic uppercase text-xs tracking-widest">
-                  L'épreuve de la balance :
-                </span>{" "}
-                l'acier allemand d'époque, d'épaisseur constante (1,1-1,2 mm),
-                donne une coque nue dans une fourchette générale d'environ
-                850 à 1 100 g selon la taille. De nombreuses reproductions
-                modernes utilisent un acier d'épaisseur différente, d'où un
-                poids sensiblement décalé — un test simple et peu coûteux, à
-                utiliser en complément des critères visuels, jamais seul.
-              </>
-            ) : (
-              <>
-                <span className="text-amber-500 font-bold not-italic uppercase text-xs tracking-widest">
-                  The Scale Test:
-                </span>{" "}
-                period German steel, of constant thickness (1.1-1.2 mm),
-                gives a bare shell in a general range of roughly 850 to
-                1,100 g depending on size. Many modern reproductions use
-                steel of a different thickness, resulting in a noticeably
-                different weight — a simple, low-cost test to use alongside
-                visual criteria, never alone.
-              </>
-            )}
-          </div>
-        </div>
-      ),
-    },
+  const currentQuestion = EXPERT_QUIZ[quizIndex];
+  const handleSelectOption = (idx) => {
+    if (selectedOption !== null) return;
+    setSelectedOption(idx);
+    if (idx === currentQuestion.correct) {
+      setQuizScore((s) => s + 1);
+    }
+  };
+
+  const handleNextQuestion = () => {
+    if (quizIndex + 1 < EXPERT_QUIZ.length) {
+      setQuizIndex((i) => i + 1);
+      setSelectedOption(null);
+    } else {
+      setQuizFinished(true);
+      if (quizScore > bestScore) {
+        setBestScore(quizScore);
+        try {
+          localStorage.setItem(QUIZ_BEST_STORAGE_KEY, String(quizScore));
+        } catch {
+          // ignore
+        }
+      }
+    }
+  };
+
+  const restartQuiz = () => {
+    setQuizIndex(0);
+    setSelectedOption(null);
+    setQuizScore(0);
+    setQuizFinished(false);
+  };
+
+  const tabs = [
+    { id: "chapters", label: isFr ? "Encyclopédie" : "Encyclopedia", icon: BookOpen },
+    { id: "factories", label: isFr ? "Fiches Usines" : "Factories", icon: Layers },
+    { id: "tools", label: isFr ? "Outils Terrain" : "Field Tools", icon: Wrench },
+    { id: "quiz", label: isFr ? "Quiz" : "Quiz", icon: Award },
   ];
-
-  const q = query.trim().toLowerCase();
-  const filteredSections = q
-    ? sections.filter((s) => s.title.toLowerCase().includes(q))
-    : sections;
 
   return (
     <div
-      className="min-h-screen relative overflow-hidden"
-      style={{ background: "#1c1a17", color: "#f4f1ea", fontFamily: "'Inter', system-ui, sans-serif" }}
+      style={{
+        minHeight: "100vh",
+        background: colors.background,
+        color: colors.textPrimary,
+        fontFamily: fonts.sans,
+        paddingBottom: 40,
+      }}
     >
-      <div className="relative z-10 p-5 pb-32 max-w-2xl mx-auto h-screen overflow-y-auto custom-scrollbar">
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 20 }}>
-          <button
-            onClick={() => setScreen("home")}
-            className="shrink-0 mt-1 w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95"
-            style={{ background: "#2a2824", border: "1px solid rgba(255,255,255,0.1)" }}
-            aria-label={isFr ? "Retour" : "Back"}
-          >
-            <ArrowLeft size={16} color="#f4f1ea" />
-          </button>
-          <BookOpen color="#c69255" size={30} className="shrink-0 mt-1" />
-          <div>
-            <h2
-              style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "26px", fontWeight: 600, letterSpacing: "-0.01em" }}
+      {/* HEADER STICKY */}
+      <div
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 30,
+          background: "rgba(23, 23, 20, 0.94)",
+          backdropFilter: "blur(10px)",
+          borderBottom: `1px solid ${colors.border}`,
+          padding: "14px 16px 12px",
+        }}
+      >
+        <div style={{ maxWidth: 820, margin: "0 auto" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+            <button
+              onClick={() => setScreen("home")}
+              aria-label={isFr ? "Retour" : "Back"}
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: radii.md,
+                background: colors.surface,
+                border: `1px solid ${colors.border}`,
+                color: colors.textPrimary,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                flexShrink: 0,
+              }}
             >
-              {isFr ? "Base documentaire" : "Documentation base"}
-            </h2>
-            <p style={{ fontSize: "13px", color: "#9a9893", marginTop: 4 }}>
-              {isFr
-                ? "Recherchez dans la base historique des casques, fabricants, marquages et variantes."
-                : "Search the historical base of helmets, manufacturers, markings and variants."}
-            </p>
+              <ArrowLeft size={18} />
+            </button>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <h1
+                style={{
+                  fontFamily: fonts.serif,
+                  fontSize: 24,
+                  fontWeight: 700,
+                  margin: 0,
+                  lineHeight: 1.1,
+                  color: colors.textPrimary,
+                }}
+              >
+                {isFr ? "Manuel de l'Expert" : "Expert Handbook"}
+              </h1>
+              <p
+                style={{
+                  margin: "2px 0 0",
+                  fontSize: 11,
+                  letterSpacing: "0.08em",
+                  textTransform: "uppercase",
+                  color: colors.accentLight,
+                }}
+              >
+                {isFr
+                  ? "Encyclopédie 1934–1945 • 15 Chapitres • Hors-ligne"
+                  : "1934–1945 Encyclopedia • 15 Chapters • Offline"}
+              </p>
+            </div>
+            <button
+              onClick={() => setGlossaryOpen(true)}
+              style={{
+                padding: "8px 11px",
+                borderRadius: radii.pill,
+                background: colors.surface,
+                border: `1px solid ${colors.border}`,
+                color: colors.textPrimary,
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: "pointer",
+                flexShrink: 0,
+              }}
+            >
+              {isFr ? "Glossaire" : "Glossary"}
+            </button>
+            <button
+              onClick={() => setScreen("compare")}
+              style={{
+                padding: "8px 12px",
+                borderRadius: radii.pill,
+                background: colors.surfaceElevated,
+                border: `1px solid ${colors.accent}`,
+                color: colors.accentLight,
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                flexShrink: 0,
+              }}
+            >
+              <ExternalLink size={13} />
+              {isFr ? "Étalons" : "Refs"}
+            </button>
+          </div>
+
+          {/* 4 ONGLETS SEGMENTÉS */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(4, 1fr)",
+              gap: 6,
+              background: colors.backgroundSecondary,
+              padding: 4,
+              borderRadius: radii.md,
+              border: `1px solid ${colors.border}`,
+            }}
+          >
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
+                    padding: "9px 6px",
+                    borderRadius: 9,
+                    border: "none",
+                    cursor: "pointer",
+                    fontSize: 11.5,
+                    fontWeight: active ? 700 : 500,
+                    background: active ? colors.accent : "transparent",
+                    color: active ? "#171714" : colors.textSecondary,
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  <Icon size={14} />
+                  <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
+      </div>
 
-        <div
-          style={{ display: "flex", alignItems: "center", gap: 8, background: "#2a2824", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, height: 44, padding: "0 14px", marginBottom: 24 }}
-        >
-          <Search size={16} strokeWidth={1.75} color="#8e8c87" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={isFr ? "Modèle, fabricant, code de lot..." : "Model, manufacturer, lot code..."}
-            style={{ flex: 1, background: "transparent", border: "none", outline: "none", color: "#f4f1ea", fontSize: "14px" }}
-          />
-        </div>
+      {/* CONTENU PRINCIPAL */}
+      <div style={{ maxWidth: 820, margin: "0 auto", padding: "16px 16px 32px" }}>
+        {/* ================= ONGLET 1 : ENCYCLOPÉDIE (15 CHAPITRES) ================= */}
+        {activeTab === "chapters" && (
+          <div>
+            {/* Barre de recherche */}
+            <div style={{ position: "relative", marginBottom: 12 }}>
+              <Search
+                size={16}
+                color={colors.textSecondary}
+                style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }}
+              />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && query.trim()) setSearchHistory(saveSearchHistory("hl_handbook_history_v2", query, 5)); }}
+                placeholder={
+                  isFr
+                    ? "Rechercher : Zaponlack, Big Foot, 7187, RBNr, thermographie..."
+                    : "Search: Zaponlack, Big Foot, 7187, RBNr, thermography..."
+                }
+                style={{
+                  width: "100%",
+                  boxSizing: "border-box",
+                  padding: "12px 14px 12px 40px",
+                  borderRadius: radii.md,
+                  background: colors.surface,
+                  border: `1px solid ${colors.border}`,
+                  color: colors.textPrimary,
+                  fontSize: 13.5,
+                  outline: "none",
+                }}
+              />
+            </div>
 
-        <div className="space-y-4">
-          {filteredSections.length === 0 && (
-            <p style={{ fontSize: "13px", color: "#9a9893", textAlign: "center", padding: "24px 0" }}>
-              {isFr ? "Aucune section ne correspond à cette recherche." : "No section matches this search."}
-            </p>
-          )}
-          {filteredSections.map((section) => (
-            <div
-              key={section.id}
-              style={{ background: "#2a2824", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 16, overflow: "hidden" }}
-            >
-              <button
-                onClick={() => toggleSection(section.id)}
-                className="transition-all duration-200 active:scale-[0.99]"
-                style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "20px", textAlign: "left" }}
+            {/* Historique des recherches récentes */}
+            {searchHistory.length > 0 && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  overflowX: "auto",
+                  paddingBottom: 8,
+                  marginBottom: 4,
+                }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ color: "#c69255" }}>{section.icon}</span>
-                  <span style={{ fontWeight: 600, fontSize: "14px", color: "#f4f1ea" }}>{section.title}</span>
-                </div>
-                {openSection === section.id ? (
-                  <ChevronUp size={18} color="#9a9893" />
-                ) : (
-                  <ChevronDown size={18} color="#9a9893" />
-                )}
-              </button>
-              {openSection === section.id && (
-                <div
-                  className="p-6 pt-0 text-base leading-relaxed"
-                  style={{ borderTop: "1px solid rgba(255,255,255,0.1)", color: "#c8c5be" }}
+                <span style={{ fontSize: 11, color: colors.textTertiary, whiteSpace: "nowrap" }}>
+                  {isFr ? "Récent :" : "Recent:"}
+                </span>
+                {searchHistory.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => setQuery(term)}
+                    style={{
+                      padding: "4px 10px",
+                      borderRadius: radii.pill,
+                      background: colors.surfaceSecondary,
+                      border: `1px solid ${colors.border}`,
+                      color: colors.textSecondary,
+                      fontSize: 11,
+                      whiteSpace: "nowrap",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {term}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchHistory([]);
+                    try {
+                      localStorage.removeItem("hl_handbook_history_v2");
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  style={{
+                    padding: "4px 8px",
+                    background: "transparent",
+                    border: "none",
+                    color: colors.textTertiary,
+                    fontSize: 11,
+                    whiteSpace: "nowrap",
+                    cursor: "pointer",
+                  }}
                 >
-                  {section.content}
+                  {isFr ? "Effacer" : "Clear"}
+                </button>
+              </div>
+            )}
+
+            {/* Filtres thématiques */}
+            <div
+              style={{
+                display: "flex",
+                gap: 8,
+                overflowX: "auto",
+                paddingBottom: 8,
+                marginBottom: 14,
+              }}
+            >
+              {ENCYCLOPEDIA_CATEGORIES.map((cat) => {
+                const active = category === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => setCategory(cat.id)}
+                    style={{
+                      padding: "7px 14px",
+                      borderRadius: radii.pill,
+                      border: `1px solid ${active ? colors.accent : colors.border}`,
+                      background: active ? colors.accent : colors.surface,
+                      color: active ? "#171714" : colors.textSecondary,
+                      fontSize: 12,
+                      fontWeight: active ? 700 : 500,
+                      whiteSpace: "nowrap",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {isFr ? cat.labelFr : cat.labelEn}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Liste des chapitres en accordéons progressifs */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {filteredChapters.length === 0 && (
+                <div
+                  style={{
+                    padding: 24,
+                    textAlign: "center",
+                    borderRadius: radii.md,
+                    background: colors.surface,
+                    border: `1px solid ${colors.border}`,
+                    color: colors.textSecondary,
+                    fontSize: 13,
+                  }}
+                >
+                  {isFr
+                    ? "Aucun chapitre ne correspond à cette recherche."
+                    : "No chapter matches this search."}
                 </div>
               )}
-            </div>
-          ))}
-        </div>
 
-        <div className="mt-8 p-5 rounded-2xl text-center" style={{ background: "#2a2824", border: "1px solid rgba(255,255,255,0.1)" }}>
-          <p className="text-xs uppercase tracking-widest" style={{ color: "#6e6c68" }}>
-            Helmet Legends Forensic Database v4.1 — Reference Sources
-          </p>
-        </div>
+              {filteredChapters.map((ch) => {
+                const isOpen = openChapter === ch.id;
+                const calloutStyle = ch.callout ? getAlertPalette(ch.callout.type) : null;
+                return (
+                  <div
+                    key={ch.id}
+                    style={{
+                      borderRadius: radii.md,
+                      background: colors.surface,
+                      border: `1px solid ${isOpen ? colors.accent : colors.border}`,
+                      overflow: "hidden",
+                    }}
+                  >
+                    <button
+                      onClick={() => setOpenChapter(isOpen ? null : ch.id)}
+                      style={{
+                        width: "100%",
+                        textAlign: "left",
+                        padding: "14px 16px",
+                        background: "transparent",
+                        border: "none",
+                        color: colors.textPrimary,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "flex-start",
+                        justifyContent: "space-between",
+                        gap: 12,
+                      }}
+                    >
+                      <div style={{ flex: 1 }}>
+                        <span
+                          style={{
+                            display: "inline-block",
+                            fontSize: 10,
+                            fontWeight: 700,
+                            letterSpacing: "0.08em",
+                            textTransform: "uppercase",
+                            color: colors.accentLight,
+                            marginBottom: 4,
+                          }}
+                        >
+                          {ch.number}
+                        </span>
+                        <h2
+                          style={{
+                            margin: 0,
+                            fontFamily: fonts.serif,
+                            fontSize: 19,
+                            fontWeight: 700,
+                            lineHeight: 1.2,
+                            color: colors.textPrimary,
+                          }}
+                        >
+                          {isFr ? ch.title : ch.titleEn}
+                        </h2>
+                        {!isOpen && (
+                          <p
+                            style={{
+                              margin: "6px 0 0",
+                              fontSize: 12.5,
+                              lineHeight: 1.45,
+                              color: colors.textSecondary,
+                            }}
+                          >
+                            {ch.summary}
+                          </p>
+                        )}
+                      </div>
+                      <span style={{ color: colors.accentLight, paddingTop: 4 }}>
+                        {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                      </span>
+                    </button>
+
+                    {isOpen && (
+                      <div
+                        style={{
+                          padding: "0 16px 16px",
+                          borderTop: `1px solid ${colors.border}`,
+                        }}
+                      >
+                        {/* Niveau 1 : L'essentiel en 10s */}
+                        <div
+                          style={{
+                            marginTop: 14,
+                            padding: 12,
+                            borderRadius: 10,
+                            background: colors.surfaceElevated,
+                            border: `1px solid ${colors.border}`,
+                          }}
+                        >
+                          <div
+                            style={{
+                              fontSize: 10.5,
+                              fontWeight: 700,
+                              textTransform: "uppercase",
+                              letterSpacing: "0.07em",
+                              color: colors.accentLight,
+                              marginBottom: 8,
+                            }}
+                          >
+                            {isFr ? "L'essentiel en 10 secondes" : "Key Takeaways"}
+                          </div>
+                          <ul
+                            style={{
+                              margin: 0,
+                              paddingLeft: 18,
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: 5,
+                              fontSize: 13,
+                              lineHeight: 1.45,
+                              color: colors.textPrimary,
+                            }}
+                          >
+                            {ch.tldr.map((item, idx) => (
+                              <li key={idx}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        {/* Niveau 2 : Détails & matrices */}
+                        {ch.sections.map((sec, sIdx) => (
+                          <div key={sIdx} style={{ marginTop: 16 }}>
+                            <h3
+                              style={{
+                                margin: "0 0 8px",
+                                fontSize: 13.5,
+                                fontWeight: 700,
+                                color: colors.accentLight,
+                              }}
+                            >
+                              {sec.heading}
+                            </h3>
+
+                            {sec.points && (
+                              <ul
+                                style={{
+                                  margin: 0,
+                                  paddingLeft: 18,
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  gap: 6,
+                                  fontSize: 13,
+                                  lineHeight: 1.5,
+                                  color: colors.textSecondary,
+                                }}
+                              >
+                                {sec.points.map((pt, pIdx) => (
+                                  <li key={pIdx}>{pt}</li>
+                                ))}
+                              </ul>
+                            )}
+
+                            {sec.table && (
+                              <div style={{ overflowX: "auto", marginTop: 6 }}>
+                                <table
+                                  style={{
+                                    width: "100%",
+                                    borderCollapse: "collapse",
+                                    fontSize: 12,
+                                    background: colors.backgroundSecondary,
+                                    borderRadius: 8,
+                                    overflow: "hidden",
+                                  }}
+                                >
+                                  <thead>
+                                    <tr>
+                                      {sec.table.headers.map((h, hIdx) => (
+                                        <th
+                                          key={hIdx}
+                                          style={{
+                                            textAlign: "left",
+                                            padding: "8px 10px",
+                                            borderBottom: `1px solid ${colors.border}`,
+                                            color: colors.accentLight,
+                                            fontWeight: 700,
+                                            whiteSpace: "nowrap",
+                                          }}
+                                        >
+                                          {h}
+                                        </th>
+                                      ))}
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {sec.table.rows.map((row, rIdx) => (
+                                      <tr key={rIdx}>
+                                        {row.map((cell, cIdx) => (
+                                          <td
+                                            key={cIdx}
+                                            style={{
+                                              padding: "8px 10px",
+                                              borderBottom: `1px solid rgba(68,65,58,0.45)`,
+                                              color:
+                                                cIdx === 0
+                                                  ? colors.textPrimary
+                                                  : colors.textSecondary,
+                                              fontWeight: cIdx === 0 ? 600 : 400,
+                                              verticalAlign: "top",
+                                              lineHeight: 1.4,
+                                            }}
+                                          >
+                                            {cell}
+                                          </td>
+                                        ))}
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+
+                        {/* Niveau 3 : Encart alerte / point d'expert */}
+                        {ch.callout && calloutStyle && (
+                          <div
+                            style={{
+                              marginTop: 16,
+                              padding: 12,
+                              borderRadius: 10,
+                              background: calloutStyle.bg,
+                              border: `1px solid ${calloutStyle.border}`,
+                              display: "flex",
+                              gap: 10,
+                              alignItems: "flex-start",
+                            }}
+                          >
+                            <calloutStyle.Icon
+                              size={18}
+                              color={calloutStyle.color}
+                              style={{ flexShrink: 0, marginTop: 2 }}
+                            />
+                            <div>
+                              <div
+                                style={{
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                  color: calloutStyle.color,
+                                  marginBottom: 4,
+                                }}
+                              >
+                                {ch.callout.title}
+                              </div>
+                              <p
+                                style={{
+                                  margin: 0,
+                                  fontSize: 12.5,
+                                  lineHeight: 1.45,
+                                  color: colors.textPrimary,
+                                }}
+                              >
+                                {ch.callout.text}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Annexe C — Sources & Bibliographie */}
+            <div
+              style={{
+                marginTop: 20,
+                padding: 16,
+                borderRadius: radii.md,
+                background: colors.surfaceSecondary,
+                border: `1px solid ${colors.border}`,
+              }}
+            >
+              <h3
+                style={{
+                  margin: "0 0 8px",
+                  fontFamily: fonts.serif,
+                  fontSize: 18,
+                  color: colors.accentLight,
+                }}
+              >
+                {isFr
+                  ? "Annexe C — Sources scientifiques & bibliographie"
+                  : "Annex C — Scientific Sources & Bibliography"}
+              </h3>
+              <p style={{ margin: "0 0 10px", fontSize: 12.5, color: colors.textSecondary, lineHeight: 1.45 }}>
+                {ANNEX_C_SOURCES.lotWarning}
+              </p>
+              <ul
+                style={{
+                  margin: 0,
+                  paddingLeft: 18,
+                  fontSize: 12,
+                  color: colors.textSecondary,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 4,
+                }}
+              >
+                {ANNEX_C_SOURCES.references.map((ref, idx) => (
+                  <li key={idx}>{ref}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+
+        {/* ================= ONGLET 2 : FICHES USINES (ANNEXES A & B) ================= */}
+        {activeTab === "factories" && (
+          <div>
+            <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+              <button
+                onClick={() => setFactoryBranch("heer")}
+                style={{
+                  flex: 1,
+                  padding: "10px 12px",
+                  borderRadius: radii.md,
+                  border: `1px solid ${factoryBranch === "heer" ? colors.accent : colors.border}`,
+                  background: factoryBranch === "heer" ? colors.accent : colors.surface,
+                  color: factoryBranch === "heer" ? "#171714" : colors.textPrimary,
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                {isFr ? "Annexe A — Heer (5 usines)" : "Annex A — Heer (5 factories)"}
+              </button>
+              <button
+                onClick={() => setFactoryBranch("luftwaffe")}
+                style={{
+                  flex: 1,
+                  padding: "10px 12px",
+                  borderRadius: radii.md,
+                  border: `1px solid ${factoryBranch === "luftwaffe" ? colors.accent : colors.border}`,
+                  background: factoryBranch === "luftwaffe" ? colors.accent : colors.surface,
+                  color: factoryBranch === "luftwaffe" ? "#171714" : colors.textPrimary,
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                {isFr ? "Annexe B — Luftwaffe (5 variantes)" : "Annex B — Luftwaffe (5 variants)"}
+              </button>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {(factoryBranch === "heer" ? ANNEX_A_HEER : ANNEX_B_LUFTWAFFE).map((card) => (
+                <div
+                  key={card.id}
+                  style={{
+                    borderRadius: radii.md,
+                    background: colors.surface,
+                    border: `1px solid ${colors.border}`,
+                    padding: 16,
+                  }}
+                >
+                  <div style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 12 }}>
+                    <img
+                      src={ASSET_MAP[card.assetKey]}
+                      alt={card.style}
+                      style={{
+                        width: 68,
+                        height: 68,
+                        objectFit: "cover",
+                        borderRadius: 10,
+                        border: `1px solid ${colors.border}`,
+                        background: "#111",
+                        flexShrink: 0,
+                      }}
+                    />
+                    <div style={{ flex: 1 }}>
+                      <span
+                        style={{
+                          fontSize: 10.5,
+                          fontWeight: 700,
+                          textTransform: "uppercase",
+                          letterSpacing: "0.08em",
+                          color: colors.accentLight,
+                        }}
+                      >
+                        {card.code} • {card.branch}
+                      </span>
+                      <h3
+                        style={{
+                          margin: "2px 0",
+                          fontFamily: fonts.serif,
+                          fontSize: 20,
+                          color: colors.textPrimary,
+                        }}
+                      >
+                        {card.style}
+                      </h3>
+                      <p style={{ margin: 0, fontSize: 12, color: colors.textSecondary }}>
+                        {card.factory}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* L'œil de l'expert */}
+                  <div
+                    style={{
+                      padding: 12,
+                      borderRadius: 10,
+                      background: colors.surfaceElevated,
+                      border: `1px solid ${colors.border}`,
+                      marginBottom: 12,
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: 10.5,
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.07em",
+                        color: colors.accentLight,
+                        marginBottom: 4,
+                      }}
+                    >
+                      {isFr ? "L'œil de l'expert" : "Expert's Eye"}
+                    </div>
+                    <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: colors.textPrimary }}>
+                      {card.eye}
+                    </p>
+                  </div>
+
+                  {/* Tableau de spécifications */}
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {card.specs.map(([label, val], i) => (
+                      <div
+                        key={i}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          gap: 12,
+                          paddingTop: 6,
+                          borderTop: `1px solid rgba(68,65,58,0.5)`,
+                          fontSize: 12.5,
+                        }}
+                      >
+                        <span style={{ color: colors.textSecondary, fontWeight: 600, minWidth: 130 }}>
+                          {label}
+                        </span>
+                        <span style={{ color: colors.textPrimary, textAlign: "right", flex: 1 }}>
+                          {val}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ================= ONGLET 3 : OUTILS TERRAIN ================= */}
+        {activeTab === "tools" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            {/* OUTIL 1 : CHECKLIST D'ACHAT (Ch. 11 & 13) */}
+            <div
+              style={{
+                borderRadius: radii.md,
+                background: colors.surface,
+                border: `1px solid ${colors.border}`,
+                padding: 16,
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                <div>
+                  <h2 style={{ margin: 0, fontFamily: fonts.serif, fontSize: 21 }}>
+                    {isFr ? "Checklist d'achat terrain (Ch. 11 & 13)" : "Field Buyer Checklist"}
+                  </h2>
+                  <p style={{ margin: "2px 0 0", fontSize: 12, color: colors.textSecondary }}>
+                    {checkedCount} / {BUYER_CHECKLIST.length}{" "}
+                    {isFr ? "points contrôlés (sauvegardé hors-ligne)" : "items checked (saved offline)"}
+                  </p>
+                </div>
+                {checkedCount > 0 && (
+                  <button
+                    onClick={resetChecklist}
+                    style={{
+                      padding: "6px 10px",
+                      borderRadius: 8,
+                      background: colors.surfaceElevated,
+                      border: `1px solid ${colors.border}`,
+                      color: colors.textSecondary,
+                      fontSize: 11,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 5,
+                    }}
+                  >
+                    <RotateCcw size={12} /> {isFr ? "Effacer" : "Reset"}
+                  </button>
+                )}
+              </div>
+
+              {/* Barre de progression */}
+              <div
+                style={{
+                  height: 6,
+                  borderRadius: radii.pill,
+                  background: colors.backgroundSecondary,
+                  overflow: "hidden",
+                  marginBottom: 14,
+                }}
+              >
+                <div
+                  style={{
+                    height: "100%",
+                    width: `${(checkedCount / BUYER_CHECKLIST.length) * 100}%`,
+                    background: checkedCount === BUYER_CHECKLIST.length ? colors.success : colors.accent,
+                    transition: "width 0.2s ease",
+                  }}
+                />
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {BUYER_CHECKLIST.map((item) => {
+                  const checked = !!checklist[item.id];
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => toggleCheck(item.id)}
+                      style={{
+                        width: "100%",
+                        textAlign: "left",
+                        padding: "10px 12px",
+                        borderRadius: 10,
+                        background: checked ? colors.successBg : colors.backgroundSecondary,
+                        border: `1px solid ${checked ? colors.successBorder : colors.border}`,
+                        display: "flex",
+                        gap: 10,
+                        alignItems: "flex-start",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <span style={{ color: checked ? colors.success : colors.textSecondary, marginTop: 2 }}>
+                        {checked ? <CheckSquare size={17} /> : <Square size={17} />}
+                      </span>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                          <span
+                            style={{
+                              fontSize: 13,
+                              fontWeight: 600,
+                              color: colors.textPrimary,
+                              textDecoration: checked ? "line-through" : "none",
+                            }}
+                          >
+                            {item.title}
+                          </span>
+                          <span style={{ fontSize: 10.5, color: colors.accentLight, whiteSpace: "nowrap" }}>
+                            {item.ch}
+                          </span>
+                        </div>
+                        <p style={{ margin: "3px 0 0", fontSize: 12, color: colors.textSecondary, lineHeight: 1.4 }}>
+                          {item.desc}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* OUTIL 2 : TEST TONING (HEER JAUNI) VS KRIEGSMARINE */}
+            <div
+              style={{
+                borderRadius: radii.md,
+                background: colors.surface,
+                border: `1px solid ${colors.border}`,
+                padding: 16,
+              }}
+            >
+              <h2 style={{ margin: "0 0 4px", fontFamily: fonts.serif, fontSize: 21 }}>
+                {isFr ? "Test : Vrai Kriegsmarine ou Heer jauni (Toning) ?" : "Test: Real KM or Toned Heer?"}
+              </h2>
+              <p style={{ margin: "0 0 14px", fontSize: 12, color: colors.textSecondary }}>
+                {isFr
+                  ? "Protocole croisé des Chapitres 4.3, 6.2, 6.3 et 12.2 (loupe x20 + UV 365 nm)."
+                  : "Cross-check protocol from Chapters 4.3, 6.2, 6.3 & 12.2."}
+              </p>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>
+                    Usine estampillée
+                  </label>
+                  <select
+                    value={toningState.manufacturer}
+                    onChange={(e) => setToningState((s) => ({ ...s, manufacturer: e.target.value }))}
+                    style={{
+                      width: "100%",
+                      padding: 10,
+                      borderRadius: 8,
+                      background: colors.backgroundSecondary,
+                      border: `1px solid ${colors.border}`,
+                      color: colors.textPrimary,
+                      fontSize: 13,
+                    }}
+                  >
+                    <option value="ET">ET / ckl (Thale)</option>
+                    <option value="EF">EF (Fulda)</option>
+                    <option value="Q">Q (Quist, Esslingen)</option>
+                    <option value="SE">SE / hkp (Lauter)</option>
+                    <option value="NS">NS (Schwerte)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>
+                    Modèle de coque
+                  </label>
+                  <select
+                    value={toningState.model}
+                    onChange={(e) => setToningState((s) => ({ ...s, model: e.target.value }))}
+                    style={{
+                      width: "100%",
+                      padding: 10,
+                      borderRadius: 8,
+                      background: colors.backgroundSecondary,
+                      border: `1px solid ${colors.border}`,
+                      color: colors.textPrimary,
+                      fontSize: 13,
+                    }}
+                  >
+                    <option value="M35">M35</option>
+                    <option value="M40">M40</option>
+                    <option value="M42">M42</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>
+                    Loupe x20 : grains argentés sous rayure ?
+                  </label>
+                  <select
+                    value={toningState.silverSpecs}
+                    onChange={(e) => setToningState((s) => ({ ...s, silverSpecs: e.target.value }))}
+                    style={{
+                      width: "100%",
+                      padding: 10,
+                      borderRadius: 8,
+                      background: colors.backgroundSecondary,
+                      border: `1px solid ${colors.border}`,
+                      color: colors.textPrimary,
+                      fontSize: 13,
+                    }}
+                  >
+                    <option value="no">Non — or homogène dans la masse</option>
+                    <option value="yes">Oui — paillettes argentées visibles</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>
+                    Lampe UV 365 nm sur vernis
+                  </label>
+                  <select
+                    value={toningState.uvGlow}
+                    onChange={(e) => setToningState((s) => ({ ...s, uvGlow: e.target.value }))}
+                    style={{
+                      width: "100%",
+                      padding: 10,
+                      borderRadius: 8,
+                      background: colors.backgroundSecondary,
+                      border: `1px solid ${colors.border}`,
+                      color: colors.textPrimary,
+                      fontSize: 13,
+                    }}
+                  >
+                    <option value="no">Inerte / olive terne (Zaponlack)</option>
+                    <option value="yes">Flash bleu / blanc laiteux</option>
+                  </select>
+                </div>
+              </div>
+
+              {toningState.manufacturer === "Q" && (
+                <div style={{ marginBottom: 12 }}>
+                  <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>
+                    Graphisme observé sur Quist
+                  </label>
+                  <select
+                    value={toningState.ridgeOrStyle}
+                    onChange={(e) => setToningState((s) => ({ ...s, ridgeOrStyle: e.target.value }))}
+                    style={{
+                      width: "100%",
+                      padding: 10,
+                      borderRadius: 8,
+                      background: colors.backgroundSecondary,
+                      border: `1px solid ${colors.border}`,
+                      color: colors.textPrimary,
+                      fontSize: 13,
+                    }}
+                  >
+                    <option value="standard">Style ET (avec liseré Ridge)</option>
+                    <option value="bigfoot">Style « Big Foot » (tête plate / grosses serres)</option>
+                  </select>
+                </div>
+              )}
+
+              {(() => {
+                const pal = getAlertPalette(toningResult.severity);
+                return (
+                  <div
+                    style={{
+                      padding: 12,
+                      borderRadius: 10,
+                      background: pal.bg,
+                      border: `1px solid ${pal.border}`,
+                    }}
+                  >
+                    <div style={{ fontSize: 13, fontWeight: 700, color: pal.color, marginBottom: 4 }}>
+                      {toningResult.verdict}
+                    </div>
+                    <p style={{ margin: 0, fontSize: 12.5, color: colors.textPrimary, lineHeight: 1.45 }}>
+                      {toningResult.detail}
+                    </p>
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* OUTIL 3 : DÉCODEUR RBNr (Ch. 9.3 & 12.4) */}
+            <div
+              style={{
+                borderRadius: radii.md,
+                background: colors.surface,
+                border: `1px solid ${colors.border}`,
+                padding: 16,
+              }}
+            >
+              <h2 style={{ margin: "0 0 4px", fontFamily: fonts.serif, fontSize: 21 }}>
+                {isFr ? "Décodeur RBNr — Jugulaires & Textiles (Ch. 9.3)" : "RBNr Decoder"}
+              </h2>
+              <p style={{ margin: "0 0 12px", fontSize: 12, color: colors.textSecondary }}>
+                Format crypté introduit fin 1942 : <strong style={{ color: colors.accentLight }}>0/XXXX/YYYY</strong> (ex. 0/0390/0204).
+              </p>
+
+              <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10, marginBottom: 12 }}>
+                <input
+                  type="text"
+                  value={rbnrInput}
+                  onChange={(e) => setRbnrInput(e.target.value)}
+                  placeholder="Ex: 0/0390/0204"
+                  style={{
+                    padding: 11,
+                    borderRadius: 8,
+                    background: colors.backgroundSecondary,
+                    border: `1px solid ${colors.border}`,
+                    color: colors.textPrimary,
+                    fontSize: 13.5,
+                  }}
+                />
+                <input
+                  type="number"
+                  value={rbnrYear}
+                  onChange={(e) => setRbnrYear(e.target.value)}
+                  placeholder="Année (opt.)"
+                  style={{
+                    padding: 11,
+                    borderRadius: 8,
+                    background: colors.backgroundSecondary,
+                    border: `1px solid ${colors.border}`,
+                    color: colors.textPrimary,
+                    fontSize: 13.5,
+                  }}
+                />
+              </div>
+
+              {rbnrResult && (() => {
+                const pal = getAlertPalette(rbnrResult.severity);
+                return (
+                  <div
+                    style={{
+                      padding: 12,
+                      borderRadius: 10,
+                      background: pal.bg,
+                      border: `1px solid ${pal.border}`,
+                    }}
+                  >
+                    <div style={{ fontSize: 13, fontWeight: 700, color: pal.color, marginBottom: 4 }}>
+                      {rbnrResult.title}
+                    </div>
+                    <p style={{ margin: 0, fontSize: 12.5, color: colors.textPrimary, lineHeight: 1.45 }}>
+                      {rbnrResult.message}
+                    </p>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        )}
+
+        {/* ================= ONGLET 4 : QUIZ ŒIL DE L'EXPERT ================= */}
+        {activeTab === "quiz" && (
+          <div
+            style={{
+              borderRadius: radii.md,
+              background: colors.surface,
+              border: `1px solid ${colors.border}`,
+              padding: 18,
+            }}
+          >
+            {!quizFinished ? (
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: colors.accentLight, textTransform: "uppercase" }}>
+                    Question {quizIndex + 1} / {EXPERT_QUIZ.length} • {currentQuestion.chapter}
+                  </span>
+                  <span style={{ fontSize: 12, color: colors.textSecondary }}>
+                    Score : <strong style={{ color: colors.textPrimary }}>{quizScore}</strong>
+                    {bestScore > 0 && ` (Record : ${bestScore}/${EXPERT_QUIZ.length})`}
+                  </span>
+                </div>
+
+                {currentQuestion.assetKey && ASSET_MAP[currentQuestion.assetKey] && (
+                  <div
+                    style={{
+                      marginBottom: 14,
+                      borderRadius: 10,
+                      overflow: "hidden",
+                      background: colors.backgroundSecondary,
+                      border: `1px solid ${colors.border}`,
+                      height: 150,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: 10,
+                    }}
+                  >
+                    <img
+                      src={ASSET_MAP[currentQuestion.assetKey]}
+                      alt="Illustration expertise"
+                      style={{ maxHeight: "100%", maxWidth: "100%", objectFit: "contain" }}
+                    />
+                  </div>
+                )}
+
+                <h2 style={{ margin: "0 0 14px", fontFamily: fonts.serif, fontSize: 21, lineHeight: 1.3 }}>
+                  {currentQuestion.question}
+                </h2>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  {currentQuestion.options.map((opt, idx) => {
+                    const isPicked = selectedOption === idx;
+                    const isCorrect = idx === currentQuestion.correct;
+                    let bg = colors.backgroundSecondary;
+                    let border = colors.border;
+                    if (selectedOption !== null) {
+                      if (isCorrect) {
+                        bg = colors.successBg;
+                        border = colors.successBorder;
+                      } else if (isPicked) {
+                        bg = colors.errorBg;
+                        border = colors.errorBorder;
+                      }
+                    }
+                    return (
+                      <button
+                        key={idx}
+                        onClick={() => handleSelectOption(idx)}
+                        style={{
+                          textAlign: "left",
+                          padding: "12px 14px",
+                          borderRadius: 10,
+                          background: bg,
+                          border: `1px solid ${border}`,
+                          color: colors.textPrimary,
+                          fontSize: 13,
+                          lineHeight: 1.4,
+                          cursor: selectedOption === null ? "pointer" : "default",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: 10,
+                        }}
+                      >
+                        <span>{opt}</span>
+                        {selectedOption !== null && isCorrect && (
+                          <CheckCircle2 size={17} color={colors.success} style={{ flexShrink: 0 }} />
+                        )}
+                        {selectedOption !== null && isPicked && !isCorrect && (
+                          <XCircle size={17} color={colors.error} style={{ flexShrink: 0 }} />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {selectedOption !== null && (
+                  <div style={{ marginTop: 14 }}>
+                    <div
+                      style={{
+                        padding: 12,
+                        borderRadius: 10,
+                        background: colors.surfaceElevated,
+                        border: `1px solid ${colors.border}`,
+                        fontSize: 12.5,
+                        lineHeight: 1.45,
+                        color: colors.textPrimary,
+                        marginBottom: 12,
+                      }}
+                    >
+                      <strong style={{ color: colors.accentLight }}>Explication ({currentQuestion.chapter}) : </strong>
+                      {currentQuestion.explanation}
+                    </div>
+                    <button
+                      onClick={handleNextQuestion}
+                      style={{
+                        width: "100%",
+                        padding: "12px 16px",
+                        borderRadius: radii.md,
+                        background: colors.accent,
+                        border: "none",
+                        color: "#171714",
+                        fontWeight: 700,
+                        fontSize: 13.5,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {quizIndex + 1 < EXPERT_QUIZ.length
+                        ? isFr ? "Question suivante →" : "Next question →"
+                        : isFr ? "Voir le bilan final" : "See final score"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div style={{ textAlign: "center", padding: "16px 8px" }}>
+                <Sparkles size={32} color={colors.accentLight} style={{ margin: "0 auto 10px" }} />
+                <h2 style={{ margin: "0 0 6px", fontFamily: fonts.serif, fontSize: 26 }}>
+                  Score : {quizScore} / {EXPERT_QUIZ.length}
+                </h2>
+                <p style={{ margin: "0 0 18px", fontSize: 13.5, color: colors.textSecondary }}>
+                  {quizScore >= 8
+                    ? "Excellent œil d'expert : vous maîtrisez les matrices industrielles et les pièges forensiques."
+                    : quizScore >= 5
+                    ? "Bon socle technique : revoyez les chapitres 6, 7 et 12 pour déjouer les faux les plus pointus."
+                    : "Parcourez les 15 chapitres et les Fiches Usines puis relancez le quiz."}
+                </p>
+                <button
+                  onClick={restartQuiz}
+                  style={{
+                    padding: "12px 22px",
+                    borderRadius: radii.md,
+                    background: colors.accent,
+                    border: "none",
+                    color: "#171714",
+                    fontWeight: 700,
+                    fontSize: 13.5,
+                    cursor: "pointer",
+                  }}
+                >
+                  {isFr ? "Recommencer le quiz" : "Restart quiz"}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
-      <style>{`.custom-scrollbar::-webkit-scrollbar { width: 6px; } .custom-scrollbar::-webkit-scrollbar-track { background: transparent; } .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(198, 146, 85, 0.3); border-radius: 10px; }`}</style>
+      <GlossaryModal
+        isOpen={glossaryOpen}
+        onClose={() => setGlossaryOpen(false)}
+        onJumpToChapter={(chapterId) => {
+          setActiveTab("chapters");
+          setCategory("all");
+          setQuery("");
+          setOpenChapter(chapterId);
+        }}
+      />
     </div>
   );
 };

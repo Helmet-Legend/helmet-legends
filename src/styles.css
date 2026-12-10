@@ -100,3 +100,13 @@ button {
   font-family: sans-serif;
   text-align: center;
 }
+
+/* Optimisation mobile Android / PWA (Audit V2) */
+html,
+body {
+  background-color: var(--hl-charcoal);
+  color: var(--hl-ivory);
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+}

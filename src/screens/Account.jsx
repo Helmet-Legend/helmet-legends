@@ -23,6 +23,7 @@ import {
   getCurrentPushSubscription,
 } from "../utils/push";
 import { colors } from "../styles/tokens";
+import BottomNav from "../components/BottomNav";
 import PrimaryButton from "../components/PrimaryButton";
 import SecondaryButton from "../components/SecondaryButton";
 
@@ -219,7 +220,7 @@ export default function Account({ setScreen, lang, setLang, user, profile, onCha
   return (
     <div
       className="h-screen overflow-y-auto"
-      style={{ background: colors.background, color: colors.textPrimary, fontFamily: colors.fontSans, paddingBottom: "40px" }}
+      style={{ background: colors.background, color: colors.textPrimary, fontFamily: colors.fontSans, paddingBottom: "88px" }}
     >
       <div style={{ padding: "20px 20px 14px", display: "flex", alignItems: "center", gap: 10 }}>
         <button
@@ -401,6 +402,7 @@ export default function Account({ setScreen, lang, setLang, user, profile, onCha
           </div>
         )}
       </div>
+      {setScreen && <BottomNav active="account" onNavigate={setScreen} />}
     </div>
   );
 }

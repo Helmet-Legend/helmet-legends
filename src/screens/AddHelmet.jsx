@@ -160,6 +160,8 @@ const labelStyle = {
   marginBottom: 6,
 };
 
+const ADD_DRAFT_STORAGE_KEY = "hl_add_helmet_draft_v3";
+
 export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
   const t = translations[lang].add;
   const isFr = lang === "fr";
@@ -290,6 +292,39 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
   );
   const [uploading, setUploading] = useState({});
   const [saving, setSaving] = useState(false);
+  const [savedDraft, setSavedDraft] = useState(() => {
+    if (helmet?.id) return null;
+    try {
+      const raw = localStorage.getItem(ADD_DRAFT_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && (parsed.model || parsed.manufacturer || parsed.lotNumber) ? parsed : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    if (helmet?.id) return;
+    if (!current.model && !current.manufacturer && !current.lotNumber && !current.description) return;
+    try {
+      localStorage.setItem(ADD_DRAFT_STORAGE_KEY, JSON.stringify(current));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [current, helmet]);
+
+  const completenessPct = Math.round(
+    ([
+      current.model,
+      current.manufacturer,
+      current.lotNumber,
+      current.branch,
+      current.images?.main,
+    ].filter(Boolean).length /
+      5) *
+      100
+  );
   // --- MODE RAPIDE PAR DÉFAUT (friction d'activation) ---
   // Au premier ajout, seul le modèle est requis (seule colonne NOT NULL
   // en base) : on replie les champs avancés par défaut pour ne montrer
@@ -353,6 +388,7 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
 
   // Sauvegarde — délègue à App.js via onSave (évite le double upsert)
   const handleSave = async () => {
+    if (saving) return;
     setSaving(true);
     try {
       if (onSave)
@@ -360,6 +396,7 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
           ...current,
           expertiseMessage: getExpertise(current, lang),
         });
+      try { localStorage.removeItem(ADD_DRAFT_STORAGE_KEY); } catch {}
       setScreen("registry");
     } catch (error) {
       alert((isFr ? "Erreur sauvegarde : " : "Save error: ") + error.message);
@@ -394,6 +431,46 @@ export default function AddHelmet({ setScreen, onSave, helmet, lang }) {
         >
           <X size={16} color={colors.textPrimary} />
         </button>
+      </div>
+
+      {savedDraft && !helmet?.id && (
+        <div style={{ background: colors.surface, border: `1px solid ${colors.accent}`, borderRadius: 12, padding: 14, marginBottom: 18 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 5 }}>
+            {isFr ? "Un brouillon a été retrouvé" : "A saved draft was found"}
+          </div>
+          <div style={{ color: colors.textSecondary, fontSize: 12, marginBottom: 12 }}>
+            {isFr ? "Souhaitez-vous reprendre votre saisie précédente ?" : "Would you like to continue your previous entry?"}
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button type="button" onClick={() => { setCurrent(savedDraft); setSavedDraft(null); }}
+              style={{ flex: 1, padding: "10px 12px", borderRadius: 8, background: colors.accent, color: colors.background, fontWeight: 700, fontSize: 12 }}>
+              {isFr ? "Reprendre le brouillon" : "Restore draft"}
+            </button>
+            <button type="button" onClick={() => { setSavedDraft(null); try { localStorage.removeItem(ADD_DRAFT_STORAGE_KEY); } catch {} }}
+              style={{ padding: "10px 12px", borderRadius: 8, background: colors.surfaceElevated, color: colors.textSecondary, fontSize: 12 }}>
+              {isFr ? "Ignorer" : "Discard"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div style={{ marginBottom: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: colors.textSecondary, marginBottom: 5 }}>
+          <span>{isFr ? "Complétude de la fiche" : "Record completeness"}</span>
+          <strong style={{ color: completenessPct === 100 ? colors.success : colors.accentLight }}>
+            {completenessPct}%
+          </strong>
+        </div>
+        <div style={{ height: 4, borderRadius: 9999, background: colors.surface, overflow: "hidden" }}>
+          <div
+            style={{
+              width: `${completenessPct}%`,
+              height: "100%",
+              background: completenessPct === 100 ? colors.success : colors.accent,
+              transition: "width 0.2s ease",
+            }}
+          />
+        </div>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>

@@ -23,7 +23,7 @@
   ],
   "start_url": "/",
   "display": "standalone",
-  "theme_color": "#1a1812",
-  "background_color": "#1a1812",
+  "theme_color": "#171714",
+  "background_color": "#171714",
   "orientation": "portrait"
 }
