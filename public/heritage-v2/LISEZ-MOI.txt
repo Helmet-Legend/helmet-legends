@@ -1,0 +1,13 @@
+Helmet Legends — Heritage 2.0 (Projet modulaire)
+================================================
+
+Contenu de l'archive :
+- index.html      : Structure HTML et icônes SVG
+- styles.css      : Feuille de style Heritage 2.0 (mobile-first & desktop)
+- data.js         : Corpus complet des 15 chapitres de l'encyclopédie
+- app.js          : Logique applicative (navigation, Atelier ID, comparateur, galerie zoom, registre + JSON)
+- assets/*.webp   : 14 visuels optimisés en WebP et dédupliqués
+
+Utilisation :
+- Pour un déploiement web (Vercel, Netlify, GitHub Pages) : déposez simplement le dossier tel quel.
+- Pour un usage 100 % hors ligne sur Android en un seul fichier : utilisez le fichier autonome helmet-legends-heritage-v2-autonome.html fourni séparément.
