@@ -139,8 +139,8 @@ export default function Home({
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           <div
             style={{
-              width: 36,
-              height: 36,
+              width: 64,
+              height: 64,
               borderRadius: "50%",
               background: colors.surface,
               border: `1px solid ${colors.border}`,
@@ -150,15 +150,15 @@ export default function Home({
               flexShrink: 0,
             }}
           >
-            <img src={logoHelmetIcon} alt="Helmet Legends" style={{ width: 22, height: 22, objectFit: "contain" }} />
+            <img src={logoHelmetIcon} alt="Helmet Legends" style={{ width: 44, height: 44, objectFit: "contain" }} />
           </div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontFamily: colors.fontSerif, fontSize: "16px", fontWeight: 700, letterSpacing: "0.04em", whiteSpace: "nowrap" }}>
+            <div style={{ fontFamily: colors.fontSerif, fontSize: "19px", fontWeight: 700, letterSpacing: "0.04em", whiteSpace: "nowrap" }}>
               HELMET LEGENDS
             </div>
             <div
               style={{
-                fontSize: "8px",
+                fontSize: "9px",
                 letterSpacing: "0.08em",
                 color: colors.textSecondary,
                 textTransform: "uppercase",
