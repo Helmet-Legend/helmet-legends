@@ -60,6 +60,21 @@ const ASSET_MAP = {
   m42HeroImg,
 };
 
+// Illustration des chapitres : réutilise les visuels déjà présents dans
+// ASSET_MAP (mêmes fichiers déjà utilisés ailleurs dans ce fichier — fiches
+// fabricants, quiz) plutôt que d'en introduire de nouveaux. Seuls les
+// chapitres pour lesquels un visuel pertinent existe déjà en ont un ; les
+// autres restent illustrés par l'icône de catégorie uniquement.
+const CHAPTER_IMAGE_KEY = {
+  ch1: "m35HeroImg",
+  ch2bis: "m40HeroImg",
+  ch4: "etHeerImg",
+  ch5: "luftDroptailImg",
+  ch6: "etKMImg",
+  ch7: "etSSImg",
+  ch8: "nsPolizeiImg",
+};
+
 const CHECKLIST_STORAGE_KEY = "hl_encyclopedia_checklist_v2";
 const QUIZ_BEST_STORAGE_KEY = "hl_encyclopedia_quiz_best_v2";
 
@@ -557,6 +572,7 @@ const Handbook = ({ setScreen, lang }) => {
                   {filteredChapters.map((ch) => {
                     const visual = CATEGORY_VISUALS[ch.category] || CATEGORY_VISUALS.coques;
                     const VisualIcon = visual.Icon;
+                    const chImg = CHAPTER_IMAGE_KEY[ch.id] && ASSET_MAP[CHAPTER_IMAGE_KEY[ch.id]];
                     return (
                       <button
                         key={ch.id}
@@ -577,22 +593,39 @@ const Handbook = ({ setScreen, lang }) => {
                           gap: 8,
                         }}
                       >
-                        <div
-                          style={{
-                            width: 34,
-                            height: 34,
-                            borderRadius: 9,
-                            background: visual.bg,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
-                          <VisualIcon size={17} color={visual.color} />
-                        </div>
+                        {chImg ? (
+                          <img
+                            src={chImg}
+                            alt=""
+                            style={{
+                              width: "100%",
+                              height: 72,
+                              objectFit: "cover",
+                              borderRadius: 9,
+                              marginBottom: 2,
+                            }}
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              width: 34,
+                              height: 34,
+                              borderRadius: 9,
+                              background: visual.bg,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            <VisualIcon size={17} color={visual.color} />
+                          </div>
+                        )}
                         <div>
                           <div
                             style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 5,
                               fontSize: 9.5,
                               fontWeight: 700,
                               letterSpacing: "0.06em",
@@ -601,6 +634,7 @@ const Handbook = ({ setScreen, lang }) => {
                               marginBottom: 3,
                             }}
                           >
+                            {chImg && <VisualIcon size={11} color={visual.color} />}
                             {ch.number}
                           </div>
                           <h3
@@ -640,6 +674,7 @@ const Handbook = ({ setScreen, lang }) => {
             {openedChapter && (() => {
               const visual = CATEGORY_VISUALS[openedChapter.category] || CATEGORY_VISUALS.coques;
               const VisualIcon = visual.Icon;
+              const chImg = CHAPTER_IMAGE_KEY[openedChapter.id] && ASSET_MAP[CHAPTER_IMAGE_KEY[openedChapter.id]];
               const calloutStyle = openedChapter.callout ? getAlertPalette(openedChapter.callout.type) : null;
               const tablesCount = openedChapter.sections.filter((s) => s.table).length;
               const catIdx = filteredChapters.findIndex((c) => c.id === openedChapter.id);
@@ -674,6 +709,13 @@ const Handbook = ({ setScreen, lang }) => {
                   </button>
 
                   <div style={{ borderRadius: radii.md, overflow: "hidden", border: `1px solid ${colors.border}` }}>
+                    {chImg && (
+                      <img
+                        src={chImg}
+                        alt=""
+                        style={{ width: "100%", height: 150, objectFit: "cover", display: "block" }}
+                      />
+                    )}
                     {/* Bandeau coloré par catégorie */}
                     <div
                       style={{
