@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { supabase } from "./supabaseClient";
 import { logEvent } from "./utils/analytics";
 import Home from "./screens/Home";
+import ErrorBoundary from "./components/ErrorBoundary";
 import Registry from "./screens/Registry";
 import Stats from "./screens/Stats";
 import AddHelmet from "./screens/AddHelmet";
@@ -397,7 +398,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#2a2822]">
-      {renderScreen()}
+      <ErrorBoundary>{renderScreen()}</ErrorBoundary>
     </div>
   );
 }

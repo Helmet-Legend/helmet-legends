@@ -1,31 +1,28 @@
-import React, { useState, useRef } from "react";
-// --- IMPORT DU FOND ---
-import monFondExpert from "../assets/helmet-bg.webp";
+import React, { useState, useRef, useMemo } from "react";
 import {
-  X,
+  ArrowLeft,
   Upload,
   ZoomIn,
-  ShieldCheck,
+  ZoomOut,
   RefreshCw,
-  Cpu,
-  Target,
   Wand2,
+  Cpu,
+  Layers,
+  Columns,
+  SlidersHorizontal,
+  AlertTriangle,
+  Info,
+  BookOpen,
   CheckCircle2,
-  AlertCircle,
   Clock,
-  ArrowLeft,
 } from "lucide-react";
-
-// Assure-toi que ce fichier existe dans ton dossier config
 import { AUTHENTIC_DECALS } from "../config/decals";
 import { COMPARATOR_ENABLED } from "../config/features";
+import { colors, fonts, radii } from "../styles/tokens";
 
-// Taille de la grille utilisée pour la comparaison structurelle (SSIM)
 const SAMPLE_SIZE = 48;
+const BRANCH_FILTERS = ["Tous", "Heer", "Luftwaffe", "Kriegsmarine", "Waffen-SS", "Polizei"];
 
-// Applique un étirement de contraste réel (min-max) à une image, en se
-// basant sur sa luminance — corrige les écarts d'exposition entre la
-// photo de l'utilisateur et la référence en studio.
 const applyAutoContrast = (dataUrl) =>
   new Promise((resolve) => {
     const img = new Image();
@@ -48,15 +45,12 @@ const applyAutoContrast = (dataUrl) =>
         const range = Math.max(max - min, 1);
         for (let i = 0; i < px.length; i += 4) {
           for (let c = 0; c < 3; c++) {
-            px[i + c] = Math.min(
-              255,
-              Math.max(0, ((px[i + c] - min) / range) * 255)
-            );
+            px[i + c] = Math.min(255, Math.max(0, ((px[i + c] - min) / range) * 255));
           }
         }
         ctx.putImageData(imageData, 0, 0);
         resolve(canvas.toDataURL("image/jpeg", 0.92));
-      } catch (e) {
+      } catch {
         resolve(dataUrl);
       }
     };
@@ -64,536 +58,927 @@ const applyAutoContrast = (dataUrl) =>
     img.src = dataUrl;
   });
 
-// Extrait, dans une petite grille NxN, exactement la zone actuellement
-// visible à l'écran (celle que l'utilisateur a cadrée/zoomée), en
-// recalculant l'inverse de la mise en page "object-contain" + du zoom/pan
-// partagé entre les deux images.
-const extractVisibleCrop = (boxEl, imgEl, zoom, position) => {
-  const canvas = document.createElement("canvas");
-  canvas.width = SAMPLE_SIZE;
-  canvas.height = SAMPLE_SIZE;
-  const ctx = canvas.getContext("2d");
-  if (!boxEl || !imgEl || !imgEl.naturalWidth) return canvas;
-
-  const cw = boxEl.clientWidth;
-  const ch = boxEl.clientHeight;
-  const iw = imgEl.naturalWidth;
-  const ih = imgEl.naturalHeight;
-  if (!cw || !ch) return canvas;
-
-  const s = Math.min(cw / iw, ch / ih);
-  const fx = (cw - iw * s) / 2;
-  const fy = (ch - ih * s) / 2;
-  const ccx = cw / 2;
-  const ccy = ch / 2;
-
-  const toSource = (screenX, screenY) => {
-    const localX = ccx + (screenX - ccx - position.x) / zoom;
-    const localY = ccy + (screenY - ccy - position.y) / zoom;
-    return { x: (localX - fx) / s, y: (localY - fy) / s };
+const computeSimpleSSIM = (imgA, imgB) => {
+  if (!imgA || !imgB || !imgA.naturalWidth || !imgB.naturalWidth) return null;
+  const toGray = (img) => {
+    const c = document.createElement("canvas");
+    c.width = SAMPLE_SIZE;
+    c.height = SAMPLE_SIZE;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(img, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
+    const data = ctx.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data;
+    const out = new Float32Array(SAMPLE_SIZE * SAMPLE_SIZE);
+    for (let i = 0; i < out.length; i++) {
+      out[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+    }
+    return out;
   };
-
-  const p0 = toSource(0, 0);
-  const p1 = toSource(cw, ch);
-
-  const sx = Math.max(0, Math.min(p0.x, p1.x));
-  const sy = Math.max(0, Math.min(p0.y, p1.y));
-  const sw = Math.min(iw - sx, Math.abs(p1.x - p0.x));
-  const sh = Math.min(ih - sy, Math.abs(p1.y - p0.y));
-  if (sw <= 0 || sh <= 0) return canvas;
-
-  ctx.drawImage(imgEl, sx, sy, sw, sh, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
-  return canvas;
-};
-
-const toGrayscaleArray = (canvas) => {
-  const ctx = canvas.getContext("2d");
-  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const gray = new Float64Array(canvas.width * canvas.height);
-  for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-    gray[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  try {
+    const a = toGray(imgA);
+    const b = toGray(imgB);
+    const n = a.length;
+    let ma = 0;
+    let mb = 0;
+    for (let i = 0; i < n; i++) {
+      ma += a[i];
+      mb += b[i];
+    }
+    ma /= n;
+    mb /= n;
+    let va = 0;
+    let vb = 0;
+    let cov = 0;
+    for (let i = 0; i < n; i++) {
+      const da = a[i] - ma;
+      const db = b[i] - mb;
+      va += da * da;
+      vb += db * db;
+      cov += da * db;
+    }
+    va /= n;
+    vb /= n;
+    cov /= n;
+    const C1 = 6.5025;
+    const C2 = 58.5225;
+    const ssim = ((2 * ma * mb + C1) * (2 * cov + C2)) / ((ma * ma + mb * mb + C1) * (va + vb + C2));
+    return Math.round(Math.max(0, Math.min(1, (ssim + 1) / 2)) * 100);
+  } catch {
+    return null;
   }
-  return gray;
-};
-
-// Indice de similarité structurelle (SSIM), calculé globalement sur la
-// grille échantillonnée — même métrique que celle utilisée pour comparer
-// des images en traitement du signal. 1 = identique, 0 = sans rapport.
-const computeSSIM = (a, b) => {
-  const n = a.length;
-  let meanA = 0;
-  let meanB = 0;
-  for (let i = 0; i < n; i++) {
-    meanA += a[i];
-    meanB += b[i];
-  }
-  meanA /= n;
-  meanB /= n;
-
-  let varA = 0;
-  let varB = 0;
-  let covAB = 0;
-  for (let i = 0; i < n; i++) {
-    const da = a[i] - meanA;
-    const db = b[i] - meanB;
-    varA += da * da;
-    varB += db * db;
-    covAB += da * db;
-  }
-  varA /= n - 1;
-  varB /= n - 1;
-  covAB /= n - 1;
-
-  const C1 = (0.01 * 255) ** 2;
-  const C2 = (0.03 * 255) ** 2;
-  const ssim =
-    ((2 * meanA * meanB + C1) * (2 * covAB + C2)) /
-    ((meanA ** 2 + meanB ** 2 + C1) * (varA + varB + C2));
-
-  return Math.max(0, Math.min(1, ssim));
 };
 
 export default function Compare({ setScreen, lang }) {
   const isFr = lang === "fr";
+
+  const [branchFilter, setBranchFilter] = useState("Tous");
+  const [refDecal, setRefDecal] = useState(AUTHENTIC_DECALS[0]);
+  const [compareSource, setCompareSource] = useState("photo"); // photo | reference
+  const [secondRefDecal, setSecondRefDecal] = useState(AUTHENTIC_DECALS[3] || AUTHENTIC_DECALS[1]);
   const [userImg, setUserImg] = useState(null);
-  const [refImg, setRefImg] = useState(AUTHENTIC_DECALS[0]);
-  const [, setFileInfo] = useState(null);
-
-  // ÉTATS DE COMPARAISON
-  const [isOptimizing, setIsOptimizing] = useState(false);
-  const [optimizationStep, setOptimizationStep] = useState("");
-  const [isOptimized, setIsOptimized] = useState(false);
-  const [isScanning, setIsScanning] = useState(false);
-  const [aiResult, setAiResult] = useState(null);
-
-  // ÉTATS NAVIGATION (Synchronisée)
+  const [viewMode, setViewMode] = useState("side"); // side | overlay | slider
+  const [opacity, setOpacity] = useState(50);
+  const [sliderPos, setSliderPos] = useState(50);
   const [zoom, setZoom] = useState(1);
-  const [position, setPosition] = useState({ x: 0, y: 0 });
-  const isDragging = useRef(false);
-  const startPos = useRef({ x: 0, y: 0 });
+  const [isOptimized, setIsOptimized] = useState(false);
+  const [ssimScore, setSsimScore] = useState(null);
+  const [showExpertCard, setShowExpertCard] = useState(true);
 
-  // RÉFÉRENCES DOM (pour extraire la zone actuellement cadrée)
-  const refBoxRef = useRef(null);
-  const refImgElRef = useRef(null);
-  const userBoxRef = useRef(null);
-  const userImgElRef = useRef(null);
+  const refImgEl = useRef(null);
+  const targetImgEl = useRef(null);
 
-  // GESTION IMPORTATION
-  const handleUserUpload = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setFileInfo({
-        size: (file.size / 1024 / 1024).toFixed(2) + " MB",
-      });
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setUserImg(reader.result);
-        setIsOptimized(false);
-        setAiResult(null);
-        resetView();
-      };
-      reader.readAsDataURL(file);
-    }
+  const filteredDecals = useMemo(() => {
+    if (branchFilter === "Tous") return AUTHENTIC_DECALS;
+    return AUTHENTIC_DECALS.filter((d) => d.branch === branchFilter);
+  }, [branchFilter]);
+
+  const activeRightSrc = compareSource === "photo" ? userImg : secondRefDecal?.img;
+
+  const handleUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setUserImg(ev.target.result);
+      setCompareSource("photo");
+      setIsOptimized(false);
+      setSsimScore(null);
+    };
+    reader.readAsDataURL(file);
   };
 
-  // NORMALISATION DE L'IMAGE (étirement de contraste réel)
-  const runOpticalOptimization = () => {
+  const handleAutoContrast = async () => {
     if (!userImg) return;
-    setIsOptimizing(true);
-    setOptimizationStep(isFr ? "Lecture de l'image..." : "Reading image...");
-
-    setTimeout(() => {
-      setOptimizationStep(
-        isFr ? "Normalisation du contraste..." : "Normalizing contrast..."
-      );
-      applyAutoContrast(userImg).then((enhanced) => {
-        setUserImg(enhanced);
-        setTimeout(() => {
-          setIsOptimizing(false);
-          setIsOptimized(true);
-          setOptimizationStep("");
-        }, 300);
-      });
-    }, 300);
+    const enhanced = await applyAutoContrast(userImg);
+    setUserImg(enhanced);
+    setIsOptimized(true);
   };
 
-  // COMPARAISON STRUCTURELLE (SSIM, calculée localement — aucun serveur)
-  const runAIAnalysis = () => {
-    if (!userImg) return;
-    setIsScanning(true);
-    setAiResult(null);
-
-    // Court délai purement visuel (animation de scan) ; le calcul lui-même
-    // est quasi instantané.
-    setTimeout(() => {
-      const refCanvas = extractVisibleCrop(
-        refBoxRef.current,
-        refImgElRef.current,
-        zoom,
-        position
-      );
-      const userCanvas = extractVisibleCrop(
-        userBoxRef.current,
-        userImgElRef.current,
-        zoom,
-        position
-      );
-      const score = Math.round(
-        computeSSIM(toGrayscaleArray(refCanvas), toGrayscaleArray(userCanvas)) *
-          100
-      );
-      setIsScanning(false);
-      setAiResult({
-        score,
-        verdict:
-          score >= 75
-            ? isFr
-              ? "Similitude élevée"
-              : "High similarity"
-            : score >= 50
-            ? isFr
-              ? "Similitude modérée"
-              : "Moderate similarity"
-            : isFr
-            ? "Similitude faible"
-            : "Low similarity",
-      });
-    }, 700);
-  };
-
-  // LOGIQUE DE MOUVEMENT
-  const onStart = (e) => {
-    isDragging.current = true;
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    startPos.current = { x: clientX - position.x, y: clientY - position.y };
-  };
-
-  const onMove = (e) => {
-    if (!isDragging.current) return;
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    setPosition({
-      x: clientX - startPos.current.x,
-      y: clientY - startPos.current.y,
-    });
-  };
-
-  const onEnd = () => {
-    isDragging.current = false;
-  };
-  const resetView = () => {
-    setZoom(1);
-    setPosition({ x: 0, y: 0 });
+  const handleRunSSIM = () => {
+    const score = computeSimpleSSIM(refImgEl.current, targetImgEl.current);
+    setSsimScore(score);
   };
 
   if (!COMPARATOR_ENABLED) {
     return (
       <div
-        className="h-screen overflow-y-auto bg-[#1a1812] font-serif text-[#d0c7a8] relative flex flex-col items-center justify-center p-6 text-center"
         style={{
-          backgroundImage: `url(${monFondExpert})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
+          minHeight: "100vh",
+          background: colors.background,
+          color: colors.textPrimary,
+          fontFamily: fonts.sans,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 24,
+          textAlign: "center",
         }}
       >
-        <div className="absolute inset-0 bg-black/70" />
-        <div className="relative z-10 max-w-sm">
-          <Clock size={48} className="mx-auto mb-4 text-amber-500 opacity-70" />
-          <h2 className="text-lg font-black uppercase italic tracking-tighter text-[#f0ede0] mb-3">
-            {isFr ? "Comparateur temporairement suspendu" : "Comparator temporarily suspended"}
-          </h2>
-          <p className="text-xs italic opacity-70 leading-relaxed mb-8">
-            {isFr
-              ? "Les photos de référence utilisées par cet outil proviennent de sources externes dont nous clarifions actuellement les droits d'usage. Le comparateur sera réactivé dès que ce point sera réglé."
-              : "The reference photos used by this tool come from external sources whose usage rights we're currently clarifying. The comparator will be reactivated once this is resolved."}
-          </p>
-          <button
-            onClick={() => setScreen("home")}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-amber-900/40 rounded-full border border-amber-700/50 text-amber-500 hover:bg-amber-600 hover:text-black transition-all text-[10px] font-black uppercase tracking-widest"
-          >
-            <ArrowLeft size={16} />
-            {isFr ? "Retour à l'accueil" : "Back to home"}
-          </button>
-        </div>
+        <Clock size={36} color={colors.accentLight} style={{ marginBottom: 12 }} />
+        <h1 style={{ fontFamily: fonts.serif, fontSize: 26, margin: "0 0 8px" }}>
+          {isFr ? "Comparateur temporairement suspendu" : "Comparator temporarily unavailable"}
+        </h1>
+        <p style={{ maxWidth: 420, fontSize: 13, color: colors.textSecondary, margin: "0 0 18px" }}>
+          {isFr
+            ? "Activez COMPARATOR_ENABLED dans src/config/features.js pour afficher la bibliothèque d'étalons."
+            : "Enable COMPARATOR_ENABLED in src/config/features.js to use the reference decal library."}
+        </p>
+        <button
+          onClick={() => setScreen("home")}
+          style={{
+            padding: "11px 18px",
+            borderRadius: radii.md,
+            background: colors.accent,
+            border: "none",
+            color: "#171714",
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
+        >
+          {isFr ? "Retour à l'accueil" : "Back to home"}
+        </button>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#1a1812] text-[#d0c7a8] font-serif relative overflow-hidden flex flex-col select-none touch-none">
-      {/* FOND D'ÉCRAN FIXE */}
+    <div
+      style={{
+        minHeight: "100vh",
+        background: colors.background,
+        color: colors.textPrimary,
+        fontFamily: fonts.sans,
+        paddingBottom: 40,
+      }}
+    >
+      {/* HEADER STICKY */}
       <div
-        className="fixed inset-0 z-0 bg-cover bg-center pointer-events-none"
         style={{
-          backgroundImage: `url(${monFondExpert})`,
-          filter: "brightness(0.2) blur(8px)",
+          position: "sticky",
+          top: 0,
+          zIndex: 30,
+          background: "rgba(23, 23, 20, 0.94)",
+          backdropFilter: "blur(10px)",
+          borderBottom: `1px solid ${colors.border}`,
+          padding: "14px 16px",
         }}
-      ></div>
-
-      <div className="relative z-10 p-4 flex flex-col h-screen max-w-2xl mx-auto w-full">
-        {/* HEADER FIXE */}
-        <div className="flex items-center justify-between mb-6 border-b-2 border-amber-800 pb-4 backdrop-blur-md bg-black/20 p-4 rounded-t-2xl shrink-0 shadow-xl">
-          <div className="flex items-center gap-3">
-            <Target className="text-amber-500 animate-pulse" size={28} />
-            <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white">
-              {isFr ? "Banc d'Optique" : "Optical Bench"}
-            </h2>
-          </div>
+      >
+        <div
+          style={{
+            maxWidth: 820,
+            margin: "0 auto",
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+          }}
+        >
           <button
             onClick={() => setScreen("home")}
-            className="p-2 bg-amber-900/40 rounded-full border border-amber-700/50 text-amber-500 active:scale-90 transition-transform"
+            aria-label={isFr ? "Retour" : "Back"}
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: radii.md,
+              background: colors.surface,
+              border: `1px solid ${colors.border}`,
+              color: colors.textPrimary,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+              flexShrink: 0,
+            }}
           >
-            <X size={24} />
+            <ArrowLeft size={18} />
           </button>
-        </div>
-
-        {/* ZONE SCROLLABLE DE L'ANALYSE */}
-        <div className="flex-grow overflow-y-auto pb-20 custom-scrollbar pr-1">
-          {/* SÉLECTEUR DE RÉFÉRENCE */}
-          <div className="mb-6">
-            <label className="text-[10px] font-black text-amber-600 uppercase mb-2 block tracking-[0.3em]">
-              {isFr ? "Référence Authentique" : "Authentic Reference"}
-            </label>
-            <select
-              className="w-full bg-black/60 backdrop-blur-md border-2 border-amber-900/30 p-4 rounded-2xl text-sm font-bold text-amber-500 outline-none focus:border-amber-500 transition-all shadow-lg"
-              onChange={(e) =>
-                setRefImg(AUTHENTIC_DECALS.find((d) => d.id === e.target.value))
-              }
+          <div style={{ flex: 1 }}>
+            <h1 style={{ margin: 0, fontFamily: fonts.serif, fontSize: 23, lineHeight: 1.1 }}>
+              {isFr ? "Comparateur d'Insignes Étalons" : "Reference Decal Comparator"}
+            </h1>
+            <p
+              style={{
+                margin: "2px 0 0",
+                fontSize: 11,
+                textTransform: "uppercase",
+                letterSpacing: "0.08em",
+                color: colors.accentLight,
+              }}
             >
-              {AUTHENTIC_DECALS.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {(isFr ? d.name : d.nameEn || d.name).toUpperCase()}
-                </option>
-              ))}
-            </select>
+              {AUTHENTIC_DECALS.length}{" "}
+              {isFr ? "étalons • Côte-à-côte, Superposition & Rideau" : "references • Side, Overlay & Slider"}
+            </p>
           </div>
-
-          {/* ZONE DE COMPARAISON (Hauteur fixe pour le scan) */}
-          <div
-            className="h-[60vh] grid grid-rows-2 gap-4 relative cursor-grab active:cursor-grabbing shrink-0 mb-8"
-            onMouseDown={onStart}
-            onMouseMove={onMove}
-            onMouseUp={onEnd}
-            onMouseLeave={onEnd}
-            onTouchStart={onStart}
-            onTouchMove={onMove}
-            onTouchEnd={onEnd}
+          <button
+            onClick={() => setScreen("handbook")}
+            style={{
+              padding: "8px 12px",
+              borderRadius: radii.pill,
+              background: colors.surfaceElevated,
+              border: `1px solid ${colors.border}`,
+              color: colors.accentLight,
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+            }}
           >
-            {/* OVERLAY NORMALISATION */}
-            {isOptimizing && (
-              <div className="absolute inset-0 z-50 bg-black/80 backdrop-blur-md flex flex-col items-center justify-center rounded-3xl">
-                <Wand2
-                  className="text-amber-500 animate-bounce mb-6"
-                  size={64}
-                />
-                <p className="text-amber-500 font-black uppercase italic text-xl animate-pulse tracking-widest">
-                  {optimizationStep}
-                </p>
-              </div>
-            )}
-
-            {/* SCAN VISUEL (animation) */}
-            {isScanning && (
-              <div className="absolute inset-0 z-50 pointer-events-none">
-                <div className="w-full h-1.5 bg-amber-400 shadow-[0_0_30px_#f59e0b] absolute top-0 animate-scan"></div>
-              </div>
-            )}
-
-            {/* IMAGE RÉFÉRENCE */}
-            <div
-              ref={refBoxRef}
-              className="relative bg-black rounded-[2.5rem] overflow-hidden border-2 border-green-900/40 shadow-2xl"
-            >
-              <div className="absolute top-4 left-4 z-10 bg-green-900/80 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border border-green-500/50">
-                {isFr ? "Référence" : "Reference"}
-              </div>
-              <div
-                className="w-full h-full"
-                style={{
-                  transform: `translate(${position.x}px, ${position.y}px) scale(${zoom})`,
-                  transformOrigin: "center",
-                }}
-              >
-                <img
-                  ref={refImgElRef}
-                  src={refImg.img}
-                  crossOrigin="anonymous"
-                  className="w-full h-full object-contain pointer-events-none opacity-90"
-                  alt="Ref"
-                />
-              </div>
-            </div>
-
-            {/* IMAGE UTILISATEUR */}
-            <div
-              ref={userBoxRef}
-              className={`relative bg-black rounded-[2.5rem] overflow-hidden border-2 transition-all duration-700 shadow-2xl ${
-                isOptimized
-                  ? "border-green-500/60 shadow-[0_0_30px_rgba(34,197,94,0.1)]"
-                  : "border-amber-600/30"
-              }`}
-            >
-              <div className="absolute top-4 left-4 z-10 bg-amber-900/80 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border border-amber-500/50">
-                {isFr ? "Votre Photo" : "Your Photo"}
-              </div>
-              {!userImg ? (
-                <label className="flex flex-col items-center justify-center h-full cursor-pointer hover:bg-amber-900/10 transition-colors">
-                  <Upload
-                    size={48}
-                    className="text-amber-500 opacity-20 mb-4"
-                  />
-                  <span className="text-xs font-black uppercase text-amber-500 opacity-40 italic">
-                    {isFr ? "Charger l'insigne" : "Upload the insignia"}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleUserUpload}
-                  />
-                </label>
-              ) : (
-                <div
-                  className="w-full h-full"
-                  style={{
-                    transform: `translate(${position.x}px, ${position.y}px) scale(${zoom})`,
-                    transformOrigin: "center",
-                  }}
-                >
-                  <img
-                    ref={userImgElRef}
-                    src={userImg}
-                    crossOrigin="anonymous"
-                    className="w-full h-full object-contain pointer-events-none"
-                    alt="User"
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* PANNEAU DE CONTRÔLE ET RÉSULTATS AGRANDIS */}
-          <div className="p-8 bg-black/60 backdrop-blur-xl rounded-[3rem] border-2 border-amber-900/30 shadow-[0_20px_50px_rgba(0,0,0,0.5)] border-t-amber-700/50">
-            {!aiResult ? (
-              <div className="space-y-8">
-                <div className="flex gap-4">
-                  {!isOptimized ? (
-                    <button
-                      onClick={runOpticalOptimization}
-                      disabled={!userImg || isOptimizing}
-                      className="flex-grow py-6 bg-amber-600 text-black rounded-3xl font-black uppercase italic tracking-tighter hover:bg-amber-500 disabled:opacity-20 active:scale-95 transition-all text-xl shadow-xl border-b-4 border-amber-800"
-                    >
-                      {isFr ? "Normaliser le contraste" : "Normalize contrast"}
-                    </button>
-                  ) : (
-                    <button
-                      onClick={runAIAnalysis}
-                      disabled={isScanning}
-                      className="flex-grow py-6 bg-green-600 text-white rounded-3xl font-black uppercase italic tracking-tighter animate-pulse shadow-xl border-b-4 border-green-800 text-xl"
-                    >
-                      {isFr ? "Comparer les deux images" : "Compare both images"}
-                    </button>
-                  )}
-                  <button
-                    onClick={() => {
-                      setUserImg(null);
-                      setIsOptimized(false);
-                      setAiResult(null);
-                    }}
-                    className="p-6 bg-amber-900/30 rounded-3xl border border-amber-700/50 text-amber-500 active:scale-90 transition-all"
-                  >
-                    <RefreshCw size={28} />
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-6">
-                  <ZoomIn size={24} className="text-amber-600" />
-                  <input
-                    type="range"
-                    min="1"
-                    max="5"
-                    step="0.1"
-                    value={zoom}
-                    onChange={(e) => setZoom(parseFloat(e.target.value))}
-                    className="flex-grow h-2 bg-amber-900/50 rounded-lg appearance-none accent-amber-500 cursor-pointer"
-                  />
-                  <span className="text-xl font-black text-amber-500 w-12 italic">
-                    x{zoom.toFixed(1)}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              /* RÉSULTAT DE LA COMPARAISON */
-              <div className="animate-in fade-in zoom-in duration-700 space-y-10">
-                <div className="flex justify-between items-end border-b border-white/10 pb-8">
-                  <div className="flex flex-col gap-3">
-                    <div className="flex items-center gap-4">
-                      {aiResult.score >= 75 ? (
-                        <CheckCircle2 className="text-green-500" size={40} />
-                      ) : (
-                        <AlertCircle className="text-amber-500" size={40} />
-                      )}
-                      <span className="text-4xl font-black uppercase italic text-white tracking-tighter">
-                        {aiResult.verdict}
-                      </span>
-                    </div>
-                    <p className="text-xs text-white/40 uppercase tracking-[0.3em] font-bold ml-[56px]">
-                      {isFr
-                        ? "Similarité visuelle calculée"
-                        : "Computed visual similarity"}
-                    </p>
-                  </div>
-                  <span className="text-8xl font-black text-amber-500 tracking-tighter drop-shadow-[0_0_30px_rgba(245,158,11,0.3)]">
-                    {aiResult.score}%
-                  </span>
-                </div>
-
-                {/* Jauge massive */}
-                <div className="h-6 w-full bg-black/40 rounded-full overflow-hidden shadow-inner border border-white/5">
-                  <div
-                    className="h-full bg-gradient-to-r from-amber-900 via-amber-500 to-green-500 transition-all duration-1500"
-                    style={{ width: `${aiResult.score}%` }}
-                  ></div>
-                </div>
-
-                {/* NOTE MÉTHODOLOGIQUE */}
-                <div className="bg-amber-900/10 border-2 border-amber-900/40 rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden group">
-                  <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-                    <ShieldCheck size={120} />
-                  </div>
-                  <h5 className="text-sm font-black uppercase text-amber-600 mb-6 italic tracking-widest flex items-center gap-3">
-                    <Cpu size={18} /> {isFr ? "Méthode :" : "Method:"}
-                  </h5>
-                  <p className="text-2xl text-amber-100/90 leading-relaxed italic font-medium">
-                    {isFr
-                      ? "Comparaison structurelle (SSIM) entre la zone actuellement cadrée de la référence et celle de votre photo. Ceci est une aide visuelle et ne constitue en aucun cas une certification d'authenticité — seule une expertise physique fait foi."
-                      : "Structural comparison (SSIM) between the currently framed area of the reference and that of your photo. This is a visual aid and does not constitute a certification of authenticity in any way — only a physical expert appraisal is conclusive."}
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => {
-                    setAiResult(null);
-                    setIsOptimized(false);
-                  }}
-                  className="w-full py-6 text-sm font-black uppercase opacity-40 hover:opacity-100 transition-all underline underline-offset-8 decoration-2 tracking-[0.4em] italic"
-                >
-                  {isFr ? "Réinitialiser la comparaison" : "Reset comparison"}
-                </button>
-              </div>
-            )}
-          </div>
+            <BookOpen size={13} />
+            {isFr ? "Manuel" : "Handbook"}
+          </button>
         </div>
       </div>
 
-      <style>{`
-        @keyframes scan { 0% { top: 0; } 100% { top: 100%; } }
-        .animate-scan { animation: scan 2s linear infinite; }
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(217, 119, 6, 0.2); border-radius: 10px; }
-      `}</style>
+      <div style={{ maxWidth: 820, margin: "0 auto", padding: "16px" }}>
+        {/* 1. FILTRES PAR BRANCHE & SÉLECTEUR D'ÉTALON VISUEL */}
+        <div style={{ marginBottom: 14 }}>
+          <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 8 }}>
+            {BRANCH_FILTERS.map((br) => {
+              const active = branchFilter === br;
+              return (
+                <button
+                  key={br}
+                  onClick={() => setBranchFilter(br)}
+                  style={{
+                    padding: "6px 13px",
+                    borderRadius: radii.pill,
+                    border: `1px solid ${active ? colors.accent : colors.border}`,
+                    background: active ? colors.accent : colors.surface,
+                    color: active ? "#171714" : colors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: active ? 700 : 500,
+                    whiteSpace: "nowrap",
+                    cursor: "pointer",
+                  }}
+                >
+                  {br}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Carrousel horizontal des étalons */}
+          <div style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 6 }}>
+            {filteredDecals.map((d) => {
+              const selected = refDecal.id === d.id;
+              return (
+                <button
+                  key={d.id}
+                  onClick={() => {
+                    setRefDecal(d);
+                    setSsimScore(null);
+                  }}
+                  style={{
+                    minWidth: 132,
+                    maxWidth: 132,
+                    padding: 8,
+                    borderRadius: 10,
+                    background: selected ? colors.surfaceElevated : colors.surface,
+                    border: `1.5px solid ${selected ? colors.accent : colors.border}`,
+                    color: colors.textPrimary,
+                    textAlign: "left",
+                    cursor: "pointer",
+                    flexShrink: 0,
+                  }}
+                >
+                  <img
+                    src={d.img}
+                    alt={d.name}
+                    style={{
+                      width: "100%",
+                      height: 68,
+                      objectFit: "cover",
+                      borderRadius: 6,
+                      marginBottom: 6,
+                      background: "#111",
+                    }}
+                  />
+                  <div
+                    style={{
+                      fontSize: 10,
+                      color: colors.accentLight,
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    {d.manufacturer} • {d.branch}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      lineHeight: 1.25,
+                      marginTop: 2,
+                      display: "-webkit-box",
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: "vertical",
+                      overflow: "hidden",
+                    }}
+                  >
+                    {isFr ? d.name : d.nameEn}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 2. SOURCE À COMPARER (MA PHOTO OU ÉTALON VS ÉTALON) */}
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 8,
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: 12,
+            padding: 12,
+            borderRadius: radii.md,
+            background: colors.surface,
+            border: `1px solid ${colors.border}`,
+          }}
+        >
+          <div style={{ display: "flex", gap: 6 }}>
+            <button
+              onClick={() => setCompareSource("photo")}
+              style={{
+                padding: "8px 12px",
+                borderRadius: 8,
+                border: `1px solid ${compareSource === "photo" ? colors.accent : colors.border}`,
+                background: compareSource === "photo" ? colors.accent : colors.backgroundSecondary,
+                color: compareSource === "photo" ? "#171714" : colors.textSecondary,
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              {isFr ? "Étalon vs Ma photo" : "Ref vs My photo"}
+            </button>
+            <button
+              onClick={() => {
+                setCompareSource("reference");
+                setSsimScore(null);
+              }}
+              style={{
+                padding: "8px 12px",
+                borderRadius: 8,
+                border: `1px solid ${compareSource === "reference" ? colors.accent : colors.border}`,
+                background: compareSource === "reference" ? colors.accent : colors.backgroundSecondary,
+                color: compareSource === "reference" ? "#171714" : colors.textSecondary,
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              {isFr ? "Étalon vs Étalon" : "Ref vs Ref"}
+            </button>
+          </div>
+
+          {compareSource === "photo" ? (
+            <label
+              style={{
+                padding: "8px 14px",
+                borderRadius: 8,
+                background: colors.surfaceElevated,
+                border: `1px solid ${colors.accent}`,
+                color: colors.accentLight,
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              <Upload size={14} />
+              {userImg
+                ? isFr ? "Changer la photo" : "Change photo"
+                : isFr ? "Importer ma photo" : "Upload photo"}
+              <input type="file" accept="image/*" onChange={handleUpload} style={{ display: "none" }} />
+            </label>
+          ) : (
+            <select
+              value={secondRefDecal.id}
+              onChange={(e) => {
+                const found = AUTHENTIC_DECALS.find((d) => d.id === e.target.value);
+                if (found) setSecondRefDecal(found);
+                setSsimScore(null);
+              }}
+              style={{
+                padding: "8px 10px",
+                borderRadius: 8,
+                background: colors.backgroundSecondary,
+                border: `1px solid ${colors.border}`,
+                color: colors.textPrimary,
+                fontSize: 12,
+                maxWidth: 260,
+              }}
+            >
+              {AUTHENTIC_DECALS.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {isFr ? d.name : d.nameEn}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        {/* 3. BARRE DE MODES (CÔTE-À-CÔTE / SUPERPOSITION / RIDEAU) + ZOOM */}
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 8,
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: 12,
+          }}
+        >
+          <div style={{ display: "flex", gap: 6 }}>
+            {[
+              { id: "side", label: isFr ? "Côte-à-côte" : "Side", Icon: Columns },
+              { id: "overlay", label: isFr ? "Superposition" : "Overlay", Icon: Layers },
+              { id: "slider", label: isFr ? "Rideau" : "Slider", Icon: SlidersHorizontal },
+            ].map(({ id, label, Icon }) => {
+              const active = viewMode === id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => setViewMode(id)}
+                  style={{
+                    padding: "8px 12px",
+                    borderRadius: 9,
+                    border: `1px solid ${active ? colors.accent : colors.border}`,
+                    background: active ? colors.surfaceElevated : colors.surface,
+                    color: active ? colors.accentLight : colors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Icon size={14} /> {label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <button
+              onClick={() => setZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
+              aria-label="Zoom out"
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 8,
+                background: colors.surface,
+                border: `1px solid ${colors.border}`,
+                color: colors.textPrimary,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+              }}
+            >
+              <ZoomOut size={15} />
+            </button>
+            <span style={{ fontSize: 12, color: colors.textSecondary, minWidth: 42, textAlign: "center" }}>
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              onClick={() => setZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
+              aria-label="Zoom in"
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 8,
+                background: colors.surface,
+                border: `1px solid ${colors.border}`,
+                color: colors.textPrimary,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+              }}
+            >
+              <ZoomIn size={15} />
+            </button>
+            <button
+              onClick={() => setZoom(1)}
+              aria-label="Reset zoom"
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 8,
+                background: colors.surface,
+                border: `1px solid ${colors.border}`,
+                color: colors.textSecondary,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+              }}
+            >
+              <RefreshCw size={14} />
+            </button>
+          </div>
+        </div>
+
+        {/* 4. ZONE DE COMPARAISON */}
+        <div
+          style={{
+            borderRadius: radii.md,
+            background: "#11110e",
+            border: `1px solid ${colors.border}`,
+            padding: 12,
+            marginBottom: 14,
+          }}
+        >
+          {/* Images cachées utilisées pour le calcul SSIM */}
+          <img
+            ref={refImgEl}
+            src={refDecal.img}
+            alt=""
+            crossOrigin="anonymous"
+            style={{ display: "none" }}
+          />
+          {activeRightSrc && (
+            <img
+              ref={targetImgEl}
+              src={activeRightSrc}
+              alt=""
+              crossOrigin="anonymous"
+              style={{ display: "none" }}
+            />
+          )}
+
+          {viewMode === "side" && (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              <div style={{ overflow: "hidden", borderRadius: 8, background: "#090908", height: 240, position: "relative" }}>
+                <span
+                  style={{
+                    position: "absolute",
+                    top: 8,
+                    left: 8,
+                    zIndex: 2,
+                    padding: "3px 8px",
+                    borderRadius: 6,
+                    background: "rgba(23,23,20,0.85)",
+                    border: `1px solid ${colors.accent}`,
+                    color: colors.accentLight,
+                    fontSize: 10,
+                    fontWeight: 700,
+                  }}
+                >
+                  ÉTALON • {refDecal.manufacturer}
+                </span>
+                <img
+                  src={refDecal.img}
+                  alt={refDecal.name}
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "contain",
+                    transform: `scale(${zoom})`,
+                    transition: "transform 0.15s ease",
+                  }}
+                />
+              </div>
+
+              <div
+                style={{
+                  overflow: "hidden",
+                  borderRadius: 8,
+                  background: "#090908",
+                  height: 240,
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <span
+                  style={{
+                    position: "absolute",
+                    top: 8,
+                    left: 8,
+                    zIndex: 2,
+                    padding: "3px 8px",
+                    borderRadius: 6,
+                    background: "rgba(23,23,20,0.85)",
+                    border: `1px solid ${colors.border}`,
+                    color: colors.textPrimary,
+                    fontSize: 10,
+                    fontWeight: 700,
+                  }}
+                >
+                  {compareSource === "photo" ? "VOTRE PIÈCE" : `ÉTALON 2 • ${secondRefDecal.manufacturer}`}
+                </span>
+                {activeRightSrc ? (
+                  <img
+                    src={activeRightSrc}
+                    alt="Cible"
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "contain",
+                      transform: `scale(${zoom})`,
+                      transition: "transform 0.15s ease",
+                    }}
+                  />
+                ) : (
+                  <p style={{ fontSize: 12, color: colors.textSecondary, textAlign: "center", padding: 16 }}>
+                    {isFr
+                      ? "Importez la photo de votre insigne ou basculez en mode « Étalon vs Étalon »."
+                      : "Upload your decal photo or switch to 'Ref vs Ref' mode."}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {viewMode === "overlay" && (
+            <div>
+              <div
+                style={{
+                  position: "relative",
+                  height: 280,
+                  borderRadius: 8,
+                  overflow: "hidden",
+                  background: "#090908",
+                }}
+              >
+                <img
+                  src={refDecal.img}
+                  alt={refDecal.name}
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "contain",
+                    transform: `scale(${zoom})`,
+                  }}
+                />
+                {activeRightSrc && (
+                  <img
+                    src={activeRightSrc}
+                    alt="Superposition"
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "contain",
+                      opacity: opacity / 100,
+                      transform: `scale(${zoom})`,
+                    }}
+                  />
+                )}
+              </div>
+              <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ fontSize: 11.5, color: colors.textSecondary }}>
+                  Opacité du calque : <strong style={{ color: colors.accentLight }}>{opacity}%</strong>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={opacity}
+                  onChange={(e) => setOpacity(Number(e.target.value))}
+                  style={{ flex: 1, accentColor: colors.accent }}
+                />
+              </div>
+            </div>
+          )}
+
+          {viewMode === "slider" && (
+            <div>
+              <div
+                style={{
+                  position: "relative",
+                  height: 280,
+                  borderRadius: 8,
+                  overflow: "hidden",
+                  background: "#090908",
+                }}
+              >
+                <img
+                  src={refDecal.img}
+                  alt={refDecal.name}
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "contain",
+                    transform: `scale(${zoom})`,
+                  }}
+                />
+                {activeRightSrc && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      clipPath: `inset(0 0 0 ${sliderPos}%)`,
+                    }}
+                  >
+                    <img
+                      src={activeRightSrc}
+                      alt="Rideau"
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "contain",
+                        transform: `scale(${zoom})`,
+                      }}
+                    />
+                  </div>
+                )}
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    bottom: 0,
+                    left: `${sliderPos}%`,
+                    width: 2,
+                    background: colors.accentLight,
+                    pointerEvents: "none",
+                  }}
+                />
+              </div>
+              <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ fontSize: 11.5, color: colors.textSecondary }}>Rideau Avant / Après</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={sliderPos}
+                  onChange={(e) => setSliderPos(Number(e.target.value))}
+                  style={{ flex: 1, accentColor: colors.accent }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Boutons Auto-contraste & SSIM */}
+          {activeRightSrc && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
+              {compareSource === "photo" && (
+                <button
+                  onClick={handleAutoContrast}
+                  style={{
+                    flex: 1,
+                    padding: "10px 12px",
+                    borderRadius: 9,
+                    background: colors.surfaceElevated,
+                    border: `1px solid ${colors.border}`,
+                    color: colors.textPrimary,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Wand2 size={14} color={colors.accentLight} />
+                  {isOptimized ? "Contraste optimisé ✓" : "Auto-contraste"}
+                </button>
+              )}
+              <button
+                onClick={handleRunSSIM}
+                style={{
+                  flex: 1,
+                  padding: "10px 12px",
+                  borderRadius: 9,
+                  background: colors.accent,
+                  border: "none",
+                  color: "#171714",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 6,
+                }}
+              >
+                <Cpu size={14} />
+                {isFr ? "Indice structurel (SSIM)" : "Structural index (SSIM)"}
+              </button>
+            </div>
+          )}
+
+          {ssimScore !== null && (
+            <div
+              style={{
+                marginTop: 10,
+                padding: 10,
+                borderRadius: 8,
+                background: colors.surface,
+                border: `1px solid ${colors.border}`,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
+                fontSize: 12.5,
+              }}
+            >
+              <span style={{ display: "flex", alignItems: "center", gap: 6, color: colors.textPrimary }}>
+                <CheckCircle2 size={16} color={colors.accentLight} />
+                Similarité structurelle (aide visuelle) :{" "}
+                <strong style={{ color: colors.accentLight }}>{ssimScore}%</strong>
+              </span>
+              <span style={{ fontSize: 11, color: colors.textSecondary }}>
+                Ne remplace pas une expertise physique.
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* 5. TIROIR « L'ŒIL DE L'EXPERT » POUR L'ÉTALON SÉLECTIONNÉ */}
+        <div
+          style={{
+            borderRadius: radii.md,
+            background: colors.surface,
+            border: `1px solid ${colors.border}`,
+            overflow: "hidden",
+          }}
+        >
+          <button
+            onClick={() => setShowExpertCard((v) => !v)}
+            style={{
+              width: "100%",
+              padding: "13px 16px",
+              background: "transparent",
+              border: "none",
+              color: colors.textPrimary,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              cursor: "pointer",
+            }}
+          >
+            <span style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, fontSize: 13.5 }}>
+              <Info size={16} color={colors.accentLight} />
+              L'Œil de l'Expert — {isFr ? refDecal.name : refDecal.nameEn}
+            </span>
+            <span style={{ fontSize: 11, color: colors.accentLight }}>{refDecal.chapterRef}</span>
+          </button>
+
+          {showExpertCard && (
+            <div style={{ padding: "0 16px 16px", borderTop: `1px solid ${colors.border}` }}>
+              <p style={{ margin: "12px 0 10px", fontSize: 13, color: colors.textSecondary, lineHeight: 1.45 }}>
+                {refDecal.description}
+              </p>
+              {refDecal.expertTip && (
+                <div
+                  style={{
+                    padding: 11,
+                    borderRadius: 9,
+                    background: colors.surfaceElevated,
+                    border: `1px solid ${colors.border}`,
+                    marginBottom: 8,
+                    fontSize: 12.5,
+                    color: colors.textPrimary,
+                    lineHeight: 1.45,
+                  }}
+                >
+                  <strong style={{ color: colors.accentLight }}>À vérifier à la loupe x10 : </strong>
+                  {refDecal.expertTip}
+                </div>
+              )}
+              {refDecal.trap && (
+                <div
+                  style={{
+                    padding: 11,
+                    borderRadius: 9,
+                    background: colors.warningBg,
+                    border: `1px solid ${colors.warningBorder}`,
+                    display: "flex",
+                    gap: 8,
+                    alignItems: "flex-start",
+                    fontSize: 12.5,
+                    color: colors.textPrimary,
+                    lineHeight: 1.45,
+                  }}
+                >
+                  <AlertTriangle size={16} color={colors.warning} style={{ flexShrink: 0, marginTop: 2 }} />
+                  <div>
+                    <strong style={{ color: colors.warning }}>Piège à éviter : </strong>
+                    {refDecal.trap}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,30 @@
+// Glossaire technique et historique — Helmet Legends V2
+// Définitions strictement fidèles à l'Encyclopédie (1934–1945).
+
+export const GLOSSARY_TERMS = [
+  { term: "Bördelung (Bordure roulée)", chapterId: "ch1", ref: "Ch. 1.1", def: "Repli mécanique vers l'intérieur (~5 mm) du bord inférieur des coques M35 et M40 pour rigidifier la jupe. Supprimée sur le M42 (bord brut)." },
+  { term: "Losnummer (Numéro de lot)", chapterId: "ch1", ref: "Ch. 1.2 & Annexe C", def: "Numéro de coulée de fonderie estampé sur la nuquière intérieure. Ce n'est pas un numéro de série individuel : un même lot peut couvrir plusieurs branches." },
+  { term: "Zweiemblem (Double insigne)", chapterId: "ch1", ref: "Ch. 1.4 & 2 bis.5", def: "Configuration d'usine à deux décalcomanies (insigne d'arme + écusson national ou du Parti), standard avant l'Ordre HM 40 du 21 mars 1940 (maintenue toute la guerre pour la Polizei)." },
+  { term: "Dome Stamp", chapterId: "ch1", ref: "Ch. 1.5 & 3.2", def: "Tampon à l'encre ovale du Bureau d'approvisionnement (Beschaffungsamt) au fond de la voûte. Son millésime doit concorder avec le cerclage et les insignes." },
+  { term: "Bushings (Évents rapportés)", chapterId: "ch2", ref: "Ch. 1.1 & 2", def: "Œillets d'aération creux fabriqués séparément puis sertis sur le M35. Une ligne de séparation physique reste visible à la loupe x10 (absent sur M40/M42 emboutis)." },
+  { term: "Splint Pins (Rivets)", chapterId: "ch3", ref: "Ch. 3.3", def: "Les trois rivets de fixation de la coiffe M31. Sur un casque « untouched », leur patine est identique à la coque, sans jeu sous la tête ni marques de pince sur les pattes." },
+  { term: "Pulver (Poudre métallique)", chapterId: "ch4", ref: "Ch. 4.2 & 11.1", def: "Véritable poudre d'aluminium (ou de bronze argenté) intégrée au liant des transferts d'époque, créant un scintillement naturel et une patine « champagne » impossible à imiter avec des encres modernes." },
+  { term: "Ridge (Liseré en relief)", chapterId: "ch4", ref: "Ch. 4.3 & 6.1", def: "Fin liseré noir en relief contournant l'aigle et la croix gammée, signature diagnostique des décalcomanies de style ET (Thale) sous éclairage rasant." },
+  { term: "The Dot", chapterId: "ch4", ref: "Ch. 4.3 & Annexe A.1", def: "Minuscule point noir fréquemment observable sur la serre droite du pied droit de l'aigle Heer de type ET (Thale)." },
+  { term: "Big Foot", chapterId: "ch4", ref: "Ch. 4.3 & Annexe A.2", def: "Surnom de l'aigle Heer exclusif à F.W. Quist (Esslingen) : tête plate, ailes pointues et serres massives. Jamais produit en version dorée Kriegsmarine." },
+  { term: "Thin Wing (Huber Jordan)", chapterId: "ch4", ref: "Ch. 4.3 & 6.1", def: "Aigle aux ailes étroites et sans liseré Ridge imprimé par Huber Jordan & Koerner (Nuremberg), associé principalement à l'usine EF (Fulda)." },
+  { term: "Toning (Jaunissement)", chapterId: "ch4", ref: "Ch. 4.3 & 6.3", def: "Oxydation UV du vernis protecteur donnant une teinte jaune/or à un aigle Heer argenté (fréquent sur EF). À x20, des « grains de poivre » argentés réapparaissent dans l'usure." },
+  { term: "Spidering / Crazing", chapterId: "ch4", ref: "Ch. 4.2 & Annexe A.5", def: "Réseau de fines craquelures naturelles d'un transfert organique fusionné à la peinture, particulièrement marqué sur les laques de l'usine SE (Lauter)." },
+  { term: "Droop Tail (1er modèle LW)", chapterId: "ch5", ref: "Ch. 5.1 & Annexe B", def: "Premier aigle Luftwaffe (1935–1937) à queue tombante, décliné en « Straight Leg » (SE) et « Snake Leg » (ET/Q). Anachronisme absolu sur M40/M42." },
+  { term: "Hovering Claw", chapterId: "ch5", ref: "Ch. 5.2 & Annexe B.4", def: "Signature exclusive de l'aigle Luftwaffe 2nd type de NS (Schwerte) : la serre supérieure ne touche pas la croix gammée et semble flotter au-dessus." },
+  { term: "Curved Back", chapterId: "ch5", ref: "Ch. 5.2 & 2 bis.6", def: "Dos anormalement voûté sur les aigles Luftwaffe posés sur M42 NS, causé par l'étirement du transfert humide sur peinture rugueuse : fort indice d'authenticité." },
+  { term: "Champagne Runes", chapterId: "ch7", ref: "Ch. 7.3", def: "Runes SS rosées/champagne observées sur des M42 NS ou SE/hkp. Largement reconnues depuis 2011–2015 comme des ajouts frauduleux d'après-guerre sur coques neutres." },
+  { term: "Reversed Decals", chapterId: "ch8", ref: "Ch. 7.4 & 8.2", def: "Placement inversé (runes SS à gauche, écusson du Parti à droite) typique du Sicherheitsdienst (SD) aligné sur la réglementation Polizei." },
+  { term: "RBNr (Reichsbetriebsnummer)", chapterId: "ch9", ref: "Ch. 9.3 & 12.4", def: "Code usine crypté (0/XXXX/YYYY) introduit fin 1942 sur les jugulaires et textiles pour masquer les fabriques aux bombardements alliés." },
+  { term: "Humpback (Copie tchèque)", chapterId: "ch9", ref: "Ch. 9.4", def: "Reproduction de jugulaire des années 1990 reconnaissable à une petite bosse anormale sur le profil supérieur de la boucle et à une tranche de cuir blanche." },
+  { term: "Zaponlack", chapterId: "ch12", ref: "Ch. 12.2", def: "Vernis cellulosique transparent d'usine. Reste inerte (vert olive/ambré terne) sous lampe UV 365 nm, contrairement aux vernis acryliques modernes qui flashent bleu/blanc." },
+  { term: "Fehlprägungen", chapterId: "ch12", ref: "Ch. 12.3", def: "Anomalies de fonderie (micro-déchirure d'évent M40 de 1–2 mm, double frappe de lot, asymétrie de jupe M42) qui constituent de forts marqueurs d'authenticité." },
+  { term: "Rauh-Tarnung", chapterId: "ch13", ref: "Ch. 13.1", def: "Camouflage de terrain texturé au sable de fonderie, boue ou sciure mélangés directement dans la peinture (enrobage profond, ne s'écaille pas sous l'ongle)." },
+  { term: "Ghosting (Empreinte grillage)", chapterId: "ch13", ref: "Ch. 13.2", def: "Trace d'oxydation et de frottement épousant exactement le fil d'un grillage de camouflage sur la peinture. Son absence sous un grillage rouillé trahit un ajout moderne." },
+  { term: "Thermographie IR pulsée", chapterId: "ch14", ref: "Ch. 14", def: "Méthode scientifique non destructive (bande 3–5 µm, Politecnico di Milano 2023) révélant les décalcomanies masquées sous une fine peinture de camouflage." },
+];
