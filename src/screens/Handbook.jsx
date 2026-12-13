@@ -45,6 +45,7 @@ import m35HeroImg from "../assets/m35-hero.webp";
 import m40HeroImg from "../assets/m40-hero.webp";
 import m42HeroImg from "../assets/m42-hero.webp";
 import factoriesStampImg from "../assets/ch2-factories-generated.png";
+import linerRivetImg from "../assets/ch3-liner-rivet-generated.png";
 
 const ASSET_MAP = {
   etHeerImg,
@@ -60,6 +61,7 @@ const ASSET_MAP = {
   m40HeroImg,
   m42HeroImg,
   factoriesStampImg,
+  linerRivetImg,
 };
 
 // Illustration des chapitres : réutilise en priorité les visuels déjà
@@ -71,6 +73,7 @@ const ASSET_MAP = {
 const CHAPTER_IMAGE_KEY = {
   ch1: "m35HeroImg",
   ch2: "factoriesStampImg",
+  ch3: "linerRivetImg",
   ch2bis: "m40HeroImg",
   ch4: "etHeerImg",
   ch5: "luftDroptailImg",
