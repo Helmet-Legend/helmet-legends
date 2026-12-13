@@ -237,8 +237,68 @@ function openChapterById(id) {
   document.getElementById('nextChBtn').style.opacity = idx === chapters.length - 1 ? '.4' : '1';
 
   renderDetail();
+  renderRelated(c);
   renderCatalog();
   go('detail');
+}
+
+// Liens croisés pédagogiques : chaque fiche-chapitre renvoie vers d'autres
+// fiches (chapitres liés + insignes/décalcomanies illustrant ce chapitre),
+// et chaque décalcomanie renvoie déjà vers son chapitre (voir openLightbox).
+// Objectif : navigation en toile, pas en cul-de-sac, pour apprendre en
+// rebondissant d'une fiche à l'autre plutôt qu'en revenant systématiquement
+// à la liste.
+function renderRelated(c) {
+  const wrap = document.getElementById('relatedSection');
+  if (!wrap) return;
+
+  const relatedIds = c.relatedChapters || [];
+  const relatedChapters = relatedIds
+    .map(id => chapters.find(x => x.id === id))
+    .filter(Boolean);
+
+  const relatedDecals = DECAL_ITEMS.filter(d => d.chId === c.id);
+
+  if (relatedChapters.length === 0 && relatedDecals.length === 0) {
+    wrap.innerHTML = '';
+    return;
+  }
+
+  let html = '<div class="related-section">';
+
+  if (relatedDecals.length > 0) {
+    html += `
+      <div class="related-block">
+        <div class="related-title">Insignes de cette branche</div>
+        <p class="related-hint">Touchez une décalcomanie pour l'inspecter en plein écran.</p>
+        <div class="related-decal-strip">
+          ${relatedDecals.map(d => `
+            <button class="related-decal-thumb" onclick="openLightbox('${escapeHtml(d.name)}','${d.chId}','${d.branch}')">
+              <img src="${d.img}" alt="${escapeHtml(d.name)}">
+              <span>${escapeHtml(d.name)}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>`;
+  }
+
+  if (relatedChapters.length > 0) {
+    html += `
+      <div class="related-block">
+        <div class="related-title">Pour poursuivre la lecture</div>
+        <div class="related-grid">
+          ${relatedChapters.map(rc => `
+            <button class="related-card" onclick="openChapterById('${rc.id}')">
+              <span class="related-card-num">${shortNum(rc.number)}</span>
+              <b>${escapeHtml(rc.title)}</b>
+            </button>
+          `).join('')}
+        </div>
+      </div>`;
+  }
+
+  html += '</div>';
+  wrap.innerHTML = html;
 }
 
 function navChapter(dir) {

@@ -15,6 +15,7 @@ const ENCYCLOPEDIA_CATEGORIES = [
 const ENCYCLOPEDIA_CHAPTERS = [
   {
     "id": "ch1",
+    "relatedChapters": ['ch2bis', 'ch2', 'ch3'],
     "number": "Chapitre 1",
     "category": "coques",
     "title": "Le Modèle M35 : la renaissance de l'acier",
@@ -99,6 +100,7 @@ const ENCYCLOPEDIA_CHAPTERS = [
   },
   {
     "id": "ch2",
+    "relatedChapters": ['ch1', 'ch2bis', 'ch11'],
     "number": "Chapitre 2",
     "category": "coques",
     "title": "Cartographie détaillée des cinq usines historiques",
@@ -167,6 +169,7 @@ const ENCYCLOPEDIA_CHAPTERS = [
   },
   {
     "id": "ch2bis",
+    "relatedChapters": ['ch1', 'ch2', 'ch11'],
     "number": "Chapitre 2 bis",
     "category": "coques",
     "title": "Synthèse comparative : M35, M40 et M42",
@@ -242,6 +245,7 @@ const ENCYCLOPEDIA_CHAPTERS = [
   },
   {
     "id": "ch3",
+    "relatedChapters": ['ch1', 'ch9', 'ch11'],
     "number": "Chapitre 3",
     "category": "equipement",
     "title": "Intérieurs, rivets, système M31 & casques M34",
@@ -304,6 +308,7 @@ const ENCYCLOPEDIA_CHAPTERS = [
   },
   {
     "id": "ch4",
+    "relatedChapters": ['ch5', 'ch6', 'ch7', 'ch8'],
     "number": "Chapitre 4",
     "category": "insignes",
     "title": "La Heer : l'aigle de l'armée de terre",
@@ -371,6 +376,7 @@ const ENCYCLOPEDIA_CHAPTERS = [
   },
   {
     "id": "ch5",
+    "relatedChapters": ['ch4', 'ch6', 'ch7'],
     "number": "Chapitre 5",
     "category": "insignes",
     "title": "La Luftwaffe : l'aigle en vol",
@@ -409,6 +415,7 @@ const ENCYCLOPEDIA_CHAPTERS = [
   },
   {
     "id": "ch6",
+    "relatedChapters": ['ch4', 'ch5', 'ch12'],
     "number": "Chapitre 6",
     "category": "insignes",
     "title": "La Kriegsmarine : l'or de la flotte",
@@ -480,6 +487,7 @@ const ENCYCLOPEDIA_CHAPTERS = [
   },
   {
     "id": "ch7",
+    "relatedChapters": ['ch4', 'ch8', 'ch12'],
     "number": "Chapitre 7",
     "category": "insignes",
     "title": "La Schutzstaffel (SS) : l'énigme des runes",
@@ -550,6 +558,7 @@ const ENCYCLOPEDIA_CHAPTERS = [
   },
   {
     "id": "ch8",
+    "relatedChapters": ['ch4', 'ch7'],
     "number": "Chapitre 8",
     "category": "insignes",
     "title": "Police, SD et formations spécialisées",
@@ -606,6 +615,7 @@ const ENCYCLOPEDIA_CHAPTERS = [
   },
   {
     "id": "ch9",
+    "relatedChapters": ['ch3', 'ch12', 'ch13'],
     "number": "Chapitre 9",
     "category": "equipement",
     "title": "Analyse forensique avancée des jugulaires (Kinnriemen)",
@@ -663,6 +673,7 @@ const ENCYCLOPEDIA_CHAPTERS = [
   },
   {
     "id": "ch10",
+    "relatedChapters": ['ch13', 'ch14'],
     "number": "Chapitre 10",
     "category": "equipement",
     "title": "Couvre-casques, camouflages textiles & M38",
@@ -699,6 +710,7 @@ const ENCYCLOPEDIA_CHAPTERS = [
   },
   {
     "id": "ch11",
+    "relatedChapters": ['ch2', 'ch12', 'ch13', 'ch14'],
     "number": "Chapitre 11",
     "category": "forensique",
     "title": "Guide d'achat et traque des faux (Judging Originality)",
@@ -728,6 +740,7 @@ const ENCYCLOPEDIA_CHAPTERS = [
   },
   {
     "id": "ch12",
+    "relatedChapters": ['ch9', 'ch13', 'ch14'],
     "number": "Chapitre 12",
     "category": "forensique",
     "title": "Investigation forensique de pointe",
@@ -773,6 +786,7 @@ const ENCYCLOPEDIA_CHAPTERS = [
   },
   {
     "id": "ch13",
+    "relatedChapters": ['ch10', 'ch12', 'ch14'],
     "number": "Chapitre 13",
     "category": "forensique",
     "title": "Faux camouflages de terrain & reconditionnés d'après-guerre",
@@ -810,6 +824,7 @@ const ENCYCLOPEDIA_CHAPTERS = [
   },
   {
     "id": "ch14",
+    "relatedChapters": ['ch12', 'ch13'],
     "number": "Chapitre 14",
     "category": "forensique",
     "title": "La thermographie infrarouge : frontière scientifique",
