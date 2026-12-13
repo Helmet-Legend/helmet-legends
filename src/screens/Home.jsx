@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import monFondExpert from "../assets/helmet-hero-museum.webp";
 import galleryHelmetIcon from "../assets/gallery-helmet-icon.webp";
-import logoHelmetIcon from "../logo.jpg";
+import logoHelmetIcon from "../assets/logo-helmet-icon.webp";
 import { TexturedButton } from "../components/TexturedButton";
 import BottomNav from "../components/BottomNav";
 import StatCard from "../components/StatCard";
@@ -137,14 +137,39 @@ export default function Home({
       {/* --- HEADER --- */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px 10px", gap: 10 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-          {/* Logo officiel (icône + nom + accroche déjà intégrés à l'image) :
-              remplace l'ancien duo icône-ronde + texte séparé, pour éviter
-              toute redondance avec le texte déjà présent dans le visuel. */}
-          <img
-            src={logoHelmetIcon}
-            alt={isFr ? "Helmet Legends — L'Expert de Poche du Collectionneur" : "Helmet Legends — The Collector's Pocket Expert"}
-            style={{ height: 76, width: "auto", borderRadius: 8, flexShrink: 0 }}
-          />
+          <div
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: "50%",
+              background: colors.surface,
+              border: `1px solid ${colors.border}`,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+            }}
+          >
+            <img src={logoHelmetIcon} alt="Helmet Legends" style={{ width: 22, height: 22, objectFit: "contain" }} />
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontFamily: colors.fontSerif, fontSize: "16px", fontWeight: 700, letterSpacing: "0.04em", whiteSpace: "nowrap" }}>
+              HELMET LEGENDS
+            </div>
+            <div
+              style={{
+                fontSize: "8px",
+                letterSpacing: "0.08em",
+                color: colors.textSecondary,
+                textTransform: "uppercase",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {isFr ? "La plateforme des collectionneurs de casques" : "The military helmet collector's platform"}
+            </div>
+          </div>
         </div>
         <button
           type="button"
@@ -257,24 +282,87 @@ export default function Home({
         )}
       </div>
 
-      {/* --- OUTILS --- */}
+      {/* --- ACCÈS RAPIDE (dalles) --- */}
+      <div style={{ padding: "0 20px 10px", fontSize: "18px", fontWeight: 600 }}>{isFr ? "Accès rapide" : "Quick access"}</div>
+      <div style={{ padding: "0 20px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
+        {[
+          {
+            icon: Search,
+            label: t.expert,
+            desc: isFr ? "Arbre d'observation visuel coque & détails." : "Visual decision tree for shell & details.",
+            color: colors.accentLight,
+            bg: "rgba(185,138,80,0.16)",
+            onClick: () => setScreen("expert"),
+          },
+          {
+            icon: BookOpen,
+            label: t.handbook,
+            desc: isFr ? "Encyclopédie, glossaire & quiz expert." : "Encyclopedia, glossary & expert quiz.",
+            color: colors.warning,
+            bg: colors.warningBg,
+            onClick: () => setScreen("handbook"),
+          },
+          {
+            icon: Database,
+            label: t.lotSearch,
+            desc: isFr ? "Identifier un marquage à partir d'un lot." : "Identify a marking from a lot number.",
+            color: colors.success,
+            bg: colors.successBg,
+            onClick: () => setScreen("lotsearch"),
+          },
+          {
+            icon: COMPARATOR_ENABLED ? Layers3 : Clock,
+            label: t.compare,
+            desc: COMPARATOR_ENABLED
+              ? (isFr ? "Matrice M35 · M40 · M42 en un coup d'œil." : "M35 · M40 · M42 matrix at a glance.")
+              : (isFr ? "Temporairement suspendu." : "Temporarily suspended."),
+            color: COMPARATOR_ENABLED ? colors.error : colors.textTertiary,
+            bg: COMPARATOR_ENABLED ? colors.errorBg : colors.surfaceElevated,
+            disabled: !COMPARATOR_ENABLED,
+            onClick: () => setScreen("compare"),
+          },
+        ].map((tile) => (
+          <button
+            key={tile.label}
+            onClick={tile.onClick}
+            disabled={tile.disabled}
+            style={{
+              textAlign: "left",
+              padding: 14,
+              borderRadius: 14,
+              background: colors.surface,
+              border: `1px solid ${colors.border}`,
+              borderLeft: `4px solid ${tile.color}`,
+              cursor: tile.disabled ? "default" : "pointer",
+              opacity: tile.disabled ? 0.55 : 1,
+              display: "flex",
+              flexDirection: "column",
+              gap: 8,
+            }}
+          >
+            <div
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 9,
+                background: tile.bg,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <tile.icon size={17} color={tile.color} />
+            </div>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: colors.textPrimary, marginBottom: 3 }}>{tile.label}</div>
+              <div style={{ fontSize: 11, lineHeight: 1.4, color: colors.textSecondary }}>{tile.desc}</div>
+            </div>
+          </button>
+        ))}
+      </div>
+
       <div style={{ padding: "0 20px 10px", fontSize: "18px", fontWeight: 600 }}>{isFr ? "Outils" : "Tools"}</div>
       <div className="space-y-3" style={{ padding: "0 20px" }}>
-        <TexturedButton icon={<Search size={18} />} label={t.expert} onClick={() => setScreen("expert")} />
-        <TexturedButton icon={<BookOpen size={18} />} label={t.handbook} onClick={() => setScreen("handbook")} variant="dark" />
-        <TexturedButton icon={<Database size={18} />} label={t.lotSearch} onClick={() => setScreen("lotsearch")} variant="dark" />
-
-        <div
-          className={!COMPARATOR_ENABLED ? "opacity-40 grayscale" : ""}
-          title={!COMPARATOR_ENABLED ? (isFr ? "Temporairement suspendu" : "Temporarily suspended") : undefined}
-        >
-          <TexturedButton
-            icon={COMPARATOR_ENABLED ? <Layers3 size={18} /> : <Clock size={18} />}
-            label={t.compare}
-            onClick={() => setScreen("compare")}
-            variant="dark"
-          />
-        </div>
 
         <div
           className={!isUpgraded ? "opacity-40 grayscale" : ""}
