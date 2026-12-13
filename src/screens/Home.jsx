@@ -8,7 +8,6 @@ import StatCard from "../components/StatCard";
 import PrimaryButton from "../components/PrimaryButton";
 import { colors } from "../styles/tokens";
 import {
-  Bell,
   Search,
   PieChart,
   BookOpen,
@@ -175,12 +174,23 @@ export default function Home({
           type="button"
           onClick={() => setLang(lang === "fr" ? "en" : "fr")}
           title={isFr ? "Passer en anglais" : "Switch to French"}
-          style={{ position: "relative", width: "34px", height: "34px", borderRadius: "50%", background: colors.surface, border: `1px solid ${colors.border}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+          style={{
+            width: "34px",
+            height: "34px",
+            borderRadius: "50%",
+            background: colors.surface,
+            border: `1px solid ${colors.border}`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+            fontSize: "11px",
+            fontWeight: 700,
+            letterSpacing: "0.02em",
+            color: colors.textPrimary,
+          }}
         >
-          <Bell size={15} strokeWidth={1.75} color={colors.textPrimary} />
-          {isUpgraded && unreadCount > 0 && (
-            <span style={{ position: "absolute", top: 1, right: 1, width: 8, height: 8, borderRadius: "50%", background: "#e2543f", border: `1.5px solid ${colors.background}` }} />
-          )}
+          {isFr ? "EN" : "FR"}
         </button>
       </div>
 
@@ -332,26 +342,26 @@ export default function Home({
               borderRadius: 14,
               background: colors.surface,
               border: `1px solid ${colors.border}`,
-              borderLeft: `4px solid ${tile.color}`,
+              borderTop: `3px solid ${tile.color}`,
               cursor: tile.disabled ? "default" : "pointer",
               opacity: tile.disabled ? 0.55 : 1,
               display: "flex",
               flexDirection: "column",
-              gap: 8,
+              gap: 10,
             }}
           >
             <div
               style={{
-                width: 34,
-                height: 34,
-                borderRadius: 9,
-                background: tile.bg,
+                width: 32,
+                height: 32,
+                borderRadius: 8,
+                background: tile.color,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <tile.icon size={17} color={tile.color} />
+              <tile.icon size={16} color={colors.background} />
             </div>
             <div>
               <div style={{ fontSize: 14, fontWeight: 700, color: colors.textPrimary, marginBottom: 3 }}>{tile.label}</div>
