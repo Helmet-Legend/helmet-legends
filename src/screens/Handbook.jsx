@@ -44,6 +44,7 @@ import nsPolizeiImg from "../assets/ns-polizei-decal.webp";
 import m35HeroImg from "../assets/m35-hero.webp";
 import m40HeroImg from "../assets/m40-hero.webp";
 import m42HeroImg from "../assets/m42-hero.webp";
+import factoriesStampImg from "../assets/ch2-factories-generated.png";
 
 const ASSET_MAP = {
   etHeerImg,
@@ -58,15 +59,18 @@ const ASSET_MAP = {
   m35HeroImg,
   m40HeroImg,
   m42HeroImg,
+  factoriesStampImg,
 };
 
-// Illustration des chapitres : réutilise les visuels déjà présents dans
-// ASSET_MAP (mêmes fichiers déjà utilisés ailleurs dans ce fichier — fiches
-// fabricants, quiz) plutôt que d'en introduire de nouveaux. Seuls les
-// chapitres pour lesquels un visuel pertinent existe déjà en ont un ; les
-// autres restent illustrés par l'icône de catégorie uniquement.
+// Illustration des chapitres : réutilise en priorité les visuels déjà
+// présents dans ASSET_MAP (mêmes fichiers déjà utilisés ailleurs dans ce
+// fichier — fiches fabricants, quiz). ch2 utilise une image générée
+// (ch2-factories-generated.png, non photographique, aucun droit de tiers)
+// faute de photo d'archive pertinente déjà disponible. Les chapitres sans
+// visuel restent illustrés par l'icône de catégorie uniquement.
 const CHAPTER_IMAGE_KEY = {
   ch1: "m35HeroImg",
+  ch2: "factoriesStampImg",
   ch2bis: "m40HeroImg",
   ch4: "etHeerImg",
   ch5: "luftDroptailImg",
