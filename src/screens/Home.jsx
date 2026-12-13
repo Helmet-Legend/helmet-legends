@@ -282,24 +282,87 @@ export default function Home({
         )}
       </div>
 
-      {/* --- OUTILS --- */}
+      {/* --- ACCÈS RAPIDE (dalles) --- */}
+      <div style={{ padding: "0 20px 10px", fontSize: "18px", fontWeight: 600 }}>{isFr ? "Accès rapide" : "Quick access"}</div>
+      <div style={{ padding: "0 20px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
+        {[
+          {
+            icon: Search,
+            label: t.expert,
+            desc: isFr ? "Arbre d'observation visuel coque & détails." : "Visual decision tree for shell & details.",
+            color: colors.accentLight,
+            bg: "rgba(185,138,80,0.16)",
+            onClick: () => setScreen("expert"),
+          },
+          {
+            icon: BookOpen,
+            label: t.handbook,
+            desc: isFr ? "Encyclopédie, glossaire & quiz expert." : "Encyclopedia, glossary & expert quiz.",
+            color: colors.warning,
+            bg: colors.warningBg,
+            onClick: () => setScreen("handbook"),
+          },
+          {
+            icon: Database,
+            label: t.lotSearch,
+            desc: isFr ? "Identifier un marquage à partir d'un lot." : "Identify a marking from a lot number.",
+            color: colors.success,
+            bg: colors.successBg,
+            onClick: () => setScreen("lotsearch"),
+          },
+          {
+            icon: COMPARATOR_ENABLED ? Layers3 : Clock,
+            label: t.compare,
+            desc: COMPARATOR_ENABLED
+              ? (isFr ? "Matrice M35 · M40 · M42 en un coup d'œil." : "M35 · M40 · M42 matrix at a glance.")
+              : (isFr ? "Temporairement suspendu." : "Temporarily suspended."),
+            color: COMPARATOR_ENABLED ? colors.error : colors.textTertiary,
+            bg: COMPARATOR_ENABLED ? colors.errorBg : colors.surfaceElevated,
+            disabled: !COMPARATOR_ENABLED,
+            onClick: () => setScreen("compare"),
+          },
+        ].map((tile) => (
+          <button
+            key={tile.label}
+            onClick={tile.onClick}
+            disabled={tile.disabled}
+            style={{
+              textAlign: "left",
+              padding: 14,
+              borderRadius: 14,
+              background: colors.surface,
+              border: `1px solid ${colors.border}`,
+              borderLeft: `4px solid ${tile.color}`,
+              cursor: tile.disabled ? "default" : "pointer",
+              opacity: tile.disabled ? 0.55 : 1,
+              display: "flex",
+              flexDirection: "column",
+              gap: 8,
+            }}
+          >
+            <div
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 9,
+                background: tile.bg,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <tile.icon size={17} color={tile.color} />
+            </div>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: colors.textPrimary, marginBottom: 3 }}>{tile.label}</div>
+              <div style={{ fontSize: 11, lineHeight: 1.4, color: colors.textSecondary }}>{tile.desc}</div>
+            </div>
+          </button>
+        ))}
+      </div>
+
       <div style={{ padding: "0 20px 10px", fontSize: "18px", fontWeight: 600 }}>{isFr ? "Outils" : "Tools"}</div>
       <div className="space-y-3" style={{ padding: "0 20px" }}>
-        <TexturedButton icon={<Search size={18} />} label={t.expert} onClick={() => setScreen("expert")} />
-        <TexturedButton icon={<BookOpen size={18} />} label={t.handbook} onClick={() => setScreen("handbook")} variant="dark" />
-        <TexturedButton icon={<Database size={18} />} label={t.lotSearch} onClick={() => setScreen("lotsearch")} variant="dark" />
-
-        <div
-          className={!COMPARATOR_ENABLED ? "opacity-40 grayscale" : ""}
-          title={!COMPARATOR_ENABLED ? (isFr ? "Temporairement suspendu" : "Temporarily suspended") : undefined}
-        >
-          <TexturedButton
-            icon={COMPARATOR_ENABLED ? <Layers3 size={18} /> : <Clock size={18} />}
-            label={t.compare}
-            onClick={() => setScreen("compare")}
-            variant="dark"
-          />
-        </div>
 
         <div
           className={!isUpgraded ? "opacity-40 grayscale" : ""}

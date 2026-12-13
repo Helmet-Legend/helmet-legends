@@ -3,8 +3,6 @@ import {
   ArrowLeft,
   BookOpen,
   Search,
-  ChevronDown,
-  ChevronUp,
   AlertTriangle,
   Info,
   ShieldAlert,
@@ -65,6 +63,36 @@ const ASSET_MAP = {
 const CHECKLIST_STORAGE_KEY = "hl_encyclopedia_checklist_v2";
 const QUIZ_BEST_STORAGE_KEY = "hl_encyclopedia_quiz_best_v2";
 
+// Code couleur + icône par catégorie, pour que chaque chapitre se distingue
+// visuellement (dalles du catalogue + bandeau du détail) — aucune nouvelle
+// couleur introduite, uniquement les tokens sémantiques déjà existants.
+const CATEGORY_VISUALS = {
+  coques: {
+    Icon: Layers,
+    color: colors.accentLight,
+    bg: "rgba(185,138,80,0.16)",
+    band: "linear-gradient(160deg, rgba(185,138,80,0.20), transparent 70%)",
+  },
+  insignes: {
+    Icon: Award,
+    color: colors.warning,
+    bg: colors.warningBg,
+    band: "linear-gradient(160deg, rgba(214,163,78,0.22), transparent 70%)",
+  },
+  equipement: {
+    Icon: Wrench,
+    color: colors.success,
+    bg: colors.successBg,
+    band: "linear-gradient(160deg, rgba(101,167,123,0.20), transparent 70%)",
+  },
+  forensique: {
+    Icon: Search,
+    color: colors.error,
+    bg: colors.errorBg,
+    band: "linear-gradient(160deg, rgba(201,108,104,0.20), transparent 70%)",
+  },
+};
+
 function getAlertPalette(type) {
   if (type === "error") {
     return {
@@ -103,7 +131,8 @@ const Handbook = ({ setScreen, lang }) => {
   const [activeTab, setActiveTab] = useState("chapters"); // chapters | factories | tools | quiz
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
-  const [openChapter, setOpenChapter] = useState("ch2bis");
+  const [openChapter, setOpenChapter] = useState(null);
+  const [chapterTab, setChapterTab] = useState("essentiel");
   const [factoryBranch, setFactoryBranch] = useState("heer"); // heer | luftwaffe
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [searchHistory, setSearchHistory] = useState(() => loadSearchHistory("hl_handbook_history_v2", 5));
@@ -165,6 +194,7 @@ const Handbook = ({ setScreen, lang }) => {
     () => scoreAndFilterChapters(ENCYCLOPEDIA_CHAPTERS, query, category),
     [category, query]
   );
+  const openedChapter = openChapter ? filteredChapters.find((c) => c.id === openChapter) : null;
 
   const checkedCount = Object.values(checklist).filter(Boolean).length;
   const toggleCheck = (id) =>
@@ -494,157 +524,298 @@ const Handbook = ({ setScreen, lang }) => {
               })}
             </div>
 
-            {/* Liste des chapitres en accordéons progressifs */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {filteredChapters.length === 0 && (
-                <div
-                  style={{
-                    padding: 24,
-                    textAlign: "center",
-                    borderRadius: radii.md,
-                    background: colors.surface,
-                    border: `1px solid ${colors.border}`,
-                    color: colors.textSecondary,
-                    fontSize: 13,
-                  }}
-                >
-                  {isFr
-                    ? "Aucun chapitre ne correspond à cette recherche."
-                    : "No chapter matches this search."}
-                </div>
-              )}
-
-              {filteredChapters.map((ch) => {
-                const isOpen = openChapter === ch.id;
-                const calloutStyle = ch.callout ? getAlertPalette(ch.callout.type) : null;
-                return (
+            {!openedChapter && (
+              <>
+                {/* Catalogue en dalles — une couleur et une icône par catégorie,
+                    pour que chaque chapitre se distingue au premier coup d'œil
+                    (au lieu d'accordéons identiques en liste). */}
+                {filteredChapters.length === 0 && (
                   <div
-                    key={ch.id}
                     style={{
+                      padding: 24,
+                      textAlign: "center",
                       borderRadius: radii.md,
                       background: colors.surface,
-                      border: `1px solid ${isOpen ? colors.accent : colors.border}`,
-                      overflow: "hidden",
+                      border: `1px solid ${colors.border}`,
+                      color: colors.textSecondary,
+                      fontSize: 13,
                     }}
                   >
-                    <button
-                      onClick={() => setOpenChapter(isOpen ? null : ch.id)}
-                      style={{
-                        width: "100%",
-                        textAlign: "left",
-                        padding: "14px 16px",
-                        background: "transparent",
-                        border: "none",
-                        color: colors.textPrimary,
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "flex-start",
-                        justifyContent: "space-between",
-                        gap: 12,
-                      }}
-                    >
-                      <div style={{ flex: 1 }}>
-                        <span
+                    {isFr
+                      ? "Aucun chapitre ne correspond à cette recherche."
+                      : "No chapter matches this search."}
+                  </div>
+                )}
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: 10,
+                  }}
+                >
+                  {filteredChapters.map((ch) => {
+                    const visual = CATEGORY_VISUALS[ch.category] || CATEGORY_VISUALS.coques;
+                    const VisualIcon = visual.Icon;
+                    return (
+                      <button
+                        key={ch.id}
+                        onClick={() => {
+                          setOpenChapter(ch.id);
+                          setChapterTab("essentiel");
+                        }}
+                        style={{
+                          textAlign: "left",
+                          padding: 14,
+                          borderRadius: radii.md,
+                          background: colors.surface,
+                          border: `1px solid ${colors.border}`,
+                          borderLeft: `4px solid ${visual.color}`,
+                          cursor: "pointer",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 8,
+                        }}
+                      >
+                        <div
                           style={{
-                            display: "inline-block",
-                            fontSize: 10,
-                            fontWeight: 700,
-                            letterSpacing: "0.08em",
-                            textTransform: "uppercase",
-                            color: colors.accentLight,
-                            marginBottom: 4,
+                            width: 34,
+                            height: 34,
+                            borderRadius: 9,
+                            background: visual.bg,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
                           }}
                         >
-                          {ch.number}
-                        </span>
-                        <h2
-                          style={{
-                            margin: 0,
-                            fontFamily: fonts.serif,
-                            fontSize: 19,
-                            fontWeight: 700,
-                            lineHeight: 1.2,
-                            color: colors.textPrimary,
-                          }}
-                        >
-                          {isFr ? ch.title : ch.titleEn}
-                        </h2>
-                        {!isOpen && (
+                          <VisualIcon size={17} color={visual.color} />
+                        </div>
+                        <div>
+                          <div
+                            style={{
+                              fontSize: 9.5,
+                              fontWeight: 700,
+                              letterSpacing: "0.06em",
+                              textTransform: "uppercase",
+                              color: visual.color,
+                              marginBottom: 3,
+                            }}
+                          >
+                            {ch.number}
+                          </div>
+                          <h3
+                            style={{
+                              margin: 0,
+                              fontFamily: fonts.serif,
+                              fontSize: 15,
+                              fontWeight: 700,
+                              lineHeight: 1.25,
+                              color: colors.textPrimary,
+                            }}
+                          >
+                            {isFr ? ch.title : ch.titleEn}
+                          </h3>
                           <p
                             style={{
-                              margin: "6px 0 0",
-                              fontSize: 12.5,
-                              lineHeight: 1.45,
+                              margin: "4px 0 0",
+                              fontSize: 11,
+                              lineHeight: 1.4,
                               color: colors.textSecondary,
+                              display: "-webkit-box",
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: "vertical",
+                              overflow: "hidden",
                             }}
                           >
                             {ch.summary}
                           </p>
-                        )}
-                      </div>
-                      <span style={{ color: colors.accentLight, paddingTop: 4 }}>
-                        {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                      </span>
-                    </button>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
 
-                    {isOpen && (
+            {openedChapter && (() => {
+              const visual = CATEGORY_VISUALS[openedChapter.category] || CATEGORY_VISUALS.coques;
+              const VisualIcon = visual.Icon;
+              const calloutStyle = openedChapter.callout ? getAlertPalette(openedChapter.callout.type) : null;
+              const tablesCount = openedChapter.sections.filter((s) => s.table).length;
+              const catIdx = filteredChapters.findIndex((c) => c.id === openedChapter.id);
+
+              const goRelative = (delta) => {
+                const next = filteredChapters[catIdx + delta];
+                if (next) {
+                  setOpenChapter(next.id);
+                  setChapterTab("essentiel");
+                }
+              };
+
+              return (
+                <div>
+                  <button
+                    onClick={() => setOpenChapter(null)}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      background: "transparent",
+                      border: "none",
+                      color: colors.textSecondary,
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      marginBottom: 12,
+                      padding: 0,
+                    }}
+                  >
+                    <ArrowLeft size={14} /> {isFr ? "Retour au catalogue" : "Back to catalog"}
+                  </button>
+
+                  <div style={{ borderRadius: radii.md, overflow: "hidden", border: `1px solid ${colors.border}` }}>
+                    {/* Bandeau coloré par catégorie */}
+                    <div
+                      style={{
+                        padding: "16px 16px 15px",
+                        background: `${visual.band}, ${colors.surfaceElevated}`,
+                      }}
+                    >
                       <div
                         style={{
-                          padding: "0 16px 16px",
-                          borderTop: `1px solid ${colors.border}`,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          fontSize: 10.5,
+                          fontWeight: 700,
+                          letterSpacing: "0.07em",
+                          textTransform: "uppercase",
+                          color: visual.color,
+                          marginBottom: 8,
                         }}
                       >
-                        {/* Niveau 1 : L'essentiel en 10s */}
-                        <div
+                        <VisualIcon size={13} />
+                        {openedChapter.number}
+                      </div>
+                      <h2
+                        style={{
+                          margin: "0 0 8px",
+                          fontFamily: fonts.serif,
+                          fontSize: 21,
+                          fontWeight: 700,
+                          lineHeight: 1.18,
+                          color: colors.textPrimary,
+                        }}
+                      >
+                        {isFr ? openedChapter.title : openedChapter.titleEn}
+                      </h2>
+                      <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: colors.textSecondary }}>
+                        {openedChapter.summary}
+                      </p>
+                    </div>
+
+                    {/* Onglets */}
+                    <div style={{ display: "flex", gap: 4, padding: "10px 12px 0", background: colors.surface }}>
+                      {[
+                        { id: "essentiel", label: isFr ? "Essentiel" : "Key points" },
+                        { id: "sections", label: isFr ? "Sections" : "Sections" },
+                        { id: "tableaux", label: `${isFr ? "Tableaux" : "Tables"}${tablesCount ? ` (${tablesCount})` : ""}`, disabled: tablesCount === 0 },
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          disabled={tab.disabled}
+                          onClick={() => setChapterTab(tab.id)}
                           style={{
-                            marginTop: 14,
-                            padding: 12,
-                            borderRadius: 10,
-                            background: colors.surfaceElevated,
-                            border: `1px solid ${colors.border}`,
+                            padding: "9px 13px",
+                            borderRadius: "9px 9px 0 0",
+                            fontSize: 12,
+                            fontWeight: 600,
+                            color: chapterTab === tab.id ? colors.textPrimary : colors.textTertiary,
+                            background: chapterTab === tab.id ? colors.background : "transparent",
+                            border: chapterTab === tab.id ? `1px solid ${colors.border}` : "1px solid transparent",
+                            borderBottom: "none",
+                            opacity: tab.disabled ? 0.35 : 1,
+                            cursor: tab.disabled ? "default" : "pointer",
                           }}
                         >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Contenu de l'onglet */}
+                    <div style={{ background: colors.background, padding: 16, borderTop: `1px solid ${colors.border}`, minHeight: 140 }}>
+                      {chapterTab === "essentiel" && (
+                        <>
                           <div
                             style={{
-                              fontSize: 10.5,
-                              fontWeight: 700,
-                              textTransform: "uppercase",
-                              letterSpacing: "0.07em",
-                              color: colors.accentLight,
-                              marginBottom: 8,
+                              padding: 12,
+                              borderRadius: 10,
+                              background: colors.surface,
+                              border: `1px solid ${colors.border}`,
+                              marginBottom: 14,
                             }}
                           >
-                            {isFr ? "L'essentiel en 10 secondes" : "Key Takeaways"}
-                          </div>
-                          <ul
-                            style={{
-                              margin: 0,
-                              paddingLeft: 18,
-                              display: "flex",
-                              flexDirection: "column",
-                              gap: 5,
-                              fontSize: 13,
-                              lineHeight: 1.45,
-                              color: colors.textPrimary,
-                            }}
-                          >
-                            {ch.tldr.map((item, idx) => (
-                              <li key={idx}>{item}</li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        {/* Niveau 2 : Détails & matrices */}
-                        {ch.sections.map((sec, sIdx) => (
-                          <div key={sIdx} style={{ marginTop: 16 }}>
-                            <h3
+                            <div
                               style={{
-                                margin: "0 0 8px",
-                                fontSize: 13.5,
+                                fontSize: 10.5,
                                 fontWeight: 700,
+                                textTransform: "uppercase",
+                                letterSpacing: "0.07em",
                                 color: colors.accentLight,
+                                marginBottom: 8,
                               }}
                             >
+                              {isFr ? "L'essentiel en 10 secondes" : "Key Takeaways"}
+                            </div>
+                            <ul
+                              style={{
+                                margin: 0,
+                                paddingLeft: 18,
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: 5,
+                                fontSize: 13,
+                                lineHeight: 1.45,
+                                color: colors.textPrimary,
+                              }}
+                            >
+                              {openedChapter.tldr.map((item, idx) => (
+                                <li key={idx}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
+
+                          {openedChapter.callout && calloutStyle && (
+                            <div
+                              style={{
+                                padding: 12,
+                                borderRadius: 10,
+                                background: calloutStyle.bg,
+                                border: `1px solid ${calloutStyle.border}`,
+                                display: "flex",
+                                gap: 10,
+                                alignItems: "flex-start",
+                              }}
+                            >
+                              <calloutStyle.Icon size={18} color={calloutStyle.color} style={{ flexShrink: 0, marginTop: 2 }} />
+                              <div>
+                                <div style={{ fontSize: 12, fontWeight: 700, color: calloutStyle.color, marginBottom: 4 }}>
+                                  {openedChapter.callout.title}
+                                </div>
+                                <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.45, color: colors.textPrimary }}>
+                                  {openedChapter.callout.text}
+                                </p>
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      )}
+
+                      {chapterTab === "sections" &&
+                        openedChapter.sections.map((sec, sIdx) => (
+                          <div key={sIdx} style={{ marginBottom: sIdx === openedChapter.sections.length - 1 ? 0 : 16 }}>
+                            <h3 style={{ margin: "0 0 8px", fontSize: 13.5, fontWeight: 700, color: colors.accentLight }}>
                               {sec.heading}
                             </h3>
 
@@ -707,10 +878,7 @@ const Handbook = ({ setScreen, lang }) => {
                                             style={{
                                               padding: "8px 10px",
                                               borderBottom: `1px solid rgba(68,65,58,0.45)`,
-                                              color:
-                                                cIdx === 0
-                                                  ? colors.textPrimary
-                                                  : colors.textSecondary,
+                                              color: cIdx === 0 ? colors.textPrimary : colors.textSecondary,
                                               fontWeight: cIdx === 0 ? 600 : 400,
                                               verticalAlign: "top",
                                               lineHeight: 1.4,
@@ -728,55 +896,120 @@ const Handbook = ({ setScreen, lang }) => {
                           </div>
                         ))}
 
-                        {/* Niveau 3 : Encart alerte / point d'expert */}
-                        {ch.callout && calloutStyle && (
-                          <div
-                            style={{
-                              marginTop: 16,
-                              padding: 12,
-                              borderRadius: 10,
-                              background: calloutStyle.bg,
-                              border: `1px solid ${calloutStyle.border}`,
-                              display: "flex",
-                              gap: 10,
-                              alignItems: "flex-start",
-                            }}
-                          >
-                            <calloutStyle.Icon
-                              size={18}
-                              color={calloutStyle.color}
-                              style={{ flexShrink: 0, marginTop: 2 }}
-                            />
-                            <div>
-                              <div
-                                style={{
-                                  fontSize: 12,
-                                  fontWeight: 700,
-                                  color: calloutStyle.color,
-                                  marginBottom: 4,
-                                }}
-                              >
-                                {ch.callout.title}
+                      {chapterTab === "tableaux" &&
+                        openedChapter.sections
+                          .filter((s) => s.table)
+                          .map((sec, sIdx, arr) => (
+                            <div key={sIdx} style={{ marginBottom: sIdx === arr.length - 1 ? 0 : 16 }}>
+                              <h3 style={{ margin: "0 0 8px", fontSize: 13.5, fontWeight: 700, color: colors.accentLight }}>
+                                {sec.heading}
+                              </h3>
+                              <div style={{ overflowX: "auto" }}>
+                                <table
+                                  style={{
+                                    width: "100%",
+                                    borderCollapse: "collapse",
+                                    fontSize: 12,
+                                    background: colors.backgroundSecondary,
+                                    borderRadius: 8,
+                                    overflow: "hidden",
+                                  }}
+                                >
+                                  <thead>
+                                    <tr>
+                                      {sec.table.headers.map((h, hIdx) => (
+                                        <th
+                                          key={hIdx}
+                                          style={{
+                                            textAlign: "left",
+                                            padding: "8px 10px",
+                                            borderBottom: `1px solid ${colors.border}`,
+                                            color: colors.accentLight,
+                                            fontWeight: 700,
+                                            whiteSpace: "nowrap",
+                                          }}
+                                        >
+                                          {h}
+                                        </th>
+                                      ))}
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {sec.table.rows.map((row, rIdx) => (
+                                      <tr key={rIdx}>
+                                        {row.map((cell, cIdx) => (
+                                          <td
+                                            key={cIdx}
+                                            style={{
+                                              padding: "8px 10px",
+                                              borderBottom: `1px solid rgba(68,65,58,0.45)`,
+                                              color: cIdx === 0 ? colors.textPrimary : colors.textSecondary,
+                                              fontWeight: cIdx === 0 ? 600 : 400,
+                                              verticalAlign: "top",
+                                              lineHeight: 1.4,
+                                            }}
+                                          >
+                                            {cell}
+                                          </td>
+                                        ))}
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
                               </div>
-                              <p
-                                style={{
-                                  margin: 0,
-                                  fontSize: 12.5,
-                                  lineHeight: 1.45,
-                                  color: colors.textPrimary,
-                                }}
-                              >
-                                {ch.callout.text}
-                              </p>
                             </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
+                          ))}
+                    </div>
+
+                    {/* Pagination précédent/suivant au sein de la catégorie filtrée */}
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "13px 16px",
+                        borderTop: `1px solid ${colors.border}`,
+                      }}
+                    >
+                      <button
+                        onClick={() => goRelative(-1)}
+                        disabled={catIdx <= 0}
+                        style={{
+                          background: "transparent",
+                          border: "none",
+                          color: colors.textSecondary,
+                          fontSize: 12,
+                          fontWeight: 600,
+                          cursor: catIdx <= 0 ? "default" : "pointer",
+                          opacity: catIdx <= 0 ? 0.3 : 1,
+                        }}
+                      >
+                        ← {isFr ? "Précédent" : "Previous"}
+                      </button>
+                      <span style={{ fontSize: 11, color: colors.textTertiary }}>
+                        {catIdx + 1} / {filteredChapters.length}
+                      </span>
+                      <button
+                        onClick={() => goRelative(1)}
+                        disabled={catIdx >= filteredChapters.length - 1}
+                        style={{
+                          background: "transparent",
+                          border: "none",
+                          color: colors.textSecondary,
+                          fontSize: 12,
+                          fontWeight: 600,
+                          cursor: catIdx >= filteredChapters.length - 1 ? "default" : "pointer",
+                          opacity: catIdx >= filteredChapters.length - 1 ? 0.3 : 1,
+                        }}
+                      >
+                        {isFr ? "Suivant" : "Next"} →
+                      </button>
+                    </div>
                   </div>
-                );
-              })}
-            </div>
+                </div>
+              );
+            })()}
+
 
             {/* Annexe C — Sources & Bibliographie */}
             <div
@@ -1485,6 +1718,7 @@ const Handbook = ({ setScreen, lang }) => {
           setCategory("all");
           setQuery("");
           setOpenChapter(chapterId);
+          setChapterTab("essentiel");
         }}
       />
     </div>
