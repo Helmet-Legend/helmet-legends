@@ -64,7 +64,7 @@ export const ENCYCLOPEDIA_CHAPTERS = [
           "rows": [
             [
               "Heer",
-              "Vert Pomme (Apfelgrün) — RAL 6006",
+              "Vert Pomme (Apfelgrün) — RAL 6003",
               "Aigle héraldique argenté",
               "Écusson national tricolore"
             ],
@@ -175,7 +175,7 @@ export const ENCYCLOPEDIA_CHAPTERS = [
     "tldr": [
       "M35 : bord roulé (5 mm) + évent rapporté serti + peinture lisse + double insigne.",
       "M40 : bord roulé (5 mm) + évent embouti dans la masse + peinture texturée + insigne simple (après mars 1940).",
-      "M42 : bord brut non replié + évent embouti + peinture texturée + neutre d'usine dès le 10 octobre 1943.",
+      "M42 : bord brut non replié + évent embouti + peinture texturée + neutre d'usine dès le 28 août 1943.",
       "Impossibilités absolues : évent rapporté sur M42 ; double insigne (Zweiemblem) sur M42."
     ],
     "sections": [
@@ -226,8 +226,8 @@ export const ENCYCLOPEDIA_CHAPTERS = [
         "heading": "Repères de datation & pièges M40/M42",
         "points": [
           "Double insigne (Zweiemblem) : production antérieure à mars 1940 (sauf Police).",
-          "Insigne simple : production entre mars 1940 et le 10 octobre 1943.",
-          "Coque neutre (No Decal) : postérieure au 10 octobre 1943 (ou exception Quist).",
+          "Insigne simple : production entre mars 1940 et le 28 août 1943.",
+          "Coque neutre (No Decal) : postérieure au 28 août 1943 (ou exception Quist).",
           "Déchirure de fatigue (M40) : micro-fissures (1-2 mm) au bord de l'évent dues aux matrices usées = défaut d'origine authentique.",
           "Asymétrie de jupe (M42 tardif) : décentrage de tôle sous presse = marqueur industriel d'époque.",
           "Couvre-casques SS : 1er type M37/M40 (Platanen/Palmen) vs 2nd type M42 à passants (Eichenlaub/Erbsen)."
@@ -320,7 +320,7 @@ export const ENCYCLOPEDIA_CHAPTERS = [
         "heading": "4.1 & 4.2 — Chronologie & chimie du transfert",
         "points": [
           "5 avril 1934 : écusson tricolore sur casques de transition WWI ; 1935–mars 1940 : M35 Double Insigne.",
-          "21 mars 1940 (Ordre HM 40) : suppression de l'écusson tricolore droit ; 10 octobre 1943 : arrêt total en usine.",
+          "21 mars 1940 (Ordre HM 40) : suppression de l'écusson tricolore droit ; 28 août 1943 : arrêt total en usine.",
           "Vernis de protection (1935–1937) : fine couche ambrée débordant de 1 à 2 mm autour de l'insigne (halo).",
           "Intégration organique : un vrai transfert fusionne avec la peinture et se craquelle (Spidering) sans jamais se décoller par plaques plastifiées."
         ]
@@ -860,7 +860,7 @@ export const ANNEX_A_HEER = [
     "specs": [
       [
         "Modèles compatibles",
-        "M35, M40, M42 (jusqu'au 10 octobre 1943)"
+        "M35, M40, M42 (jusqu'au 28 août 1943)"
       ],
       [
         "Teintes associées",
@@ -914,7 +914,7 @@ export const ANNEX_A_HEER = [
     "specs": [
       [
         "Modèles compatibles",
-        "M35, M40, M42 (arrêt strict le 10 octobre 1943)"
+        "M35, M40, M42 (arrêt strict le 28 août 1943)"
       ],
       [
         "Teintes associées",
@@ -941,7 +941,7 @@ export const ANNEX_A_HEER = [
     "specs": [
       [
         "Modèles compatibles",
-        "M35, M40, M42 (arrêt strict le 10 octobre 1943)"
+        "M35, M40, M42 (arrêt strict le 28 août 1943)"
       ],
       [
         "Fournisseur principal",
