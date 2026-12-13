@@ -64,7 +64,7 @@ export const ENCYCLOPEDIA_CHAPTERS = [
           "rows": [
             [
               "Heer",
-              "Vert Pomme (Apfelgrün) — RAL 6006",
+              "Vert Pomme (Apfelgrün) — RAL 6003",
               "Aigle héraldique argenté",
               "Écusson national tricolore"
             ],
@@ -175,7 +175,7 @@ export const ENCYCLOPEDIA_CHAPTERS = [
     "tldr": [
       "M35 : bord roulé (5 mm) + évent rapporté serti + peinture lisse + double insigne.",
       "M40 : bord roulé (5 mm) + évent embouti dans la masse + peinture texturée + insigne simple (après mars 1940).",
-      "M42 : bord brut non replié + évent embouti + peinture texturée + neutre d'usine dès le 10 octobre 1943.",
+      "M42 : bord brut non replié + évent embouti + peinture texturée + neutre d'usine dès le 28 août 1943.",
       "Impossibilités absolues : évent rapporté sur M42 ; double insigne (Zweiemblem) sur M42."
     ],
     "sections": [
@@ -226,8 +226,8 @@ export const ENCYCLOPEDIA_CHAPTERS = [
         "heading": "Repères de datation & pièges M40/M42",
         "points": [
           "Double insigne (Zweiemblem) : production antérieure à mars 1940 (sauf Police).",
-          "Insigne simple : production entre mars 1940 et le 10 octobre 1943.",
-          "Coque neutre (No Decal) : postérieure au 10 octobre 1943 (ou exception Quist).",
+          "Insigne simple : production entre mars 1940 et le 28 août 1943.",
+          "Coque neutre (No Decal) : postérieure au 28 août 1943 (ou exception Quist).",
           "Déchirure de fatigue (M40) : micro-fissures (1-2 mm) au bord de l'évent dues aux matrices usées = défaut d'origine authentique.",
           "Asymétrie de jupe (M42 tardif) : décentrage de tôle sous presse = marqueur industriel d'époque.",
           "Couvre-casques SS : 1er type M37/M40 (Platanen/Palmen) vs 2nd type M42 à passants (Eichenlaub/Erbsen)."
@@ -320,7 +320,7 @@ export const ENCYCLOPEDIA_CHAPTERS = [
         "heading": "4.1 & 4.2 — Chronologie & chimie du transfert",
         "points": [
           "5 avril 1934 : écusson tricolore sur casques de transition WWI ; 1935–mars 1940 : M35 Double Insigne.",
-          "21 mars 1940 (Ordre HM 40) : suppression de l'écusson tricolore droit ; 10 octobre 1943 : arrêt total en usine.",
+          "21 mars 1940 (Ordre HM 40) : suppression de l'écusson tricolore droit ; 28 août 1943 : arrêt total en usine.",
           "Vernis de protection (1935–1937) : fine couche ambrée débordant de 1 à 2 mm autour de l'insigne (halo).",
           "Intégration organique : un vrai transfert fusionne avec la peinture et se craquelle (Spidering) sans jamais se décoller par plaques plastifiées."
         ]
@@ -525,9 +525,14 @@ export const ENCYCLOPEDIA_CHAPTERS = [
               "Design très massif descendant bas dans la pointe. Exclusif aux M35 et M40."
             ],
             [
-              "NS & SE / hkp",
+              "NS (Schwerte)",
               "AUCUN CONTRAT",
-              "Règle d'or : pas de contrat usine SS. Seule exception documentée : pose terrain de runes Pocher."
+              "Pas de contrat usine SS. Seule exception documentée : reconditionnement en dépôt par l'imprimeur C.A. Pocher (jamais une pose d'usine)."
+            ],
+            [
+              "SE / hkp (Lauter)",
+              "AUCUN CONTRAT",
+              "Pas de contrat usine SS, sans exception connue. Toute rune sur coque SE est un faux statistique."
             ]
           ]
         }
@@ -544,8 +549,8 @@ export const ENCYCLOPEDIA_CHAPTERS = [
     ],
     "callout": {
       "type": "error",
-      "title": "Dossier « Champagne Runes » (M42 NS / SE)",
-      "text": "Considérées comme authentiques dans les années 2000, ces runes rosées/champagne sur M42 NS ou hkp sont depuis 2011-2015 largement reconnues par les spécialistes comme des pochoirs d'après-guerre appliqués sur des coques neutres. Traiter tout M42 NS/SE SS comme hautement suspect."
+      "title": "Dossier « Champagne Runes » (M42 NS, hkp, ckl/ET et EF)",
+      "text": "Considérées comme authentiques dans les années 2000, ces runes aux teintes rosées/champagne — documentées sur des M42 frappés NS, hkp (SE), mais aussi ckl (ET) et EF — sont depuis 2011-2015 largement reconnues par les spécialistes comme des pochoirs d'après-guerre appliqués sur des coques neutres (le débat n'a toutefois jamais été formellement tranché par une analyse XRF indépendante publiée). Traiter tout M42 affichant cette teinte, quelle que soit l'usine, comme hautement suspect."
     }
   },
   {
@@ -567,7 +572,7 @@ export const ENCYCLOPEDIA_CHAPTERS = [
         "points": [
           "Polizei : aigle stylisé dans une couronne de chêne sur écu noir à gauche, écusson du Parti à droite, maintenus jusqu'en fin de guerre.",
           "NS Borderless : variante remarquable à la rangée de serres nettes et individuellement dessinées (contre un rendu plus flou sur ET).",
-          "SD (Sicherheitsdienst) : runes SS à gauche et Parti à droite (« Reversed Decals »), fréquent sur M34 légers mais aussi sur coques de combat."
+          "« Reversed Decals » (runes SS à gauche, Parti à droite) : phénomène réel et documenté, souvent sur des casques Police M40/M42 reconditionnés en cours de guerre. Son attribution spécifique au SD reste une convention de collectionneurs plausible mais non formellement démontrée — seule une identification nominative (nom/unité inscrits dans la nuquière) permet de confirmer un véritable casque de SD."
         ]
       },
       {
@@ -860,7 +865,7 @@ export const ANNEX_A_HEER = [
     "specs": [
       [
         "Modèles compatibles",
-        "M35, M40, M42 (jusqu'au 10 octobre 1943)"
+        "M35, M40, M42 (jusqu'au 28 août 1943)"
       ],
       [
         "Teintes associées",
@@ -914,7 +919,7 @@ export const ANNEX_A_HEER = [
     "specs": [
       [
         "Modèles compatibles",
-        "M35, M40, M42 (arrêt strict le 10 octobre 1943)"
+        "M35, M40, M42 (arrêt strict le 28 août 1943)"
       ],
       [
         "Teintes associées",
@@ -941,7 +946,7 @@ export const ANNEX_A_HEER = [
     "specs": [
       [
         "Modèles compatibles",
-        "M35, M40, M42 (arrêt strict le 10 octobre 1943)"
+        "M35, M40, M42 (arrêt strict le 28 août 1943)"
       ],
       [
         "Fournisseur principal",
@@ -1052,7 +1057,7 @@ export const ANNEX_B_LUFTWAFFE = [
       ],
       [
         "Modèles compatibles",
-        "M35 tardifs, M40, M42 (jusqu'oct. 1943), M38 parachutistes"
+        "M35 tardifs, M40, M42 (jusqu'au 28 août 1943), M38 parachutistes"
       ],
       [
         "Configuration",
@@ -1299,15 +1304,15 @@ export const EXPERT_QUIZ = [
     "id": "q9",
     "chapter": "Ch. 8.1 & 8.2",
     "assetKey": "nsPolizeiImg",
-    "question": "Quelle est la particularité réglementaire des casques du Sicherheitsdienst (SD) ?",
+    "question": "Un casque est présenté comme « casque du Sicherheitsdienst (SD) » avec un écusson noir portant les lettres « SD » en décalcomanie. Quel est votre diagnostic ?",
     "options": [
-      "Ils ne portaient jamais d'insigne",
-      "Ils portaient des « Reversed Decals » : runes SS à GAUCHE et écusson du Parti à DROITE, alignés sur la Polizei",
-      "Ils utilisaient un aigle doré Kriegsmarine sur fond bleu",
-      "Ils étaient exclusivement peints en blanc hivernal"
+      "Pièce authentique : le SD disposait d'un insigne de casque qui lui était propre",
+      "Fabrication d'après-guerre (« fantasy decal ») : le SD n'a jamais eu de décalcomanie de casque qui lui soit propre",
+      "Authentique uniquement si posé sur une coque NS",
+      "Variante rare réservée aux officiers du SD en Russie"
     ],
     "correct": 1,
-    "explanation": "En raison de son statut policier, le SD s'alignait sur le placement de la Polizei (insigne d'arme à gauche, écusson du Parti à droite), inversant ainsi le placement standard de la Waffen-SS."
+    "explanation": "Le SD et la Sicherheitspolizei n'ont jamais eu d'insigne de casque propre : sur le terrain, leur personnel portait des casques SS standard, des casques de Police, ou des coques neutres. La seule façon fiable d'authentifier un « casque SD » est une identification nominative (nom/unité dans la nuquière) associée à un décal SS ou Police parfaitement standard — jamais un motif décoratif prétendument exclusif. Les « Reversed Decals » (runes à gauche, Parti à droite) sont réelles et documentées, mais leur attribution spécifique au SD reste une convention plausible, non formellement démontrée."
   },
   {
     "id": "q10",
