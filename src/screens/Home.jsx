@@ -143,7 +143,7 @@ export default function Home({
           <img
             src={logoHelmetIcon}
             alt={isFr ? "Helmet Legends — L'Expert de Poche du Collectionneur" : "Helmet Legends — The Collector's Pocket Expert"}
-            style={{ height: 44, width: "auto", borderRadius: 8, flexShrink: 0 }}
+            style={{ height: 56, width: "auto", borderRadius: 8, flexShrink: 0 }}
           />
         </div>
         <button
