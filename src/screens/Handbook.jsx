@@ -668,7 +668,7 @@ const Handbook = ({ setScreen, lang }) => {
                               overflow: "hidden",
                             }}
                           >
-                            {ch.summary}
+                            {isFr ? ch.summary : (ch.summaryEn || ch.summary)}
                           </p>
                         </div>
                       </button>
@@ -682,8 +682,11 @@ const Handbook = ({ setScreen, lang }) => {
               const visual = CATEGORY_VISUALS[openedChapter.category] || CATEGORY_VISUALS.coques;
               const VisualIcon = visual.Icon;
               const chImg = CHAPTER_IMAGE_KEY[openedChapter.id] && ASSET_MAP[CHAPTER_IMAGE_KEY[openedChapter.id]];
-              const calloutStyle = openedChapter.callout ? getAlertPalette(openedChapter.callout.type) : null;
-              const tablesCount = openedChapter.sections.filter((s) => s.table).length;
+              const activeCallout = isFr ? openedChapter.callout : (openedChapter.calloutEn || openedChapter.callout);
+              const activeTldr = isFr ? openedChapter.tldr : (openedChapter.tldrEn || openedChapter.tldr);
+              const activeSections = isFr ? openedChapter.sections : (openedChapter.sectionsEn || openedChapter.sections);
+              const calloutStyle = activeCallout ? getAlertPalette(activeCallout.type) : null;
+              const tablesCount = activeSections.filter((s) => s.table).length;
               const catIdx = filteredChapters.findIndex((c) => c.id === openedChapter.id);
 
               const goRelative = (delta) => {
@@ -759,7 +762,7 @@ const Handbook = ({ setScreen, lang }) => {
                         {isFr ? openedChapter.title : openedChapter.titleEn}
                       </h2>
                       <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: colors.textSecondary }}>
-                        {openedChapter.summary}
+                        {isFr ? openedChapter.summary : (openedChapter.summaryEn || openedChapter.summary)}
                       </p>
                     </div>
 
@@ -829,13 +832,13 @@ const Handbook = ({ setScreen, lang }) => {
                                 color: colors.textPrimary,
                               }}
                             >
-                              {openedChapter.tldr.map((item, idx) => (
+                              {activeTldr.map((item, idx) => (
                                 <li key={idx}>{item}</li>
                               ))}
                             </ul>
                           </div>
 
-                          {openedChapter.callout && calloutStyle && (
+                          {activeCallout && calloutStyle && (
                             <div
                               style={{
                                 padding: 12,
@@ -850,10 +853,10 @@ const Handbook = ({ setScreen, lang }) => {
                               <calloutStyle.Icon size={18} color={calloutStyle.color} style={{ flexShrink: 0, marginTop: 2 }} />
                               <div>
                                 <div style={{ fontSize: 12, fontWeight: 700, color: calloutStyle.color, marginBottom: 4 }}>
-                                  {openedChapter.callout.title}
+                                  {activeCallout.title}
                                 </div>
                                 <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.45, color: colors.textPrimary }}>
-                                  {openedChapter.callout.text}
+                                  {activeCallout.text}
                                 </p>
                               </div>
                             </div>
@@ -862,8 +865,8 @@ const Handbook = ({ setScreen, lang }) => {
                       )}
 
                       {chapterTab === "sections" &&
-                        openedChapter.sections.map((sec, sIdx) => (
-                          <div key={sIdx} style={{ marginBottom: sIdx === openedChapter.sections.length - 1 ? 0 : 16 }}>
+                        activeSections.map((sec, sIdx) => (
+                          <div key={sIdx} style={{ marginBottom: sIdx === activeSections.length - 1 ? 0 : 16 }}>
                             <h3 style={{ margin: "0 0 8px", fontSize: 13.5, fontWeight: 700, color: colors.accentLight }}>
                               {sec.heading}
                             </h3>
@@ -946,7 +949,7 @@ const Handbook = ({ setScreen, lang }) => {
                         ))}
 
                       {chapterTab === "tableaux" &&
-                        openedChapter.sections
+                        activeSections
                           .filter((s) => s.table)
                           .map((sec, sIdx, arr) => (
                             <div key={sIdx} style={{ marginBottom: sIdx === arr.length - 1 ? 0 : 16 }}>
@@ -1083,7 +1086,7 @@ const Handbook = ({ setScreen, lang }) => {
                   : "Annex C — Scientific Sources & Bibliography"}
               </h3>
               <p style={{ margin: "0 0 10px", fontSize: 12.5, color: colors.textSecondary, lineHeight: 1.45 }}>
-                {ANNEX_C_SOURCES.lotWarning}
+                {isFr ? ANNEX_C_SOURCES.lotWarning : (ANNEX_C_SOURCES.lotWarningEn || ANNEX_C_SOURCES.lotWarning)}
               </p>
               <ul
                 style={{
@@ -1218,13 +1221,13 @@ const Handbook = ({ setScreen, lang }) => {
                       {isFr ? "L'œil de l'expert" : "Expert's Eye"}
                     </div>
                     <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: colors.textPrimary }}>
-                      {card.eye}
+                      {isFr ? card.eye : (card.eyeEn || card.eye)}
                     </p>
                   </div>
 
                   {/* Tableau de spécifications */}
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                    {card.specs.map(([label, val], i) => (
+                    {(isFr ? card.specs : (card.specsEn || card.specs)).map(([label, val], i) => (
                       <div
                         key={i}
                         style={{
@@ -1347,14 +1350,14 @@ const Handbook = ({ setScreen, lang }) => {
                               textDecoration: checked ? "line-through" : "none",
                             }}
                           >
-                            {item.title}
+                            {isFr ? item.title : (item.titleEn || item.title)}
                           </span>
                           <span style={{ fontSize: 10.5, color: colors.accentLight, whiteSpace: "nowrap" }}>
                             {item.ch}
                           </span>
                         </div>
                         <p style={{ margin: "3px 0 0", fontSize: 12, color: colors.textSecondary, lineHeight: 1.4 }}>
-                          {item.desc}
+                          {isFr ? item.desc : (item.descEn || item.desc)}
                         </p>
                       </div>
                     </button>
@@ -1638,11 +1641,11 @@ const Handbook = ({ setScreen, lang }) => {
                 )}
 
                 <h2 style={{ margin: "0 0 14px", fontFamily: fonts.serif, fontSize: 21, lineHeight: 1.3 }}>
-                  {currentQuestion.question}
+                  {isFr ? currentQuestion.question : (currentQuestion.questionEn || currentQuestion.question)}
                 </h2>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  {currentQuestion.options.map((opt, idx) => {
+                  {(isFr ? currentQuestion.options : (currentQuestion.optionsEn || currentQuestion.options)).map((opt, idx) => {
                     const isPicked = selectedOption === idx;
                     const isCorrect = idx === currentQuestion.correct;
                     let bg = colors.backgroundSecondary;
@@ -1702,8 +1705,10 @@ const Handbook = ({ setScreen, lang }) => {
                         marginBottom: 12,
                       }}
                     >
-                      <strong style={{ color: colors.accentLight }}>Explication ({currentQuestion.chapter}) : </strong>
-                      {currentQuestion.explanation}
+                      <strong style={{ color: colors.accentLight }}>
+                        {isFr ? "Explication" : "Explanation"} ({currentQuestion.chapter}) :{" "}
+                      </strong>
+                      {isFr ? currentQuestion.explanation : (currentQuestion.explanationEn || currentQuestion.explanation)}
                     </div>
                     <button
                       onClick={handleNextQuestion}
