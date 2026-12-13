@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import monFondExpert from "../assets/helmet-hero-museum.webp";
 import galleryHelmetIcon from "../assets/gallery-helmet-icon.webp";
-import logoHelmetIcon from "../assets/logo-helmet-icon.webp";
+import logoHelmetIcon from "../logo.jpg";
 import { TexturedButton } from "../components/TexturedButton";
 import BottomNav from "../components/BottomNav";
 import StatCard from "../components/StatCard";
@@ -137,39 +137,14 @@ export default function Home({
       {/* --- HEADER --- */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px 10px", gap: 10 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-          <div
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: "50%",
-              background: colors.surface,
-              border: `1px solid ${colors.border}`,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            <img src={logoHelmetIcon} alt="Helmet Legends" style={{ width: 22, height: 22, objectFit: "contain" }} />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontFamily: colors.fontSerif, fontSize: "16px", fontWeight: 700, letterSpacing: "0.04em", whiteSpace: "nowrap" }}>
-              HELMET LEGENDS
-            </div>
-            <div
-              style={{
-                fontSize: "8px",
-                letterSpacing: "0.08em",
-                color: colors.textSecondary,
-                textTransform: "uppercase",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {isFr ? "La plateforme des collectionneurs de casques" : "The military helmet collector's platform"}
-            </div>
-          </div>
+          {/* Logo officiel (icône + nom + accroche déjà intégrés à l'image) :
+              remplace l'ancien duo icône-ronde + texte séparé, pour éviter
+              toute redondance avec le texte déjà présent dans le visuel. */}
+          <img
+            src={logoHelmetIcon}
+            alt={isFr ? "Helmet Legends — L'Expert de Poche du Collectionneur" : "Helmet Legends — The Collector's Pocket Expert"}
+            style={{ height: 44, width: "auto", borderRadius: 8, flexShrink: 0 }}
+          />
         </div>
         <button
           type="button"

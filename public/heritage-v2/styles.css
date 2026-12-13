@@ -48,14 +48,10 @@ svg{display:block;flex-shrink:0}
   display:flex;align-items:center;gap:12px;
   padding:4px 8px 20px;border-bottom:1px solid var(--line);margin-bottom:8px;
 }
-.brand-logo{
-  width:40px;height:40px;border-radius:10px;
-  border:1px solid var(--line-strong);
-  background:linear-gradient(145deg,rgba(200,162,106,.18),rgba(200,162,106,.03));
-  display:grid;place-items:center;color:var(--gold-bright);
-}
-.brand-text b{display:block;font:600 16px/1.1 var(--serif);letter-spacing:1.4px;color:var(--text)}
-.brand-text small{display:block;font-size:9.5px;letter-spacing:2.4px;color:var(--gold);margin-top:4px;text-transform:uppercase}
+/* Logo officiel : l'image contient déjà le nom et l'accroche, donc on
+   ne superpose plus de texte à côté (voir index.html — l'ancien duo
+   icône-ronde + .brand-text a été retiré). */
+.brand-logo-img{height:44px;width:auto;border-radius:10px;display:block}
 .nav-group-label{font-size:10px;letter-spacing:2px;color:var(--muted);padding:14px 10px 4px;text-transform:uppercase}
 .side-nav{display:grid;gap:4px}
 .side-nav button{
@@ -89,8 +85,7 @@ svg{display:block;flex-shrink:0}
 }
 .topbar-left{display:flex;align-items:center;gap:10px;min-width:0}
 .mobile-brand{display:none;align-items:center;gap:10px}
-.mobile-brand .brand-logo{width:34px;height:34px;border-radius:8px}
-.mobile-brand b{font:600 15px/1.1 var(--serif);letter-spacing:1.2px}
+.mobile-brand-logo-img{height:32px;width:auto;border-radius:8px;display:block}
 .crumb{font-size:11px;letter-spacing:1.8px;color:var(--muted);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .icon-btn{
   width:38px;height:38px;border-radius:10px;
