@@ -75,7 +75,7 @@
   background: rgba(75, 63, 87, 0.75); color: #fff; font-size: 13px;
 }
 .element .infos { padding: 8px 10px 10px; font-size: 15px; line-height: 1.3; }
-.element .infos strong { display: block; font-weight: 600; text-transform: capitalize; }
+.element .infos strong { display: block; font-weight: 600; }
 .element .infos span { color: var(--encre-douce); font-size: 14px; }
 .element .outils { display: flex; gap: 6px; margin-top: 6px; }
 .element .outils a, .element .outils button {

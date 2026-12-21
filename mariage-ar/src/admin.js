@@ -87,7 +87,7 @@ async function charger() {
         chemin: `${FOLDER}/${o.name}`,
         taille: o.metadata?.size || 0,
         date: new Date(o.created_at),
-        invite: morceaux.length >= 4 ? morceaux.slice(2, -1).join('_').replace(/-/g, ' ') : 'invité',
+        invite: nomInvite(morceaux),
         video: EXT_VIDEO.test(o.name) || (o.metadata?.mimetype || '').startsWith('video/'),
       };
     });
@@ -280,6 +280,15 @@ $('tout-telecharger').addEventListener('click', async () => {
 });
 
 // ---------- Utilitaires ----------
+function nomInvite(morceaux) {
+  const brut = morceaux.length >= 4 ? morceaux.slice(2, -1).join('_') : '';
+  if (!brut || brut === 'invite') return 'Sans prénom';
+  return brut
+    .split('-')
+    .map((mot) => mot.charAt(0).toUpperCase() + mot.slice(1))
+    .join(' ');
+}
+
 function tailleLisible(octets) {
   if (!octets) return '';
   if (octets < 1024 ** 2) return Math.round(octets / 1024) + ' Ko';
