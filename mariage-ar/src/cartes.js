@@ -22,7 +22,7 @@ async function majQR() {
 function majFormat() {
   const a6 = $('format').value === 'A6';
   $('carte').style.setProperty('--k', a6 ? String(Math.SQRT1_2) : '1');
-  $('style-page').textContent = `@page { size: ${a6 ? 'A6' : 'A5'} portrait; margin: 0; }`;
+  $('style-page').textContent = `@page { size: ${a6 ? '105mm 148mm' : '148mm 210mm'}; margin: 0; }`;
 }
 
 $('url').addEventListener('input', majQR);
