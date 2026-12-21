@@ -1,0 +1,148 @@
+.page {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: max(10px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+}
+
+/* Cadre fleuri : la zone blanche intérieure de l'image va de 17,7 % à 80,2 %
+   en largeur et de 15,1 % à 84,1 % en hauteur. */
+.cadre {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 479 / 490;
+  margin: 0 auto;
+}
+.cadre-fleurs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: multiply;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.cadre-contenu {
+  position: absolute;
+  left: 19%;
+  right: 21%;
+  top: 16.5%;
+  bottom: 18.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 2px;
+}
+.cadre-logo { width: 54%; max-width: 140px; }
+.cadre-logo svg { width: 100%; height: auto; }
+.titre {
+  margin: 4px 0 0;
+  font-size: clamp(27px, 8.2vw, 40px);
+}
+.sous-titre {
+  margin: 4px 0 0;
+  font-size: clamp(14px, 3.9vw, 18px);
+  letter-spacing: 0.04em;
+  color: var(--encre-douce);
+  line-height: 1.25;
+}
+
+.panneau {
+  margin-top: 6px;
+  padding: 22px 20px;
+  border-radius: var(--rayon);
+  background: var(--carte);
+  box-shadow: var(--ombre);
+  animation: apparition 0.35s ease both;
+}
+@keyframes apparition {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.facultatif { color: #a99bb4; }
+
+.bouton.large { width: 100%; margin-top: 16px; padding: 0 16px; font-size: clamp(17px, 4.6vw, 20px); white-space: nowrap; }
+
+.note {
+  margin: 14px 4px 0;
+  font-size: 16px;
+  color: var(--encre-douce);
+  text-align: center;
+}
+
+/* Envoi */
+.envoi-entete { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.envoi-titre { margin: 0; font-size: 21px; font-weight: 600; }
+.envoi-compte { margin: 0; color: var(--encre-douce); font-size: 17px; white-space: nowrap; }
+.conseil { margin: 10px 2px 0; font-size: 16px; color: var(--encre-douce); }
+.alerte {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff6e8;
+  color: #8a5a12;
+  font-size: 16px;
+}
+
+.liste {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 10px;
+}
+.vignette {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--lilas-pale);
+}
+.vignette img, .vignette video {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.vignette .icone {
+  position: absolute; inset: 0; display: grid; place-items: center; color: var(--lilas-fonce);
+}
+.vignette .icone svg { width: 34px; height: 34px; }
+.vignette .etat {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.55);
+  font-size: 17px; font-weight: 600;
+  transition: background 0.3s ease;
+}
+.vignette .mini-barre {
+  position: absolute; left: 8px; right: 8px; bottom: 8px;
+  height: 5px; border-radius: 9px; background: rgba(255, 255, 255, 0.8); overflow: hidden;
+}
+.vignette .mini-barre span { display: block; height: 100%; width: 0; background: var(--lilas-fonce); transition: width 0.25s ease; }
+.vignette.ok .etat { background: transparent; }
+.vignette.ok .mini-barre { display: none; }
+.vignette.ok .coche {
+  position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--sauge); color: #fff; display: grid; place-items: center;
+}
+.vignette.ok .coche svg { width: 14px; height: 14px; }
+.vignette.erreur .etat { background: rgba(255, 240, 244, 0.9); color: var(--rose); font-size: 14px; text-align: center; padding: 6px; }
+.vignette.erreur button {
+  margin-top: 4px; border: 0; background: var(--rose); color: #fff; border-radius: 99px; padding: 3px 10px; font-size: 14px;
+}
+
+/* Merci */
+.merci { text-align: center; }
+.merci-titre { margin: 0 0 6px; font-size: 52px; }
+.merci p { margin: 0 0 18px; }
+.merci .note { margin-top: 16px; }
+
+.pied {
+  margin-top: 26px;
+  text-align: center;
+  font-size: 15px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: #b3a4bf;
+}

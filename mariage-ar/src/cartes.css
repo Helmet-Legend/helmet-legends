@@ -1,0 +1,55 @@
+body { background: #efe9f3; display: flex; flex-wrap: wrap; gap: 24px; padding: 24px; margin: 0; justify-content: center; }
+
+.reglages {
+  width: 300px;
+  padding: 20px;
+  border-radius: var(--rayon);
+  background: #fff;
+  box-shadow: var(--ombre);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-self: flex-start;
+}
+.reglages h1 { margin: 0 0 8px; font-size: 38px; text-align: center; }
+.reglages .champ { margin-bottom: 10px; font-size: 16px; }
+.reglages .bouton { margin-top: 6px; font-size: 17px; min-height: 48px; }
+.aide { font-size: 15px; color: var(--encre-douce); margin: 12px 0 0; }
+
+/* --k : 1 pour A5, 0,7071 pour A6 */
+.carte {
+  --k: 1;
+  width: calc(148mm * var(--k));
+  height: calc(210mm * var(--k));
+  background: #fff;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: calc(10mm * var(--k));
+  overflow: hidden;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.carte-cadre { position: relative; width: calc(124mm * var(--k)); aspect-ratio: 479 / 490; }
+.carte-cadre img { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; }
+.carte-interieur {
+  position: absolute;
+  left: 19%; right: 21%; top: 15.5%; bottom: 16.5%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+}
+.carte-scan { margin: 0; font-size: calc(11mm * var(--k)); }
+.carte-qr { width: calc(48mm * var(--k)); margin: calc(1mm * var(--k)) 0; }
+.carte-qr svg { display: block; width: 100%; height: auto; }
+.carte-legende { margin: 0; font-size: calc(4.2mm * var(--k)); line-height: 1.25; color: var(--encre); }
+
+.carte-titre { margin: calc(3mm * var(--k)) 0 0; font-size: calc(13mm * var(--k)); }
+.carte-texte { margin: calc(1mm * var(--k)) 0 0; font-size: calc(4.4mm * var(--k)); color: var(--encre-douce); }
+.carte-logo { width: calc(34mm * var(--k)); margin-top: auto; margin-bottom: calc(8mm * var(--k)); }
+.carte-logo svg { width: 100%; height: auto; }
+
+@media print {
+  body { background: #fff; padding: 0; display: block; }
+  .reglages { display: none; }
+  .carte { box-shadow: none; }
+}
