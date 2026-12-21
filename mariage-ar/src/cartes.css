@@ -51,5 +51,5 @@ body { background: #efe9f3; display: flex; flex-wrap: wrap; gap: 24px; padding: 
 @media print {
   body { background: #fff; padding: 0; display: block; }
   .reglages { display: none; }
-  .carte { box-shadow: none; }
+  .carte { box-shadow: none; width: 100vw; height: 100vh; page-break-after: avoid; break-after: avoid; }
 }
