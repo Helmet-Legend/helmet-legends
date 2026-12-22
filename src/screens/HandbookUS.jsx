@@ -30,12 +30,34 @@ import {
   EXPERT_QUIZ_US,
 } from "../data/encyclopediaDataUS";
 
-// Maquette fidèle "même app, données US" : aucune photo n'a encore été
-// générée/validée pour les fabricants/chapitres US (contrairement à la
-// version allemande). Les emplacements image retombent donc sur l'icône
-// de catégorie déjà prévue par le design — rien d'inventé visuellement.
-const CHAPTER_IMAGE_KEY = {};
-const ASSET_MAP = {};
+import ch2HeatstampImg from "../assets/ch2-heatstamp-us-generated.png";
+import ch3BailRimImg from "../assets/ch3-bail-rim-us-generated.png";
+import ch4LinerDomeImg from "../assets/ch4-liner-dome-us-generated.png";
+import ch5PaintCorkImg from "../assets/ch5-paint-cork-us-generated.png";
+import ch6ChinstrapImg from "../assets/ch6-chinstrap-us-generated.png";
+import ch9ForensicLoupeImg from "../assets/ch9-forensic-loupe-us-generated.png";
+
+const ASSET_MAP = {
+  ch2HeatstampImg,
+  ch3BailRimImg,
+  ch4LinerDomeImg,
+  ch5PaintCorkImg,
+  ch6ChinstrapImg,
+  ch9ForensicLoupeImg,
+};
+
+// Illustrations générées (macro neutres, aucun insigne/décalque, aucun
+// droit de tiers) pour les chapitres les plus visuellement parlants.
+// Les chapitres restants (1, 7, 10) n'ont pas encore d'image validée et
+// retombent sur l'icône de catégorie, comme prévu nativement par ce design.
+const CHAPTER_IMAGE_KEY = {
+  "us-ch2": "ch2HeatstampImg",
+  "us-ch3": "ch3BailRimImg",
+  "us-ch4": "ch4LinerDomeImg",
+  "us-ch5": "ch5PaintCorkImg",
+  "us-ch6": "ch6ChinstrapImg",
+  "us-ch9": "ch9ForensicLoupeImg",
+};
 
 const CHECKLIST_STORAGE_KEY = "hl_encyclopedia_checklist_us_preview";
 const QUIZ_BEST_STORAGE_KEY = "hl_encyclopedia_quiz_best_us_preview";
