@@ -35,6 +35,8 @@ Rejoué après déploiement du schéma V5 (aucune ligne de `lotNumberNormalizati
 | Numéros voisins inexistants (échantillon) | 100 | 0 | 0 |
 | **Total** | **3901** | **0** | **0** |
 
+*Note (ajoutée en Phase 4) : ce chiffre de 3901 était celui obtenu à ce stade de la Passe 3, avec un échantillonnage plus restreint sur les numéros voisins. Un rejeu plus large en Phase 4 porte le total à 9 123 assertions (0 échec) — voir `LOT_SEARCH_V5_REGRESSION_REPORT.md`, qui fait désormais référence. Les deux résultats sont cohérents entre eux (0 échec dans les deux cas), seule la taille de l'échantillon diffère.*
+
 **Statut : ZÉRO FAUX POSITIF ATTEINT**, cohérent avec le résultat de clôture V4.1 (3577 cas, méthodologie équivalente avec un échantillonnage légèrement différent).
 
 ## 3. Sécurité

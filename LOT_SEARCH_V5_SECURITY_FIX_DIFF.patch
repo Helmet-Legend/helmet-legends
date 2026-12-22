@@ -1,0 +1,59 @@
+diff --git a/LOT_SEARCH_V5_RETENTION_PURGE.sql b/LOT_SEARCH_V5_RETENTION_PURGE.sql
+index c10bebf..000f062 100644
+--- a/LOT_SEARCH_V5_RETENTION_PURGE.sql
++++ b/LOT_SEARCH_V5_RETENTION_PURGE.sql
+@@ -25,6 +25,18 @@
+ -- pendant la Phase 3**, conformément à l'autorisation Phase 3 §1 et §9 —
+ -- cette fonction reste disponible pour un déclenchement manuel futur,
+ -- jamais planifiée.
++--
++-- CORRECTIF DE SÉCURITÉ (Phase 4, suite à audit) : cette fonction était
++-- déclarée SECURITY DEFINER avec EXECUTE accordé à PUBLIC (donc à anon et
++-- authenticated, par défaut PostgreSQL à la création de toute fonction,
++-- jamais révoqué explicitement) et SANS AUCUNE vérification d'identité
++-- interne — un appelant non authentifié pouvait déclencher une purge
++-- réelle en contournant la RLS. Corrigé ci-dessous : EXECUTE restreint au
++-- seul service_role, et actor_id validé contre admin_users. Détail complet
++-- de l'analyse et de la correction : voir LOT_SEARCH_V5_SECURITY_FIX_REPORT.md
++-- et LOT_SEARCH_V5_SECURITY_FIX.sql. **Ce fichier reflète la version
++-- corrigée à appliquer ; il n'a PAS encore été appliqué en production à ce
++-- stade — seule la version testée sur PostgreSQL local jetable l'intègre.**
+ -- ============================================================================
+ 
+ 
+@@ -51,6 +63,14 @@ declare
+   rec record;
+   media_count integer;
+ begin
++  -- CORRECTIF (Phase 4) : actor_id, s'il est fourni, doit correspondre à un
++  -- administrateur réellement enregistré. Empêche qu'un appel attribue la
++  -- purge à une identité inventée ou non vérifiée dans le journal d'audit,
++  -- même émis par un rôle par ailleurs légitime.
++  if actor_id is not null and not public.is_admin(actor_id) then
++    raise exception 'purge_expired_submissions : actor_id (%) ne correspond à aucun administrateur enregistré dans admin_users', actor_id;
++  end if;
++
+   for rec in
+     select s.id, s.status, s.updated_at,
+            extract(month from age(now(), s.updated_at)) + extract(year from age(now(), s.updated_at)) * 12 as age_months
+@@ -113,6 +133,20 @@ begin
+ end;
+ $$;
+ 
++-- CORRECTIF (Phase 4) : retire l'exécution à PUBLIC (accordée implicitement
++-- par PostgreSQL à la création, jamais révoquée jusqu'ici — cause racine du
++-- finding) et explicitement à anon/authenticated ; la réserve au seul rôle
++-- serveur privilégié. Aucun contrôle interne "current_user = 'service_role'"
++-- n'est ajouté : une fonction SECURITY DEFINER change le rôle effectif des
++-- requêtes internes (celui du créateur), pas le rôle vérifié par PostgreSQL
++-- pour autoriser l'appel lui-même — cette vérification a lieu AVANT l'entrée
++-- dans le corps de la fonction, contre le rôle de l'appelant réel. Le
++-- REVOKE/GRANT est donc le mécanisme correct et suffisant.
++revoke execute on function public.purge_expired_submissions(boolean, uuid) from public;
++revoke execute on function public.purge_expired_submissions(boolean, uuid) from anon;
++revoke execute on function public.purge_expired_submissions(boolean, uuid) from authenticated;
++grant execute on function public.purge_expired_submissions(boolean, uuid) to service_role;
++
+ -- Remarque : action_type 'submission_purged' doit être ajouté à la
+ -- contrainte CHECK de lot_change_log (voir §3 du script d'initialisation
+ -- administrateur, même remarque pour 'admin_role_granted'/'admin_role_revoked'

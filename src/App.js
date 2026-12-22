@@ -2,6 +2,9 @@ import React, { useState, useEffect, useRef } from "react";
 import { supabase } from "./supabaseClient";
 import { logEvent } from "./utils/analytics";
 import Home from "./screens/Home";
+import HomeUS from "./screens/HomeUS";
+import ExpertUS from "./screens/ExpertUS";
+import ErrorBoundary from "./components/ErrorBoundary";
 import Registry from "./screens/Registry";
 import Stats from "./screens/Stats";
 import AddHelmet from "./screens/AddHelmet";
@@ -9,6 +12,7 @@ import Details from "./screens/Details";
 import Expert from "./screens/Expert";
 import Compare from "./screens/Compare";
 import Handbook from "./screens/Handbook";
+import HandbookUS from "./screens/HandbookUS";
 import LotSearch from "./screens/LotSearch";
 import SubmitLotMarking from "./screens/SubmitLotMarking";
 import MyLotSubmissions from "./screens/MyLotSubmissions";
@@ -21,7 +25,11 @@ import Links from "./screens/Links";
 import Dashboard from "./screens/Dashboard";
 
 export default function App() {
-  const [screen, setScreenState] = useState("home");
+  // Aperçu interne non lié depuis l'UI : ouvre directement ?preview=handbookus
+  // pour comparer "même app" avec les données US sans toucher à la navigation
+  // réelle (Home, tuiles) tant que la maquette n'est pas validée.
+  const previewScreen = new URLSearchParams(window.location.search).get("preview");
+  const [screen, setScreenState] = useState(previewScreen === "handbookus" ? "handbookus" : "home");
   const [selectedHelmet, setSelectedHelmet] = useState(null);
   const [lang, setLang] = useState("fr");
   const [collection, setCollection] = useState([]);
@@ -254,6 +262,20 @@ export default function App() {
           />
         );
 
+      case "homeus":
+        return (
+          <HomeUS
+            setScreen={setScreen}
+            lang={lang}
+            setLang={setLang}
+            isUpgraded={isUpgraded}
+            isAdmin={!!profile?.is_admin}
+            collectionCount={collection.length}
+            collection={collection}
+            onAddHelmet={handleAddNew}
+          />
+        );
+
       case "registry":
         return (
           <Registry
@@ -306,11 +328,23 @@ export default function App() {
           />
         );
 
+      case "expertus":
+        return (
+          <ExpertUS
+            setScreen={setScreen}
+            setSelectedHelmet={setSelectedHelmet}
+            lang={lang}
+          />
+        );
+
       case "compare":
         return <Compare setScreen={setScreen} lang={lang} />;
 
       case "handbook":
         return <Handbook setScreen={setScreen} lang={lang} />;
+
+      case "handbookus":
+        return <HandbookUS setScreen={setScreen} lang={lang} />;
 
       case "lotsearch":
         return <LotSearch setScreen={setScreen} lang={lang} />;
@@ -397,7 +431,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#2a2822]">
-      {renderScreen()}
+      <ErrorBoundary>{renderScreen()}</ErrorBoundary>
     </div>
   );
 }

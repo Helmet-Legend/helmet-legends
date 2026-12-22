@@ -8,7 +8,6 @@ import StatCard from "../components/StatCard";
 import PrimaryButton from "../components/PrimaryButton";
 import { colors } from "../styles/tokens";
 import {
-  Bell,
   Search,
   PieChart,
   BookOpen,
@@ -139,8 +138,8 @@ export default function Home({
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           <div
             style={{
-              width: 36,
-              height: 36,
+              width: 64,
+              height: 64,
               borderRadius: "50%",
               background: colors.surface,
               border: `1px solid ${colors.border}`,
@@ -150,15 +149,15 @@ export default function Home({
               flexShrink: 0,
             }}
           >
-            <img src={logoHelmetIcon} alt="Helmet Legends" style={{ width: 22, height: 22, objectFit: "contain" }} />
+            <img src={logoHelmetIcon} alt="Helmet Legends" style={{ width: 44, height: 44, objectFit: "contain" }} />
           </div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontFamily: colors.fontSerif, fontSize: "16px", fontWeight: 700, letterSpacing: "0.04em", whiteSpace: "nowrap" }}>
+            <div style={{ fontFamily: colors.fontSerif, fontSize: "19px", fontWeight: 700, letterSpacing: "0.04em", whiteSpace: "nowrap" }}>
               HELMET LEGENDS
             </div>
             <div
               style={{
-                fontSize: "8px",
+                fontSize: "9px",
                 letterSpacing: "0.08em",
                 color: colors.textSecondary,
                 textTransform: "uppercase",
@@ -171,17 +170,52 @@ export default function Home({
             </div>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setLang(lang === "fr" ? "en" : "fr")}
-          title={isFr ? "Passer en anglais" : "Switch to French"}
-          style={{ position: "relative", width: "34px", height: "34px", borderRadius: "50%", background: colors.surface, border: `1px solid ${colors.border}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
-        >
-          <Bell size={15} strokeWidth={1.75} color={colors.textPrimary} />
-          {isUpgraded && unreadCount > 0 && (
-            <span style={{ position: "absolute", top: 1, right: 1, width: 8, height: 8, borderRadius: "50%", background: "#e2543f", border: `1.5px solid ${colors.background}` }} />
-          )}
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+          <button
+            type="button"
+            onClick={() => setScreen("homeus")}
+            title={isFr ? "Aperçu interne : démo casques US" : "Internal preview: US helmets demo"}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 5,
+              padding: "6px 10px 6px 7px",
+              borderRadius: "999px",
+              background: "transparent",
+              border: `1px dashed ${colors.accent}`,
+              color: colors.accentLight,
+              fontSize: "10.5px",
+              fontWeight: 700,
+              letterSpacing: "0.02em",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <span style={{ fontSize: "13px" }}>🇺🇸</span>
+            {isFr ? "Démo US" : "US demo"}
+          </button>
+          <div style={{ width: 1, height: 22, background: colors.border }} />
+          <button
+            type="button"
+            onClick={() => setLang(lang === "fr" ? "en" : "fr")}
+            title={isFr ? "Passer en anglais" : "Switch to French"}
+            style={{
+              width: "34px",
+              height: "34px",
+              borderRadius: "50%",
+              background: colors.surface,
+              border: `1px solid ${colors.border}`,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "11px",
+              fontWeight: 700,
+              letterSpacing: "0.02em",
+              color: colors.textPrimary,
+            }}
+          >
+            {isFr ? "EN" : "FR"}
+          </button>
+        </div>
       </div>
 
       {/* --- HERO BANNER --- */}
@@ -282,24 +316,90 @@ export default function Home({
         )}
       </div>
 
-      {/* --- OUTILS --- */}
+      {/* --- ACCÈS RAPIDE (dalles) --- */}
+      <div style={{ padding: "0 20px 10px", fontSize: "18px", fontWeight: 600 }}>{isFr ? "Accès rapide" : "Quick access"}</div>
+      <div style={{ padding: "0 20px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
+        {[
+          {
+            icon: Search,
+            label: t.expert,
+            desc: isFr ? "Arbre d'observation visuel coque & détails." : "Visual decision tree for shell & details.",
+            color: colors.accentLight,
+            bg: "rgba(185,138,80,0.16)",
+            onClick: () => setScreen("expert"),
+          },
+          {
+            icon: BookOpen,
+            label: t.handbook,
+            desc: isFr ? "Encyclopédie, glossaire & quiz expert." : "Encyclopedia, glossary & expert quiz.",
+            color: colors.warning,
+            bg: colors.warningBg,
+            onClick: () => {
+              try { sessionStorage.setItem("hl_handbook_entry_nation", "de"); } catch { /* ignore */ }
+              setScreen("handbookus");
+            },
+          },
+          {
+            icon: Database,
+            label: t.lotSearch,
+            desc: isFr ? "Identifier un marquage à partir d'un lot." : "Identify a marking from a lot number.",
+            color: colors.success,
+            bg: colors.successBg,
+            onClick: () => setScreen("lotsearch"),
+          },
+          {
+            icon: COMPARATOR_ENABLED ? Layers3 : Clock,
+            label: t.compare,
+            desc: COMPARATOR_ENABLED
+              ? (isFr ? "Matrice M35 · M40 · M42 en un coup d'œil." : "M35 · M40 · M42 matrix at a glance.")
+              : (isFr ? "Temporairement suspendu." : "Temporarily suspended."),
+            color: COMPARATOR_ENABLED ? colors.error : colors.textTertiary,
+            bg: COMPARATOR_ENABLED ? colors.errorBg : colors.surfaceElevated,
+            disabled: !COMPARATOR_ENABLED,
+            onClick: () => setScreen("compare"),
+          },
+        ].map((tile) => (
+          <button
+            key={tile.label}
+            onClick={tile.onClick}
+            disabled={tile.disabled}
+            style={{
+              textAlign: "left",
+              padding: 14,
+              borderRadius: 14,
+              background: colors.surface,
+              border: `1px solid ${colors.border}`,
+              borderTop: `3px solid ${tile.color}`,
+              cursor: tile.disabled ? "default" : "pointer",
+              opacity: tile.disabled ? 0.55 : 1,
+              display: "flex",
+              flexDirection: "column",
+              gap: 10,
+            }}
+          >
+            <div
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 8,
+                background: tile.color,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <tile.icon size={16} color={colors.background} />
+            </div>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: colors.textPrimary, marginBottom: 3 }}>{tile.label}</div>
+              <div style={{ fontSize: 11, lineHeight: 1.4, color: colors.textSecondary }}>{tile.desc}</div>
+            </div>
+          </button>
+        ))}
+      </div>
+
       <div style={{ padding: "0 20px 10px", fontSize: "18px", fontWeight: 600 }}>{isFr ? "Outils" : "Tools"}</div>
       <div className="space-y-3" style={{ padding: "0 20px" }}>
-        <TexturedButton icon={<Search size={18} />} label={t.expert} onClick={() => setScreen("expert")} />
-        <TexturedButton icon={<BookOpen size={18} />} label={t.handbook} onClick={() => setScreen("handbook")} variant="dark" />
-        <TexturedButton icon={<Database size={18} />} label={t.lotSearch} onClick={() => setScreen("lotsearch")} variant="dark" />
-
-        <div
-          className={!COMPARATOR_ENABLED ? "opacity-40 grayscale" : ""}
-          title={!COMPARATOR_ENABLED ? (isFr ? "Temporairement suspendu" : "Temporarily suspended") : undefined}
-        >
-          <TexturedButton
-            icon={COMPARATOR_ENABLED ? <Layers3 size={18} /> : <Clock size={18} />}
-            label={t.compare}
-            onClick={() => setScreen("compare")}
-            variant="dark"
-          />
-        </div>
 
         <div
           className={!isUpgraded ? "opacity-40 grayscale" : ""}
