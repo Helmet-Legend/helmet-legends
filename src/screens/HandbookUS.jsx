@@ -85,6 +85,13 @@ import ch1M15VsM26Img from "../assets/ch1-m15-vs-m26-fr-generated.png";
 import ch2SpacerSystemImg from "../assets/ch2-spacer-system-fr-generated.png";
 import ch3MakerStampImg from "../assets/ch3-maker-stamp-fr-generated.png";
 import ch5PaintStratigraphyImg from "../assets/ch5-paint-stratigraphy-fr-generated.png";
+import annexBInfanterieImg from "../assets/annex-b-infanterie-fr-generated.png";
+import annexBArtillerieImg from "../assets/annex-b-artillerie-fr-generated.png";
+import annexBGenieImg from "../assets/annex-b-genie-fr-generated.png";
+import annexBChasseursImg from "../assets/annex-b-chasseurs-fr-generated.png";
+import annexBColonialesImg from "../assets/annex-b-coloniales-fr-generated.png";
+import annexBAfriqueImg from "../assets/annex-b-afrique-fr-generated.png";
+import annexBPompiersImg from "../assets/annex-b-pompiers-fr-generated.png";
 
 const US_ASSET_MAP = {
   ch2HeatstampImg,
@@ -144,6 +151,13 @@ const FR_ASSET_MAP = {
   ch2SpacerSystemImg,
   ch3MakerStampImg,
   ch5PaintStratigraphyImg,
+  annexBInfanterieImg,
+  annexBArtillerieImg,
+  annexBGenieImg,
+  annexBChasseursImg,
+  annexBColonialesImg,
+  annexBAfriqueImg,
+  annexBPompiersImg,
 };
 
 const FR_CHAPTER_IMAGE_KEY = {
