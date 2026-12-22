@@ -3,6 +3,7 @@ import { supabase } from "./supabaseClient";
 import { logEvent } from "./utils/analytics";
 import Home from "./screens/Home";
 import HomeUS from "./screens/HomeUS";
+import ExpertUS from "./screens/ExpertUS";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Registry from "./screens/Registry";
 import Stats from "./screens/Stats";
@@ -321,6 +322,15 @@ export default function App() {
       case "expert":
         return (
           <Expert
+            setScreen={setScreen}
+            setSelectedHelmet={setSelectedHelmet}
+            lang={lang}
+          />
+        );
+
+      case "expertus":
+        return (
+          <ExpertUS
             setScreen={setScreen}
             setSelectedHelmet={setSelectedHelmet}
             lang={lang}

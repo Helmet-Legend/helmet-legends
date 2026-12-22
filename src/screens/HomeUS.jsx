@@ -321,10 +321,10 @@ export default function HomeUS({
           {
             icon: Search,
             label: t.expert,
-            desc: isFr ? "Arbre d'observation visuel coque & détails." : "Visual decision tree for shell & details.",
+            desc: isFr ? "Arbre d'observation visuel : pontets & jonc US." : "Visual decision tree: US bails & rim.",
             color: colors.accentLight,
             bg: "rgba(185,138,80,0.16)",
-            onClick: () => setScreen("expert"),
+            onClick: () => setScreen("expertus"),
           },
           {
             icon: BookOpen,
