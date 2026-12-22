@@ -12,6 +12,7 @@ import {
   PieChart,
   BookOpen,
   Layers3,
+  Database,
   ShieldCheck,
   Lock,
   Tag,
@@ -335,13 +336,12 @@ export default function HomeUS({
             },
           },
           {
-            icon: Clock,
+            icon: Database,
             label: t.lotSearch,
-            desc: isFr ? "Base allemande uniquement — bientôt disponible pour les US." : "German database only — US version coming soon.",
-            color: colors.textTertiary,
-            bg: colors.surfaceElevated,
-            disabled: true,
-            onClick: () => {},
+            desc: isFr ? "Identifier un Heat Stamp, un Laundry Number ou un modèle." : "Identify a Heat Stamp, Laundry Number or model.",
+            color: colors.success,
+            bg: colors.successBg,
+            onClick: () => setScreen("lotsearchus"),
           },
           {
             icon: COMPARATOR_ENABLED ? Layers3 : Clock,
@@ -466,12 +466,9 @@ export default function HomeUS({
         active="home"
         onNavigate={(key) => {
           // La barre du bas pointe en dur "Recherche" vers lotsearch
-          // (base allemande) — on la redirige vers l'équivalent US déjà
-          // existant (Manuel, onglet Outils Terrain / Lecteur de Heat
-          // Stamp) plutôt que de laisser fuir du contenu allemand.
+          // (base allemande) — on la redirige vers l'équivalent US.
           if (key === "lotsearch") {
-            try { sessionStorage.setItem("hl_handbook_entry_nation", "us"); } catch { /* ignore */ }
-            setScreen("handbookus");
+            setScreen("lotsearchus");
             return;
           }
           setScreen(key);

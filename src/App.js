@@ -4,6 +4,7 @@ import { logEvent } from "./utils/analytics";
 import Home from "./screens/Home";
 import HomeUS from "./screens/HomeUS";
 import ExpertUS from "./screens/ExpertUS";
+import LotSearchUS from "./screens/LotSearchUS";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Registry from "./screens/Registry";
 import Stats from "./screens/Stats";
@@ -335,6 +336,9 @@ export default function App() {
             lang={lang}
           />
         );
+
+      case "lotsearchus":
+        return <LotSearchUS setScreen={setScreen} lang={lang} />;
 
       case "compare":
         return <Compare setScreen={setScreen} lang={lang} />;
