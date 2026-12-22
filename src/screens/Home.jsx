@@ -334,7 +334,10 @@ export default function Home({
             desc: isFr ? "Encyclopédie, glossaire & quiz expert." : "Encyclopedia, glossary & expert quiz.",
             color: colors.warning,
             bg: colors.warningBg,
-            onClick: () => setScreen("handbook"),
+            onClick: () => {
+              try { sessionStorage.setItem("hl_handbook_entry_nation", "de"); } catch { /* ignore */ }
+              setScreen("handbookus");
+            },
           },
           {
             icon: Database,

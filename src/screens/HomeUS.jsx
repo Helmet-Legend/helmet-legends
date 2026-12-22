@@ -332,7 +332,10 @@ export default function HomeUS({
             desc: isFr ? "Manuel US : chapitres, fiches usines & quiz." : "US Handbook: chapters, factory sheets & quiz.",
             color: colors.warning,
             bg: colors.warningBg,
-            onClick: () => setScreen("handbookus"),
+            onClick: () => {
+              try { sessionStorage.setItem("hl_handbook_entry_nation", "us"); } catch { /* ignore */ }
+              setScreen("handbookus");
+            },
           },
           {
             icon: Database,

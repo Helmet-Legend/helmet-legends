@@ -252,7 +252,17 @@ function decodeHeatStampLot(lotInput) {
 
 const HandbookUS = ({ setScreen, lang }) => {
   const isFr = lang === "fr";
-  const [nation, setNation] = useState("de"); // "us" | "de" — démo du sélecteur Option A
+  // Nation initiale : suit la page d'accueil d'où l'on vient (Home → "de",
+  // HomeUS → "us", écrite en sessionStorage juste avant la navigation),
+  // repli sur "de" si l'écran est ouvert directement (ex. ?preview=handbookus).
+  const [nation, setNation] = useState(() => {
+    try {
+      const entry = sessionStorage.getItem("hl_handbook_entry_nation");
+      return entry === "us" || entry === "de" ? entry : "de";
+    } catch {
+      return "de";
+    }
+  }); // "us" | "de" — démo du sélecteur Option A
   const N = NATIONS[nation];
 
   const [activeTab, setActiveTab] = useState("chapters"); // chapters | factories | tools | quiz
