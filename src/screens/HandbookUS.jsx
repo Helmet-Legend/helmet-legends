@@ -43,6 +43,16 @@ import {
   evaluateToningVsKM,
 } from "../data/encyclopediaData";
 
+import {
+  ENCYCLOPEDIA_CATEGORIES_FR,
+  ENCYCLOPEDIA_CHAPTERS_FR,
+  ANNEX_A_FR_SHELLS,
+  ANNEX_B_FR_INSIGNIA,
+  ANNEX_C_SOURCES_FR,
+  BUYER_CHECKLIST_FR,
+  EXPERT_QUIZ_FR,
+} from "../data/encyclopediaDataFR";
+
 // --- Images US (générées, macro neutres, aucun insigne/décalque) ---
 import ch2HeatstampImg from "../assets/ch2-heatstamp-us-generated.png";
 import ch3BailRimImg from "../assets/ch3-bail-rim-us-generated.png";
@@ -69,6 +79,12 @@ import m40HeroImg from "../assets/m40-hero.webp";
 import m42HeroImg from "../assets/m42-hero.webp";
 import factoriesStampImg from "../assets/ch2-factories-generated.png";
 import linerRivetImg from "../assets/ch3-liner-rivet-generated.png";
+
+// --- Images France (générées, macro neutres, aucun insigne/décalque) ---
+import ch1M15VsM26Img from "../assets/ch1-m15-vs-m26-fr-generated.png";
+import ch2SpacerSystemImg from "../assets/ch2-spacer-system-fr-generated.png";
+import ch3MakerStampImg from "../assets/ch3-maker-stamp-fr-generated.png";
+import ch5PaintStratigraphyImg from "../assets/ch5-paint-stratigraphy-fr-generated.png";
 
 const US_ASSET_MAP = {
   ch2HeatstampImg,
@@ -123,6 +139,20 @@ const DE_CHAPTER_IMAGE_KEY = {
   ch8: "nsPolizeiImg",
 };
 
+const FR_ASSET_MAP = {
+  ch1M15VsM26Img,
+  ch2SpacerSystemImg,
+  ch3MakerStampImg,
+  ch5PaintStratigraphyImg,
+};
+
+const FR_CHAPTER_IMAGE_KEY = {
+  "fr-ch1": "ch1M15VsM26Img",
+  "fr-ch2": "ch2SpacerSystemImg",
+  "fr-ch3": "ch3MakerStampImg",
+  "fr-ch5": "ch5PaintStratigraphyImg",
+};
+
 // Config par nation : rassemble toutes les données + libellés qui changent
 // quand on bascule le chip "Allemagne / USA" (démo de l'Option A).
 const NATIONS = {
@@ -173,6 +203,30 @@ const NATIONS = {
     checklistTitleEn: "Field Buyer Checklist",
     checklist: BUYER_CHECKLIST_DE,
     quiz: EXPERT_QUIZ_DE,
+  },
+  fr: {
+    flag: "🇫🇷",
+    labelFr: "France",
+    labelEn: "France",
+    subtitleFr: "Casques Adrian 1915–Après-guerre • 7 Chapitres • Hors-ligne",
+    subtitleEn: "Adrian Helmets 1915–Postwar • 7 Chapters • Offline",
+    categories: ENCYCLOPEDIA_CATEGORIES_FR,
+    chapters: ENCYCLOPEDIA_CHAPTERS_FR,
+    assetMap: FR_ASSET_MAP,
+    chapterImageKey: FR_CHAPTER_IMAGE_KEY,
+    annexA: ANNEX_A_FR_SHELLS,
+    annexB: ANNEX_B_FR_INSIGNIA,
+    annexABranchId: "shells",
+    annexBBranchId: "insignia",
+    annexALabelFr: "Annexe A — Fabricants de Coques",
+    annexALabelEn: "Annex A — Shell Manufacturers",
+    annexBLabelFr: "Annexe B — Insignes par Arme",
+    annexBLabelEn: "Annex B — Branch Insignia",
+    annexC: ANNEX_C_SOURCES_FR,
+    checklistTitleFr: "Checklist d'achat terrain",
+    checklistTitleEn: "Field Buyer Checklist",
+    checklist: BUYER_CHECKLIST_FR,
+    quiz: EXPERT_QUIZ_FR,
   },
 };
 
@@ -240,6 +294,20 @@ function evaluateUSAuthenticity({ magnet, bails, seam, texture }) {
   return { severity: "success", title: "✓ Cohérent — configuration historiquement plausible", message: "Aucune incohérence détectée entre pontets, jonc et texture. Confirmez avec le Heat Stamp et le poinçon du liner (Ch. 2 & 4)." };
 }
 
+// Outil Terrain spécifique à la France : cohérence construction/cales.
+function evaluateFRConstruction({ construction, cales }) {
+  if (construction === "3pieces" && cales === "lames") {
+    return { severity: "error", title: "⚠ Incohérence composite", message: "Une bombe M15 (3 pièces serties) avec des lames-ressorts acier (système M26) est une combinaison incohérente — suspecter un remontage de pièces dépareillées (Ch. 2 & 7)." };
+  }
+  if (construction === "monobloc" && cales === "alu") {
+    return { severity: "error", title: "⚠ Incohérence composite", message: "Une coque monobloc M26 avec des bandes aluminium ondulé (système M15) est une combinaison incohérente — suspecter un remontage de pièces dépareillées (Ch. 2 & 7)." };
+  }
+  if (construction === "3pieces" && cales === "alu") {
+    return { severity: "success", title: "✓ Cohérent — Adrian M15 (1915–1930)", message: "Jonction latérale sertie + bandes aluminium ondulé : configuration cohérente avec un Adrian M15 (Ch. 1 & 2)." };
+  }
+  return { severity: "success", title: "✓ Cohérent — Adrian M26 (1926–1940)", message: "Emboutissage monobloc + lames-ressorts acier : configuration cohérente avec un Adrian M26 (Ch. 1 & 2)." };
+}
+
 function decodeHeatStampLot(lotInput) {
   const n = parseInt(lotInput, 10);
   if (!n || n < 1) return null;
@@ -258,7 +326,7 @@ const HandbookUS = ({ setScreen, lang }) => {
   const [nation, setNation] = useState(() => {
     try {
       const entry = sessionStorage.getItem("hl_handbook_entry_nation");
-      return entry === "us" || entry === "de" ? entry : "de";
+      return entry === "us" || entry === "de" || entry === "fr" ? entry : "de";
     } catch {
       return "de";
     }
@@ -294,6 +362,10 @@ const HandbookUS = ({ setScreen, lang }) => {
   // Outils US
   const [authState, setAuthState] = useState({ magnet: "no", bails: "fixed", seam: "front", texture: "cork" });
   const authResult = useMemo(() => evaluateUSAuthenticity(authState), [authState]);
+
+  // Outil France
+  const [frConstructionState, setFrConstructionState] = useState({ construction: "3pieces", cales: "alu" });
+  const frConstructionResult = useMemo(() => evaluateFRConstruction(frConstructionState), [frConstructionState]);
   const [lotInput, setLotInput] = useState("");
   const lotResult = useMemo(() => decodeHeatStampLot(lotInput), [lotInput]);
 
@@ -1103,6 +1175,44 @@ const HandbookUS = ({ setScreen, lang }) => {
                       </p>
                     )}
                   </div>
+                </div>
+              </>
+            ) : nation === "fr" ? (
+              <>
+                <div style={{ borderRadius: radii.md, background: colors.surface, border: `1px solid ${colors.border}`, padding: 16 }}>
+                  <h2 style={{ margin: "0 0 4px", fontFamily: fonts.serif, fontSize: 21 }}>
+                    {isFr ? "Test : Cohérence Construction / Cales (M15 ou M26 ?)" : "Test: Construction / Spacer Consistency (M15 or M26?)"}
+                  </h2>
+                  <p style={{ margin: "0 0 14px", fontSize: 12, color: colors.textSecondary }}>
+                    {isFr ? "Protocole croisé des Chapitres 1, 2 et 7 (géométrie de la coque + système de cales/ressorts)." : "Cross-check protocol from Chapters 1, 2 & 7."}
+                  </p>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
+                    <div>
+                      <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>Construction de la coque</label>
+                      <select value={frConstructionState.construction} onChange={(e) => setFrConstructionState((s) => ({ ...s, construction: e.target.value }))} style={{ width: "100%", padding: 10, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13 }}>
+                        <option value="3pieces">3 pièces serties (jonction visible)</option>
+                        <option value="monobloc">Monobloc (aucune jonction)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>Système de cales/ressorts</label>
+                      <select value={frConstructionState.cales} onChange={(e) => setFrConstructionState((s) => ({ ...s, cales: e.target.value }))} style={{ width: "100%", padding: 10, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13 }}>
+                        <option value="alu">4 bandes aluminium ondulé</option>
+                        <option value="lames">4 lames-ressorts acier</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {(() => {
+                    const pal = getAlertPalette(frConstructionResult.severity);
+                    return (
+                      <div style={{ padding: 12, borderRadius: 10, background: pal.bg, border: `1px solid ${pal.border}` }}>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: pal.color, marginBottom: 4 }}>{frConstructionResult.title}</div>
+                        <p style={{ margin: 0, fontSize: 12.5, color: colors.textPrimary, lineHeight: 1.45 }}>{frConstructionResult.message}</p>
+                      </div>
+                    );
+                  })()}
                 </div>
               </>
             ) : (

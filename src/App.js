@@ -3,7 +3,9 @@ import { supabase } from "./supabaseClient";
 import { logEvent } from "./utils/analytics";
 import Home from "./screens/Home";
 import HomeUS from "./screens/HomeUS";
+import HomeFR from "./screens/HomeFR";
 import ExpertUS from "./screens/ExpertUS";
+import ExpertFR from "./screens/ExpertFR";
 import LotSearchUS from "./screens/LotSearchUS";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Registry from "./screens/Registry";
@@ -276,6 +278,20 @@ export default function App() {
           />
         );
 
+      case "homefr":
+        return (
+          <HomeFR
+            setScreen={setScreen}
+            lang={lang}
+            setLang={setLang}
+            isUpgraded={isUpgraded}
+            isAdmin={!!profile?.is_admin}
+            collectionCount={collection.length}
+            collection={collection}
+            onAddHelmet={handleAddNew}
+          />
+        );
+
       case "registry":
         return (
           <Registry
@@ -331,6 +347,15 @@ export default function App() {
       case "expertus":
         return (
           <ExpertUS
+            setScreen={setScreen}
+            setSelectedHelmet={setSelectedHelmet}
+            lang={lang}
+          />
+        );
+
+      case "expertfr":
+        return (
+          <ExpertFR
             setScreen={setScreen}
             setSelectedHelmet={setSelectedHelmet}
             lang={lang}

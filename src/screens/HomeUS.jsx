@@ -193,6 +193,28 @@ export default function HomeUS({
             <span style={{ fontSize: "13px" }}>🇩🇪</span>
             {isFr ? "Allemagne" : "Germany"}
           </button>
+          <button
+            type="button"
+            onClick={() => setScreen("homefr")}
+            title={isFr ? "Casques France" : "France helmets"}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 5,
+              padding: "6px 10px 6px 7px",
+              borderRadius: "999px",
+              background: "transparent",
+              border: `1px dashed ${colors.accent}`,
+              color: colors.accentLight,
+              fontSize: "10.5px",
+              fontWeight: 700,
+              letterSpacing: "0.02em",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <span style={{ fontSize: "13px" }}>🇫🇷</span>
+            {isFr ? "France" : "France"}
+          </button>
           <div style={{ width: 1, height: 22, background: colors.border }} />
           <button
             type="button"
