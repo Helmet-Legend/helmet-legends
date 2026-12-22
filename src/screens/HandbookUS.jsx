@@ -465,16 +465,19 @@ const HandbookUS = ({ setScreen, lang }) => {
               </p>
             </div>
             <button
-              onClick={() => setGlossaryOpen(true)}
+              onClick={() => nation === "de" && setGlossaryOpen(true)}
+              disabled={nation !== "de"}
+              title={nation !== "de" ? (isFr ? "Glossaire allemand uniquement — bientôt disponible pour les US" : "German glossary only — US version coming soon") : undefined}
               style={{
                 padding: "8px 11px",
                 borderRadius: radii.pill,
                 background: colors.surface,
                 border: `1px solid ${colors.border}`,
-                color: colors.textPrimary,
+                color: nation === "de" ? colors.textPrimary : colors.textTertiary,
                 fontSize: 11,
                 fontWeight: 600,
-                cursor: "pointer",
+                cursor: nation === "de" ? "pointer" : "default",
+                opacity: nation === "de" ? 1 : 0.5,
                 flexShrink: 0,
               }}
             >

@@ -12,7 +12,6 @@ import {
   PieChart,
   BookOpen,
   Layers3,
-  Database,
   ShieldCheck,
   Lock,
   Tag,
@@ -338,12 +337,13 @@ export default function HomeUS({
             },
           },
           {
-            icon: Database,
+            icon: Clock,
             label: t.lotSearch,
-            desc: isFr ? "Identifier un marquage à partir d'un lot." : "Identify a marking from a lot number.",
-            color: colors.success,
-            bg: colors.successBg,
-            onClick: () => setScreen("lotsearch"),
+            desc: isFr ? "Base allemande uniquement — bientôt disponible pour les US." : "German database only — US version coming soon.",
+            color: colors.textTertiary,
+            bg: colors.surfaceElevated,
+            disabled: true,
+            onClick: () => {},
           },
           {
             icon: COMPARATOR_ENABLED ? Layers3 : Clock,
@@ -464,7 +464,21 @@ export default function HomeUS({
 
       </div>
 
-      <BottomNav active="home" onNavigate={setScreen} />
+      <BottomNav
+        active="home"
+        onNavigate={(key) => {
+          // La barre du bas pointe en dur "Recherche" vers lotsearch
+          // (base allemande) — on la redirige vers l'équivalent US déjà
+          // existant (Manuel, onglet Outils Terrain / Lecteur de Heat
+          // Stamp) plutôt que de laisser fuir du contenu allemand.
+          if (key === "lotsearch") {
+            try { sessionStorage.setItem("hl_handbook_entry_nation", "us"); } catch { /* ignore */ }
+            setScreen("handbookus");
+            return;
+          }
+          setScreen(key);
+        }}
+      />
     </div>
   );
 }
