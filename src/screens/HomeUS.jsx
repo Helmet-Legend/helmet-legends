@@ -27,10 +27,8 @@ import { translations } from "../data/translations";
 import { supabase } from "../supabaseClient";
 import { COMPARATOR_ENABLED } from "../config/features";
 
-// Aperçu interne : pendant d'HomeUS.jsx pour Home.jsx, mêmes composants et
-// même logique, seules l'image hero et la bascule de nation changent.
-// Accessible uniquement via le bouton 🇩🇪 ajouté sur Home.jsx — pas de
-// tuile ni d'entrée dans la navigation principale.
+// Page d'accueil équivalente, côté casques US. Même composants et même
+// logique que Home.jsx, seuls l'image hero et le contenu changent.
 const WELCOME_SEEN_KEY = "hl_welcome_seen";
 
 function relativeTime(dateStr, isFr) {
@@ -175,7 +173,7 @@ export default function HomeUS({
           <button
             type="button"
             onClick={() => setScreen("home")}
-            title={isFr ? "Aperçu interne : démo casques Allemagne" : "Internal preview: Germany helmets demo"}
+            title={isFr ? "Casques Allemagne" : "Germany helmets"}
             style={{
               display: "flex",
               alignItems: "center",
@@ -192,7 +190,7 @@ export default function HomeUS({
             }}
           >
             <span style={{ fontSize: "13px" }}>🇩🇪</span>
-            {isFr ? "Démo DE" : "DE demo"}
+            {isFr ? "Allemagne" : "Germany"}
           </button>
           <div style={{ width: 1, height: 22, background: colors.border }} />
           <button

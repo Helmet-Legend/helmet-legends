@@ -21,8 +21,7 @@ import { colors, fonts, radii } from "../styles/tokens";
 
 // Équivalent US d'Expert.jsx (arbre de décision allemand bord/évent → M35/
 // M40/M42) : même structure, mêmes styles, critères adaptés aux casques
-// US (pontets/jonc → période du M1). Aperçu interne, accessible depuis
-// HomeUS.jsx uniquement.
+// US (pontets/jonc → période du M1).
 const SOURCE_REFERENCE =
   "Encyclopédie et Synthèse d'Expertise des Casques Américains (1917-1975), chapitre 3 (pontets, jonc de bordure et table de datation par numéros de lot)";
 
@@ -160,15 +159,6 @@ export default function ExpertUS({ setScreen, setSelectedHelmet, lang }) {
 
   return (
     <div style={{ minHeight: "100vh", background: colors.background, color: colors.textPrimary, fontFamily: fonts.sans, paddingBottom: 40 }}>
-      <div
-        style={{
-          padding: "6px 16px", textAlign: "center", fontSize: 10.5, fontWeight: 700, letterSpacing: "0.04em",
-          textTransform: "uppercase", color: colors.accentLight, background: colors.surfaceElevated, borderBottom: `1px solid ${colors.border}`,
-        }}
-      >
-        Aperçu interne — Aide à l'identification US
-      </div>
-
       {/* HEADER STICKY */}
       <div style={{ position: "sticky", top: 0, zIndex: 20, background: "rgba(23, 23, 20, 0.94)", backdropFilter: "blur(10px)", borderBottom: `1px solid ${colors.border}`, padding: "14px 16px" }}>
         <div style={{ maxWidth: 680, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>

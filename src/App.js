@@ -25,9 +25,8 @@ import Links from "./screens/Links";
 import Dashboard from "./screens/Dashboard";
 
 export default function App() {
-  // Aperçu interne non lié depuis l'UI : ouvre directement ?preview=handbookus
-  // pour comparer "même app" avec les données US sans toucher à la navigation
-  // réelle (Home, tuiles) tant que la maquette n'est pas validée.
+  // Permet d'ouvrir directement ?preview=handbookus (ex. lien partagé),
+  // sans passer par les tuiles d'accueil.
   const previewScreen = new URLSearchParams(window.location.search).get("preview");
   const [screen, setScreenState] = useState(previewScreen === "handbookus" ? "handbookus" : "home");
   const [selectedHelmet, setSelectedHelmet] = useState(null);

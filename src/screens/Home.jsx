@@ -174,7 +174,7 @@ export default function Home({
           <button
             type="button"
             onClick={() => setScreen("homeus")}
-            title={isFr ? "Aperçu interne : démo casques US" : "Internal preview: US helmets demo"}
+            title={isFr ? "Casques US" : "US helmets"}
             style={{
               display: "flex",
               alignItems: "center",
@@ -191,7 +191,7 @@ export default function Home({
             }}
           >
             <span style={{ fontSize: "13px" }}>🇺🇸</span>
-            {isFr ? "Démo US" : "US demo"}
+            {isFr ? "Casques US" : "US helmets"}
           </button>
           <div style={{ width: 1, height: 22, background: colors.border }} />
           <button

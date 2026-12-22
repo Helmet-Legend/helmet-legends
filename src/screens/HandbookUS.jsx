@@ -390,22 +390,6 @@ const HandbookUS = ({ setScreen, lang }) => {
         paddingBottom: 40,
       }}
     >
-      <div
-        style={{
-          padding: "6px 16px",
-          textAlign: "center",
-          fontSize: 10.5,
-          fontWeight: 700,
-          letterSpacing: "0.04em",
-          textTransform: "uppercase",
-          color: colors.accentLight,
-          background: colors.surfaceElevated,
-          borderBottom: `1px solid ${colors.border}`,
-        }}
-      >
-        Aperçu interne — Démo sélecteur de nation — non lié depuis l'accueil
-      </div>
-
       {/* HEADER STICKY */}
       <div
         style={{
