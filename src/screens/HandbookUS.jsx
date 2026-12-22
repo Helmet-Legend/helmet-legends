@@ -36,6 +36,9 @@ import ch4LinerDomeImg from "../assets/ch4-liner-dome-us-generated.png";
 import ch5PaintCorkImg from "../assets/ch5-paint-cork-us-generated.png";
 import ch6ChinstrapImg from "../assets/ch6-chinstrap-us-generated.png";
 import ch9ForensicLoupeImg from "../assets/ch9-forensic-loupe-us-generated.png";
+import ch1M1917VsM1Img from "../assets/ch1-m1917-vs-m1-us-generated.png";
+import ch7M2DbailImg from "../assets/ch7-m2-dbail-us-generated.png";
+import ch10MitchellPatternImg from "../assets/ch10-mitchell-pattern-us-generated.png";
 
 const ASSET_MAP = {
   ch2HeatstampImg,
@@ -44,19 +47,23 @@ const ASSET_MAP = {
   ch5PaintCorkImg,
   ch6ChinstrapImg,
   ch9ForensicLoupeImg,
+  ch1M1917VsM1Img,
+  ch7M2DbailImg,
+  ch10MitchellPatternImg,
 };
 
 // Illustrations générées (macro neutres, aucun insigne/décalque, aucun
-// droit de tiers) pour les chapitres les plus visuellement parlants.
-// Les chapitres restants (1, 7, 10) n'ont pas encore d'image validée et
-// retombent sur l'icône de catégorie, comme prévu nativement par ce design.
+// droit de tiers) : les 10 chapitres ont désormais tous une image.
 const CHAPTER_IMAGE_KEY = {
+  "us-ch1": "ch1M1917VsM1Img",
   "us-ch2": "ch2HeatstampImg",
   "us-ch3": "ch3BailRimImg",
   "us-ch4": "ch4LinerDomeImg",
   "us-ch5": "ch5PaintCorkImg",
   "us-ch6": "ch6ChinstrapImg",
+  "us-ch7": "ch7M2DbailImg",
   "us-ch9": "ch9ForensicLoupeImg",
+  "us-ch10": "ch10MitchellPatternImg",
 };
 
 const CHECKLIST_STORAGE_KEY = "hl_encyclopedia_checklist_us_preview";
