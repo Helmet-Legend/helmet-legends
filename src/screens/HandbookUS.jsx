@@ -252,7 +252,7 @@ function decodeHeatStampLot(lotInput) {
 
 const HandbookUS = ({ setScreen, lang }) => {
   const isFr = lang === "fr";
-  const [nation, setNation] = useState("us"); // "us" | "de" — démo du sélecteur Option A
+  const [nation, setNation] = useState("de"); // "us" | "de" — démo du sélecteur Option A
   const N = NATIONS[nation];
 
   const [activeTab, setActiveTab] = useState("chapters"); // chapters | factories | tools | quiz
