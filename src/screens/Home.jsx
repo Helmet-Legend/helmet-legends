@@ -170,25 +170,30 @@ export default function Home({
             </div>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
           <button
             type="button"
             onClick={() => setScreen("homeus")}
-            title={isFr ? "Aperçu interne : collection US" : "Internal preview: US collection"}
+            title={isFr ? "Aperçu interne : démo casques US" : "Internal preview: US helmets demo"}
             style={{
-              width: "34px",
-              height: "34px",
-              borderRadius: "50%",
-              background: colors.surface,
-              border: `1px solid ${colors.border}`,
               display: "flex",
               alignItems: "center",
-              justifyContent: "center",
-              fontSize: "15px",
+              gap: 5,
+              padding: "6px 10px 6px 7px",
+              borderRadius: "999px",
+              background: "transparent",
+              border: `1px dashed ${colors.accent}`,
+              color: colors.accentLight,
+              fontSize: "10.5px",
+              fontWeight: 700,
+              letterSpacing: "0.02em",
+              whiteSpace: "nowrap",
             }}
           >
-            🇺🇸
+            <span style={{ fontSize: "13px" }}>🇺🇸</span>
+            {isFr ? "Démo US" : "US demo"}
           </button>
+          <div style={{ width: 1, height: 22, background: colors.border }} />
           <button
             type="button"
             onClick={() => setLang(lang === "fr" ? "en" : "fr")}
