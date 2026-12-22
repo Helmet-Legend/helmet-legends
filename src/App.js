@@ -10,6 +10,7 @@ import Details from "./screens/Details";
 import Expert from "./screens/Expert";
 import Compare from "./screens/Compare";
 import Handbook from "./screens/Handbook";
+import HandbookUS from "./screens/HandbookUS";
 import LotSearch from "./screens/LotSearch";
 import SubmitLotMarking from "./screens/SubmitLotMarking";
 import MyLotSubmissions from "./screens/MyLotSubmissions";
@@ -22,7 +23,11 @@ import Links from "./screens/Links";
 import Dashboard from "./screens/Dashboard";
 
 export default function App() {
-  const [screen, setScreenState] = useState("home");
+  // Aperçu interne non lié depuis l'UI : ouvre directement ?preview=handbookus
+  // pour comparer "même app" avec les données US sans toucher à la navigation
+  // réelle (Home, tuiles) tant que la maquette n'est pas validée.
+  const previewScreen = new URLSearchParams(window.location.search).get("preview");
+  const [screen, setScreenState] = useState(previewScreen === "handbookus" ? "handbookus" : "home");
   const [selectedHelmet, setSelectedHelmet] = useState(null);
   const [lang, setLang] = useState("fr");
   const [collection, setCollection] = useState([]);
@@ -312,6 +317,9 @@ export default function App() {
 
       case "handbook":
         return <Handbook setScreen={setScreen} lang={lang} />;
+
+      case "handbookus":
+        return <HandbookUS setScreen={setScreen} lang={lang} />;
 
       case "lotsearch":
         return <LotSearch setScreen={setScreen} lang={lang} />;
