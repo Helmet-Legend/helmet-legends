@@ -20,6 +20,7 @@ import {
 import { colors, fonts, radii } from "../styles/tokens";
 import GlossaryModal from "../components/GlossaryModal";
 import { scoreAndFilterChapters, loadSearchHistory, saveSearchHistory } from "../utils/smartSearch";
+
 import {
   ENCYCLOPEDIA_CATEGORIES_US,
   ENCYCLOPEDIA_CHAPTERS_US,
@@ -30,6 +31,19 @@ import {
   EXPERT_QUIZ_US,
 } from "../data/encyclopediaDataUS";
 
+import {
+  ENCYCLOPEDIA_CATEGORIES as ENCYCLOPEDIA_CATEGORIES_DE,
+  ENCYCLOPEDIA_CHAPTERS as ENCYCLOPEDIA_CHAPTERS_DE,
+  ANNEX_A_HEER,
+  ANNEX_B_LUFTWAFFE,
+  ANNEX_C_SOURCES as ANNEX_C_SOURCES_DE,
+  BUYER_CHECKLIST as BUYER_CHECKLIST_DE,
+  EXPERT_QUIZ as EXPERT_QUIZ_DE,
+  decodeRBNr,
+  evaluateToningVsKM,
+} from "../data/encyclopediaData";
+
+// --- Images US (générées, macro neutres, aucun insigne/décalque) ---
 import ch2HeatstampImg from "../assets/ch2-heatstamp-us-generated.png";
 import ch3BailRimImg from "../assets/ch3-bail-rim-us-generated.png";
 import ch4LinerDomeImg from "../assets/ch4-liner-dome-us-generated.png";
@@ -40,7 +54,23 @@ import ch1M1917VsM1Img from "../assets/ch1-m1917-vs-m1-us-generated.png";
 import ch7M2DbailImg from "../assets/ch7-m2-dbail-us-generated.png";
 import ch10MitchellPatternImg from "../assets/ch10-mitchell-pattern-us-generated.png";
 
-const ASSET_MAP = {
+// --- Images Allemagne (déjà utilisées par le Manuel réel, mêmes fichiers) ---
+import etHeerImg from "../assets/et-heer-decal.webp";
+import bigfootImg from "../assets/bigfoot-quist.webp";
+import quistHeerImg from "../assets/quist-heer-decal.webp";
+import etKMImg from "../assets/et-km-decal.webp";
+import etSSImg from "../assets/et-ss-decal.webp";
+import luftDroptailImg from "../assets/luft-droptail-decal.webp";
+import luftNSImg from "../assets/LUFT-NSM42.webp";
+import nsLuftImg from "../assets/ns-luft-decal.webp";
+import nsPolizeiImg from "../assets/ns-polizei-decal.webp";
+import m35HeroImg from "../assets/m35-hero.webp";
+import m40HeroImg from "../assets/m40-hero.webp";
+import m42HeroImg from "../assets/m42-hero.webp";
+import factoriesStampImg from "../assets/ch2-factories-generated.png";
+import linerRivetImg from "../assets/ch3-liner-rivet-generated.png";
+
+const US_ASSET_MAP = {
   ch2HeatstampImg,
   ch3BailRimImg,
   ch4LinerDomeImg,
@@ -52,9 +82,7 @@ const ASSET_MAP = {
   ch10MitchellPatternImg,
 };
 
-// Illustrations générées (macro neutres, aucun insigne/décalque, aucun
-// droit de tiers) : les 10 chapitres ont désormais tous une image.
-const CHAPTER_IMAGE_KEY = {
+const US_CHAPTER_IMAGE_KEY = {
   "us-ch1": "ch1M1917VsM1Img",
   "us-ch2": "ch2HeatstampImg",
   "us-ch3": "ch3BailRimImg",
@@ -66,11 +94,94 @@ const CHAPTER_IMAGE_KEY = {
   "us-ch10": "ch10MitchellPatternImg",
 };
 
-const CHECKLIST_STORAGE_KEY = "hl_encyclopedia_checklist_us_preview";
-const QUIZ_BEST_STORAGE_KEY = "hl_encyclopedia_quiz_best_us_preview";
+const DE_ASSET_MAP = {
+  etHeerImg,
+  bigfootImg,
+  quistHeerImg,
+  etKMImg,
+  etSSImg,
+  luftDroptailImg,
+  luftNSImg,
+  nsLuftImg,
+  nsPolizeiImg,
+  m35HeroImg,
+  m40HeroImg,
+  m42HeroImg,
+  factoriesStampImg,
+  linerRivetImg,
+};
 
-// Code couleur + icône par catégorie — identique au Manuel allemand, pour
-// que le catalogue garde exactement le même langage visuel.
+const DE_CHAPTER_IMAGE_KEY = {
+  ch1: "m35HeroImg",
+  ch2: "factoriesStampImg",
+  ch3: "linerRivetImg",
+  ch2bis: "m40HeroImg",
+  ch4: "etHeerImg",
+  ch5: "luftDroptailImg",
+  ch6: "etKMImg",
+  ch7: "etSSImg",
+  ch8: "nsPolizeiImg",
+};
+
+// Config par nation : rassemble toutes les données + libellés qui changent
+// quand on bascule le chip "Allemagne / USA" (démo de l'Option A).
+const NATIONS = {
+  us: {
+    flag: "🇺🇸",
+    labelFr: "USA",
+    labelEn: "USA",
+    subtitleFr: "Casques US 1917–1975 • 10 Chapitres • Hors-ligne",
+    subtitleEn: "US Helmets 1917–1975 • 10 Chapters • Offline",
+    categories: ENCYCLOPEDIA_CATEGORIES_US,
+    chapters: ENCYCLOPEDIA_CHAPTERS_US,
+    assetMap: US_ASSET_MAP,
+    chapterImageKey: US_CHAPTER_IMAGE_KEY,
+    annexA: ANNEX_A_US_SHELLS,
+    annexB: ANNEX_B_US_LINERS,
+    annexABranchId: "shells",
+    annexBBranchId: "liners",
+    annexALabelFr: "Annexe A — Coques (McCord & Schlueter)",
+    annexALabelEn: "Annex A — Shells (McCord & Schlueter)",
+    annexBLabelFr: "Annexe B — Liners (5 fabricants)",
+    annexBLabelEn: "Annex B — Liners (5 makers)",
+    annexC: ANNEX_C_SOURCES_US,
+    checklistTitleFr: "Checklist d'achat terrain (Annexe B)",
+    checklistTitleEn: "Field Buyer Checklist",
+    checklist: BUYER_CHECKLIST_US,
+    quiz: EXPERT_QUIZ_US,
+  },
+  de: {
+    flag: "🇩🇪",
+    labelFr: "Allemagne",
+    labelEn: "Germany",
+    subtitleFr: "Encyclopédie 1934–1945 • 15 Chapitres • Hors-ligne",
+    subtitleEn: "1934–1945 Encyclopedia • 15 Chapters • Offline",
+    categories: ENCYCLOPEDIA_CATEGORIES_DE,
+    chapters: ENCYCLOPEDIA_CHAPTERS_DE,
+    assetMap: DE_ASSET_MAP,
+    chapterImageKey: DE_CHAPTER_IMAGE_KEY,
+    annexA: ANNEX_A_HEER,
+    annexB: ANNEX_B_LUFTWAFFE,
+    annexABranchId: "heer",
+    annexBBranchId: "luftwaffe",
+    annexALabelFr: "Annexe A — Heer (5 usines)",
+    annexALabelEn: "Annex A — Heer (5 factories)",
+    annexBLabelFr: "Annexe B — Luftwaffe (5 variantes)",
+    annexBLabelEn: "Annex B — Luftwaffe (5 variants)",
+    annexC: ANNEX_C_SOURCES_DE,
+    checklistTitleFr: "Checklist d'achat terrain (Ch. 11 & 13)",
+    checklistTitleEn: "Field Buyer Checklist",
+    checklist: BUYER_CHECKLIST_DE,
+    quiz: EXPERT_QUIZ_DE,
+  },
+};
+
+const CHECKLIST_STORAGE_KEY = "hl_encyclopedia_checklist_nation_preview";
+const QUIZ_BEST_STORAGE_KEY = "hl_encyclopedia_quiz_best_nation_preview";
+
+// Code couleur + icône par catégorie — identique au Manuel réel, partagé
+// par les deux nations (mêmes clés de catégorie : coques/insignes/
+// equipement/forensique).
 const CATEGORY_VISUALS = {
   coques: {
     Icon: Layers,
@@ -111,8 +222,8 @@ function getAlertPalette(type) {
   return { bg: colors.surfaceElevated, border: colors.border, color: colors.accentLight, Icon: Info };
 }
 
-// Équivalents US des deux outils interactifs allemands (RBNr / Toning vs
-// KM) : même gabarit de carte, logique adaptée aux données américaines.
+// Outils Terrain spécifiques aux casques US (pas d'équivalent dans le
+// moteur allemand decodeRBNr/evaluateToningVsKM).
 function evaluateUSAuthenticity({ magnet, bails, seam, texture }) {
   if (magnet === "yes") {
     return { severity: "error", title: "⚠ Suspect — acier magnétique", message: "L'acier Hadfield authentique est strictement amagnétique. Une réaction à l'aimant évoque un Euroclone (ABL/KL) ou une coque non-US (Ch. 1 & 9)." };
@@ -141,14 +252,17 @@ function decodeHeatStampLot(lotInput) {
 
 const HandbookUS = ({ setScreen, lang }) => {
   const isFr = lang === "fr";
+  const [nation, setNation] = useState("us"); // "us" | "de" — démo du sélecteur Option A
+  const N = NATIONS[nation];
+
   const [activeTab, setActiveTab] = useState("chapters"); // chapters | factories | tools | quiz
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
   const [openChapter, setOpenChapter] = useState(null);
   const [chapterTab, setChapterTab] = useState("essentiel");
-  const [factoryBranch, setFactoryBranch] = useState("shells"); // shells | liners
+  const [factoryBranch, setFactoryBranch] = useState(N.annexABranchId);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
-  const [searchHistory, setSearchHistory] = useState(() => loadSearchHistory("hl_handbook_us_history_preview", 5));
+  const [searchHistory, setSearchHistory] = useState(() => loadSearchHistory("hl_handbook_nation_history_preview", 5));
 
   const [checklist, setChecklist] = useState(() => {
     try {
@@ -167,11 +281,20 @@ const HandbookUS = ({ setScreen, lang }) => {
     }
   }, [checklist]);
 
+  // Outils US
   const [authState, setAuthState] = useState({ magnet: "no", bails: "fixed", seam: "front", texture: "cork" });
   const authResult = useMemo(() => evaluateUSAuthenticity(authState), [authState]);
-
   const [lotInput, setLotInput] = useState("");
   const lotResult = useMemo(() => decodeHeatStampLot(lotInput), [lotInput]);
+
+  // Outils Allemagne
+  const [rbnrInput, setRbnrInput] = useState("");
+  const [rbnrYear, setRbnrYear] = useState("");
+  const rbnrResult = useMemo(() => decodeRBNr(rbnrInput, rbnrYear), [rbnrInput, rbnrYear]);
+  const [toningState, setToningState] = useState({
+    manufacturer: "EF", model: "M40", silverSpecs: "no", ridgeOrStyle: "standard", uvGlow: "no",
+  });
+  const toningResult = useMemo(() => evaluateToningVsKM(toningState), [toningState]);
 
   const [quizIndex, setQuizIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
@@ -186,9 +309,22 @@ const HandbookUS = ({ setScreen, lang }) => {
     }
   });
 
+  const switchNation = (next) => {
+    if (next === nation) return;
+    setNation(next);
+    setOpenChapter(null);
+    setCategory("all");
+    setQuery("");
+    setFactoryBranch(NATIONS[next].annexABranchId);
+    setQuizIndex(0);
+    setSelectedOption(null);
+    setQuizScore(0);
+    setQuizFinished(false);
+  };
+
   const filteredChapters = useMemo(
-    () => scoreAndFilterChapters(ENCYCLOPEDIA_CHAPTERS_US, query, category),
-    [category, query]
+    () => scoreAndFilterChapters(N.chapters, query, category),
+    [N.chapters, category, query]
   );
   const openedChapter = openChapter ? filteredChapters.find((c) => c.id === openChapter) : null;
 
@@ -196,7 +332,7 @@ const HandbookUS = ({ setScreen, lang }) => {
   const toggleCheck = (id) => setChecklist((prev) => ({ ...prev, [id]: !prev[id] }));
   const resetChecklist = () => setChecklist({});
 
-  const currentQuestion = EXPERT_QUIZ_US[quizIndex];
+  const currentQuestion = N.quiz[quizIndex];
   const handleSelectOption = (idx) => {
     if (selectedOption !== null) return;
     setSelectedOption(idx);
@@ -204,7 +340,7 @@ const HandbookUS = ({ setScreen, lang }) => {
   };
 
   const handleNextQuestion = () => {
-    if (quizIndex + 1 < EXPERT_QUIZ_US.length) {
+    if (quizIndex + 1 < N.quiz.length) {
       setQuizIndex((i) => i + 1);
       setSelectedOption(null);
     } else {
@@ -257,7 +393,7 @@ const HandbookUS = ({ setScreen, lang }) => {
           borderBottom: `1px solid ${colors.border}`,
         }}
       >
-        Aperçu interne — Manuel US — non lié depuis l'accueil
+        Aperçu interne — Démo sélecteur de nation — non lié depuis l'accueil
       </div>
 
       {/* HEADER STICKY */}
@@ -304,7 +440,7 @@ const HandbookUS = ({ setScreen, lang }) => {
                   color: colors.textPrimary,
                 }}
               >
-                {isFr ? "Manuel de l'Expert — US" : "Expert Handbook — US"}
+                {isFr ? "Manuel de l'Expert" : "Expert Handbook"}
               </h1>
               <p
                 style={{
@@ -315,9 +451,7 @@ const HandbookUS = ({ setScreen, lang }) => {
                   color: colors.accentLight,
                 }}
               >
-                {isFr
-                  ? "Casques US 1917–1975 • 10 Chapitres • Hors-ligne"
-                  : "US Helmets 1917–1975 • 10 Chapters • Offline"}
+                {isFr ? N.subtitleFr : N.subtitleEn}
               </p>
             </div>
             <button
@@ -356,6 +490,37 @@ const HandbookUS = ({ setScreen, lang }) => {
               <ExternalLink size={13} />
               {isFr ? "Étalons" : "Refs"}
             </button>
+          </div>
+
+          {/* SÉLECTEUR DE NATION — Option A */}
+          <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+            {Object.entries(NATIONS).map(([id, cfg]) => {
+              const active = nation === id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => switchNation(id)}
+                  style={{
+                    flex: 1,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
+                    padding: "9px 10px",
+                    borderRadius: radii.md,
+                    border: `1px solid ${active ? colors.accent : colors.border}`,
+                    background: active ? colors.accent : colors.surface,
+                    color: active ? "#171714" : colors.textSecondary,
+                    fontSize: 12.5,
+                    fontWeight: active ? 700 : 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  <span style={{ fontSize: 14 }}>{cfg.flag}</span>
+                  {isFr ? cfg.labelFr : cfg.labelEn}
+                </button>
+              );
+            })}
           </div>
 
           <div
@@ -417,12 +582,8 @@ const HandbookUS = ({ setScreen, lang }) => {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && query.trim()) setSearchHistory(saveSearchHistory("hl_handbook_us_history_preview", query, 5)); }}
-                placeholder={
-                  isFr
-                    ? "Rechercher : Heat Stamp, Swivel Bail, Euroclone, RJS..."
-                    : "Search: Heat Stamp, Swivel Bail, Euroclone, RJS..."
-                }
+                onKeyDown={(e) => { if (e.key === "Enter" && query.trim()) setSearchHistory(saveSearchHistory("hl_handbook_nation_history_preview", query, 5)); }}
+                placeholder={isFr ? "Rechercher dans ce chapitre..." : "Search this manual..."}
                 style={{
                   width: "100%",
                   boxSizing: "border-box",
@@ -465,7 +626,7 @@ const HandbookUS = ({ setScreen, lang }) => {
                   type="button"
                   onClick={() => {
                     setSearchHistory([]);
-                    try { localStorage.removeItem("hl_handbook_us_history_preview"); } catch { /* ignore */ }
+                    try { localStorage.removeItem("hl_handbook_nation_history_preview"); } catch { /* ignore */ }
                   }}
                   style={{ padding: "4px 8px", background: "transparent", border: "none", color: colors.textTertiary, fontSize: 11, whiteSpace: "nowrap", cursor: "pointer" }}
                 >
@@ -475,7 +636,7 @@ const HandbookUS = ({ setScreen, lang }) => {
             )}
 
             <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 8, marginBottom: 14 }}>
-              {ENCYCLOPEDIA_CATEGORIES_US.map((cat) => {
+              {N.categories.map((cat) => {
                 const active = category === cat.id;
                 return (
                   <button
@@ -511,7 +672,7 @@ const HandbookUS = ({ setScreen, lang }) => {
                   {filteredChapters.map((ch) => {
                     const visual = CATEGORY_VISUALS[ch.category] || CATEGORY_VISUALS.coques;
                     const VisualIcon = visual.Icon;
-                    const chImg = CHAPTER_IMAGE_KEY[ch.id] && ASSET_MAP[CHAPTER_IMAGE_KEY[ch.id]];
+                    const chImg = N.chapterImageKey[ch.id] && N.assetMap[N.chapterImageKey[ch.id]];
                     return (
                       <button
                         key={ch.id}
@@ -558,7 +719,7 @@ const HandbookUS = ({ setScreen, lang }) => {
             {openedChapter && (() => {
               const visual = CATEGORY_VISUALS[openedChapter.category] || CATEGORY_VISUALS.coques;
               const VisualIcon = visual.Icon;
-              const chImg = CHAPTER_IMAGE_KEY[openedChapter.id] && ASSET_MAP[CHAPTER_IMAGE_KEY[openedChapter.id]];
+              const chImg = N.chapterImageKey[openedChapter.id] && N.assetMap[N.chapterImageKey[openedChapter.id]];
               const activeCallout = isFr ? openedChapter.callout : (openedChapter.calloutEn || openedChapter.callout);
               const activeTldr = isFr ? openedChapter.tldr : (openedChapter.tldrEn || openedChapter.tldr);
               const activeSections = isFr ? openedChapter.sections : (openedChapter.sectionsEn || openedChapter.sections);
@@ -728,10 +889,10 @@ const HandbookUS = ({ setScreen, lang }) => {
                 {isFr ? "Annexe C — Sources scientifiques & bibliographie" : "Annex C — Scientific Sources & Bibliography"}
               </h3>
               <p style={{ margin: "0 0 10px", fontSize: 12.5, color: colors.textSecondary, lineHeight: 1.45 }}>
-                {isFr ? ANNEX_C_SOURCES_US.lotWarning : (ANNEX_C_SOURCES_US.lotWarningEn || ANNEX_C_SOURCES_US.lotWarning)}
+                {isFr ? N.annexC.lotWarning : (N.annexC.lotWarningEn || N.annexC.lotWarning)}
               </p>
               <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: colors.textSecondary, display: "flex", flexDirection: "column", gap: 4 }}>
-                {ANNEX_C_SOURCES_US.references.map((ref, idx) => (<li key={idx}>{ref}</li>))}
+                {N.annexC.references.map((ref, idx) => (<li key={idx}>{ref}</li>))}
               </ul>
             </div>
           </div>
@@ -742,34 +903,34 @@ const HandbookUS = ({ setScreen, lang }) => {
           <div>
             <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
               <button
-                onClick={() => setFactoryBranch("shells")}
+                onClick={() => setFactoryBranch(N.annexABranchId)}
                 style={{
                   flex: 1, padding: "10px 12px", borderRadius: radii.md,
-                  border: `1px solid ${factoryBranch === "shells" ? colors.accent : colors.border}`,
-                  background: factoryBranch === "shells" ? colors.accent : colors.surface,
-                  color: factoryBranch === "shells" ? "#171714" : colors.textPrimary,
+                  border: `1px solid ${factoryBranch === N.annexABranchId ? colors.accent : colors.border}`,
+                  background: factoryBranch === N.annexABranchId ? colors.accent : colors.surface,
+                  color: factoryBranch === N.annexABranchId ? "#171714" : colors.textPrimary,
                   fontWeight: 700, fontSize: 13, cursor: "pointer",
                 }}
               >
-                {isFr ? "Annexe A — Coques (McCord & Schlueter)" : "Annex A — Shells (McCord & Schlueter)"}
+                {isFr ? N.annexALabelFr : N.annexALabelEn}
               </button>
               <button
-                onClick={() => setFactoryBranch("liners")}
+                onClick={() => setFactoryBranch(N.annexBBranchId)}
                 style={{
                   flex: 1, padding: "10px 12px", borderRadius: radii.md,
-                  border: `1px solid ${factoryBranch === "liners" ? colors.accent : colors.border}`,
-                  background: factoryBranch === "liners" ? colors.accent : colors.surface,
-                  color: factoryBranch === "liners" ? "#171714" : colors.textPrimary,
+                  border: `1px solid ${factoryBranch === N.annexBBranchId ? colors.accent : colors.border}`,
+                  background: factoryBranch === N.annexBBranchId ? colors.accent : colors.surface,
+                  color: factoryBranch === N.annexBBranchId ? "#171714" : colors.textPrimary,
                   fontWeight: 700, fontSize: 13, cursor: "pointer",
                 }}
               >
-                {isFr ? "Annexe B — Liners (5 fabricants)" : "Annex B — Liners (5 makers)"}
+                {isFr ? N.annexBLabelFr : N.annexBLabelEn}
               </button>
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {(factoryBranch === "shells" ? ANNEX_A_US_SHELLS : ANNEX_B_US_LINERS).map((card) => {
-                const img = card.assetKey && ASSET_MAP[card.assetKey];
+              {(factoryBranch === N.annexABranchId ? N.annexA : N.annexB).map((card) => {
+                const img = card.assetKey && N.assetMap[card.assetKey];
                 return (
                   <div key={card.id} style={{ borderRadius: radii.md, background: colors.surface, border: `1px solid ${colors.border}`, padding: 16 }}>
                     <div style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 12 }}>
@@ -820,10 +981,10 @@ const HandbookUS = ({ setScreen, lang }) => {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                 <div>
                   <h2 style={{ margin: 0, fontFamily: fonts.serif, fontSize: 21 }}>
-                    {isFr ? "Checklist d'achat terrain (Annexe B)" : "Field Buyer Checklist"}
+                    {isFr ? N.checklistTitleFr : N.checklistTitleEn}
                   </h2>
                   <p style={{ margin: "2px 0 0", fontSize: 12, color: colors.textSecondary }}>
-                    {checkedCount} / {BUYER_CHECKLIST_US.length}{" "}
+                    {checkedCount} / {N.checklist.length}{" "}
                     {isFr ? "points contrôlés (sauvegardé hors-ligne)" : "items checked (saved offline)"}
                   </p>
                 </div>
@@ -835,11 +996,11 @@ const HandbookUS = ({ setScreen, lang }) => {
               </div>
 
               <div style={{ height: 6, borderRadius: radii.pill, background: colors.backgroundSecondary, overflow: "hidden", marginBottom: 14 }}>
-                <div style={{ height: "100%", width: `${(checkedCount / BUYER_CHECKLIST_US.length) * 100}%`, background: checkedCount === BUYER_CHECKLIST_US.length ? colors.success : colors.accent, transition: "width 0.2s ease" }} />
+                <div style={{ height: "100%", width: `${(checkedCount / N.checklist.length) * 100}%`, background: checkedCount === N.checklist.length ? colors.success : colors.accent, transition: "width 0.2s ease" }} />
               </div>
 
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {BUYER_CHECKLIST_US.map((item) => {
+                {N.checklist.map((item) => {
                   const checked = !!checklist[item.id];
                   return (
                     <button key={item.id} onClick={() => toggleCheck(item.id)} style={{ width: "100%", textAlign: "left", padding: "10px 12px", borderRadius: 10, background: checked ? colors.successBg : colors.backgroundSecondary, border: `1px solid ${checked ? colors.successBorder : colors.border}`, display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer" }}>
@@ -863,87 +1024,193 @@ const HandbookUS = ({ setScreen, lang }) => {
               </div>
             </div>
 
-            <div style={{ borderRadius: radii.md, background: colors.surface, border: `1px solid ${colors.border}`, padding: 16 }}>
-              <h2 style={{ margin: "0 0 4px", fontFamily: fonts.serif, fontSize: 21 }}>
-                {isFr ? "Test : Coque M1 authentique ou Euroclone/post-45 ?" : "Test: Authentic M1 or Euroclone/post-45?"}
-              </h2>
-              <p style={{ margin: "0 0 14px", fontSize: 12, color: colors.textSecondary }}>
-                {isFr ? "Protocole croisé des Chapitres 1, 3, 5 et 9 (test de l'aimant + pontets/jonc + texture)." : "Cross-check protocol from Chapters 1, 3, 5 & 9."}
-              </p>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
-                <div>
-                  <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>Test de l'aimant sur le dôme</label>
-                  <select value={authState.magnet} onChange={(e) => setAuthState((s) => ({ ...s, magnet: e.target.value }))} style={{ width: "100%", padding: 10, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13 }}>
-                    <option value="no">Non — strictement amagnétique</option>
-                    <option value="yes">Oui — l'aimant adhère</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>Pontets observés</label>
-                  <select value={authState.bails} onChange={(e) => setAuthState((s) => ({ ...s, bails: e.target.value }))} style={{ width: "100%", padding: 10, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13 }}>
-                    <option value="fixed">Fixes (Fixed Bails)</option>
-                    <option value="swivel">Mobiles (Swivel Bails)</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>Jointure du jonc</label>
-                  <select value={authState.seam} onChange={(e) => setAuthState((s) => ({ ...s, seam: e.target.value }))} style={{ width: "100%", padding: 10, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13 }}>
-                    <option value="front">Avant (Front Seam)</option>
-                    <option value="rear">Arrière (Rear Seam)</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>Texture sous la peinture OD</label>
-                  <select value={authState.texture} onChange={(e) => setAuthState((s) => ({ ...s, texture: e.target.value }))} style={{ width: "100%", padding: 10, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13 }}>
-                    <option value="cork">Liège organique, grains irréguliers</option>
-                    <option value="sand">Sable de silice, grains durs</option>
-                  </select>
-                </div>
-              </div>
-
-              {(() => {
-                const pal = getAlertPalette(authResult.severity);
-                return (
-                  <div style={{ padding: 12, borderRadius: 10, background: pal.bg, border: `1px solid ${pal.border}` }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: pal.color, marginBottom: 4 }}>{authResult.title}</div>
-                    <p style={{ margin: 0, fontSize: 12.5, color: colors.textPrimary, lineHeight: 1.45 }}>{authResult.message}</p>
-                  </div>
-                );
-              })()}
-            </div>
-
-            <div style={{ borderRadius: radii.md, background: colors.surface, border: `1px solid ${colors.border}`, padding: 16 }}>
-              <h2 style={{ margin: "0 0 4px", fontFamily: fonts.serif, fontSize: 21 }}>
-                {isFr ? "Lecteur de Heat Stamp — McCord (Ch. 3.3)" : "Heat Stamp Reader — McCord (Ch. 3.3)"}
-              </h2>
-              <p style={{ margin: "0 0 12px", fontSize: 12, color: colors.textSecondary }}>
-                {isFr ? "Entrez le numéro de lot relevé sous la visière avant pour estimer la période de production." : "Enter the lot number read under the front brim to estimate the production period."}
-              </p>
-
-              <input
-                type="number"
-                value={lotInput}
-                onChange={(e) => setLotInput(e.target.value)}
-                placeholder="Ex : 720"
-                style={{ width: "100%", boxSizing: "border-box", padding: 11, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13.5, marginBottom: 12 }}
-              />
-
-              <div style={{ padding: 12, borderRadius: 10, background: colors.surfaceElevated, border: `1px solid ${colors.border}` }}>
-                {lotResult ? (
-                  <>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: colors.accentLight, marginBottom: 4 }}>{lotResult.period}</div>
-                    <p style={{ margin: 0, fontSize: 12.5, color: colors.textPrimary, lineHeight: 1.45 }}>
-                      {isFr ? "Configuration attendue : " : "Expected configuration: "}{lotResult.config}.
-                    </p>
-                  </>
-                ) : (
-                  <p style={{ margin: 0, fontSize: 12.5, color: colors.textTertiary }}>
-                    {isFr ? "Entrez un numéro de lot McCord pour voir la période estimée." : "Enter a McCord lot number to see the estimated period."}
+            {nation === "us" ? (
+              <>
+                <div style={{ borderRadius: radii.md, background: colors.surface, border: `1px solid ${colors.border}`, padding: 16 }}>
+                  <h2 style={{ margin: "0 0 4px", fontFamily: fonts.serif, fontSize: 21 }}>
+                    {isFr ? "Test : Coque M1 authentique ou Euroclone/post-45 ?" : "Test: Authentic M1 or Euroclone/post-45?"}
+                  </h2>
+                  <p style={{ margin: "0 0 14px", fontSize: 12, color: colors.textSecondary }}>
+                    {isFr ? "Protocole croisé des Chapitres 1, 3, 5 et 9 (test de l'aimant + pontets/jonc + texture)." : "Cross-check protocol from Chapters 1, 3, 5 & 9."}
                   </p>
-                )}
-              </div>
-            </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
+                    <div>
+                      <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>Test de l'aimant sur le dôme</label>
+                      <select value={authState.magnet} onChange={(e) => setAuthState((s) => ({ ...s, magnet: e.target.value }))} style={{ width: "100%", padding: 10, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13 }}>
+                        <option value="no">Non — strictement amagnétique</option>
+                        <option value="yes">Oui — l'aimant adhère</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>Pontets observés</label>
+                      <select value={authState.bails} onChange={(e) => setAuthState((s) => ({ ...s, bails: e.target.value }))} style={{ width: "100%", padding: 10, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13 }}>
+                        <option value="fixed">Fixes (Fixed Bails)</option>
+                        <option value="swivel">Mobiles (Swivel Bails)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>Jointure du jonc</label>
+                      <select value={authState.seam} onChange={(e) => setAuthState((s) => ({ ...s, seam: e.target.value }))} style={{ width: "100%", padding: 10, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13 }}>
+                        <option value="front">Avant (Front Seam)</option>
+                        <option value="rear">Arrière (Rear Seam)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>Texture sous la peinture OD</label>
+                      <select value={authState.texture} onChange={(e) => setAuthState((s) => ({ ...s, texture: e.target.value }))} style={{ width: "100%", padding: 10, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13 }}>
+                        <option value="cork">Liège organique, grains irréguliers</option>
+                        <option value="sand">Sable de silice, grains durs</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {(() => {
+                    const pal = getAlertPalette(authResult.severity);
+                    return (
+                      <div style={{ padding: 12, borderRadius: 10, background: pal.bg, border: `1px solid ${pal.border}` }}>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: pal.color, marginBottom: 4 }}>{authResult.title}</div>
+                        <p style={{ margin: 0, fontSize: 12.5, color: colors.textPrimary, lineHeight: 1.45 }}>{authResult.message}</p>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                <div style={{ borderRadius: radii.md, background: colors.surface, border: `1px solid ${colors.border}`, padding: 16 }}>
+                  <h2 style={{ margin: "0 0 4px", fontFamily: fonts.serif, fontSize: 21 }}>
+                    {isFr ? "Lecteur de Heat Stamp — McCord (Ch. 3.3)" : "Heat Stamp Reader — McCord (Ch. 3.3)"}
+                  </h2>
+                  <p style={{ margin: "0 0 12px", fontSize: 12, color: colors.textSecondary }}>
+                    {isFr ? "Entrez le numéro de lot relevé sous la visière avant pour estimer la période de production." : "Enter the lot number read under the front brim to estimate the production period."}
+                  </p>
+
+                  <input
+                    type="number"
+                    value={lotInput}
+                    onChange={(e) => setLotInput(e.target.value)}
+                    placeholder="Ex : 720"
+                    style={{ width: "100%", boxSizing: "border-box", padding: 11, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13.5, marginBottom: 12 }}
+                  />
+
+                  <div style={{ padding: 12, borderRadius: 10, background: colors.surfaceElevated, border: `1px solid ${colors.border}` }}>
+                    {lotResult ? (
+                      <>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: colors.accentLight, marginBottom: 4 }}>{lotResult.period}</div>
+                        <p style={{ margin: 0, fontSize: 12.5, color: colors.textPrimary, lineHeight: 1.45 }}>
+                          {isFr ? "Configuration attendue : " : "Expected configuration: "}{lotResult.config}.
+                        </p>
+                      </>
+                    ) : (
+                      <p style={{ margin: 0, fontSize: 12.5, color: colors.textTertiary }}>
+                        {isFr ? "Entrez un numéro de lot McCord pour voir la période estimée." : "Enter a McCord lot number to see the estimated period."}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ borderRadius: radii.md, background: colors.surface, border: `1px solid ${colors.border}`, padding: 16 }}>
+                  <h2 style={{ margin: "0 0 4px", fontFamily: fonts.serif, fontSize: 21 }}>
+                    {isFr ? "Test : Vrai Kriegsmarine ou Heer jauni (Toning) ?" : "Test: Real KM or Toned Heer?"}
+                  </h2>
+                  <p style={{ margin: "0 0 14px", fontSize: 12, color: colors.textSecondary }}>
+                    {isFr ? "Protocole croisé des Chapitres 4.3, 6.2, 6.3 et 12.2 (loupe x20 + UV 365 nm)." : "Cross-check protocol from Chapters 4.3, 6.2, 6.3 & 12.2."}
+                  </p>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
+                    <div>
+                      <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>Usine estampillée</label>
+                      <select value={toningState.manufacturer} onChange={(e) => setToningState((s) => ({ ...s, manufacturer: e.target.value }))} style={{ width: "100%", padding: 10, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13 }}>
+                        <option value="ET">ET / ckl (Thale)</option>
+                        <option value="EF">EF (Fulda)</option>
+                        <option value="Q">Q (Quist, Esslingen)</option>
+                        <option value="SE">SE / hkp (Lauter)</option>
+                        <option value="NS">NS (Schwerte)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>Modèle de coque</label>
+                      <select value={toningState.model} onChange={(e) => setToningState((s) => ({ ...s, model: e.target.value }))} style={{ width: "100%", padding: 10, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13 }}>
+                        <option value="M35">M35</option>
+                        <option value="M40">M40</option>
+                        <option value="M42">M42</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>Loupe x20 : grains argentés sous rayure ?</label>
+                      <select value={toningState.silverSpecs} onChange={(e) => setToningState((s) => ({ ...s, silverSpecs: e.target.value }))} style={{ width: "100%", padding: 10, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13 }}>
+                        <option value="no">Non — or homogène dans la masse</option>
+                        <option value="yes">Oui — paillettes argentées visibles</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>Lampe UV 365 nm sur vernis</label>
+                      <select value={toningState.uvGlow} onChange={(e) => setToningState((s) => ({ ...s, uvGlow: e.target.value }))} style={{ width: "100%", padding: 10, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13 }}>
+                        <option value="no">Inerte / olive terne (Zaponlack)</option>
+                        <option value="yes">Flash bleu / blanc laiteux</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {toningState.manufacturer === "Q" && (
+                    <div style={{ marginBottom: 12 }}>
+                      <label style={{ display: "block", fontSize: 11, color: colors.textSecondary, marginBottom: 4 }}>Graphisme observé sur Quist</label>
+                      <select value={toningState.ridgeOrStyle} onChange={(e) => setToningState((s) => ({ ...s, ridgeOrStyle: e.target.value }))} style={{ width: "100%", padding: 10, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13 }}>
+                        <option value="standard">Style ET (avec liseré Ridge)</option>
+                        <option value="bigfoot">Style « Big Foot » (tête plate / grosses serres)</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {(() => {
+                    const pal = getAlertPalette(toningResult.severity);
+                    return (
+                      <div style={{ padding: 12, borderRadius: 10, background: pal.bg, border: `1px solid ${pal.border}` }}>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: pal.color, marginBottom: 4 }}>{toningResult.verdict}</div>
+                        <p style={{ margin: 0, fontSize: 12.5, color: colors.textPrimary, lineHeight: 1.45 }}>{toningResult.detail}</p>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                <div style={{ borderRadius: radii.md, background: colors.surface, border: `1px solid ${colors.border}`, padding: 16 }}>
+                  <h2 style={{ margin: "0 0 4px", fontFamily: fonts.serif, fontSize: 21 }}>
+                    {isFr ? "Décodeur RBNr — Jugulaires & Textiles (Ch. 9.3)" : "RBNr Decoder"}
+                  </h2>
+                  <p style={{ margin: "0 0 12px", fontSize: 12, color: colors.textSecondary }}>
+                    Format crypté introduit fin 1942 : <strong style={{ color: colors.accentLight }}>0/XXXX/YYYY</strong> (ex. 0/0390/0204).
+                  </p>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10, marginBottom: 12 }}>
+                    <input
+                      type="text"
+                      value={rbnrInput}
+                      onChange={(e) => setRbnrInput(e.target.value)}
+                      placeholder="Ex: 0/0390/0204"
+                      style={{ padding: 11, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13.5 }}
+                    />
+                    <input
+                      type="number"
+                      value={rbnrYear}
+                      onChange={(e) => setRbnrYear(e.target.value)}
+                      placeholder="Année (opt.)"
+                      style={{ padding: 11, borderRadius: 8, background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, color: colors.textPrimary, fontSize: 13.5 }}
+                    />
+                  </div>
+
+                  {rbnrResult && (() => {
+                    const pal = getAlertPalette(rbnrResult.severity);
+                    return (
+                      <div style={{ padding: 12, borderRadius: 10, background: pal.bg, border: `1px solid ${pal.border}` }}>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: pal.color, marginBottom: 4 }}>{rbnrResult.title}</div>
+                        <p style={{ margin: 0, fontSize: 12.5, color: colors.textPrimary, lineHeight: 1.45 }}>{rbnrResult.message}</p>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </>
+            )}
           </div>
         )}
 
@@ -954,13 +1221,19 @@ const HandbookUS = ({ setScreen, lang }) => {
               <div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
                   <span style={{ fontSize: 11, fontWeight: 700, color: colors.accentLight, textTransform: "uppercase" }}>
-                    Question {quizIndex + 1} / {EXPERT_QUIZ_US.length} • {currentQuestion.chapter}
+                    Question {quizIndex + 1} / {N.quiz.length} • {currentQuestion.chapter}
                   </span>
                   <span style={{ fontSize: 12, color: colors.textSecondary }}>
                     Score : <strong style={{ color: colors.textPrimary }}>{quizScore}</strong>
-                    {bestScore > 0 && ` (Record : ${bestScore}/${EXPERT_QUIZ_US.length})`}
+                    {bestScore > 0 && ` (Record : ${bestScore}/${N.quiz.length})`}
                   </span>
                 </div>
+
+                {currentQuestion.assetKey && N.assetMap[currentQuestion.assetKey] && (
+                  <div style={{ marginBottom: 14, borderRadius: 10, overflow: "hidden", background: colors.backgroundSecondary, border: `1px solid ${colors.border}`, height: 150, display: "flex", alignItems: "center", justifyContent: "center", padding: 10 }}>
+                    <img src={N.assetMap[currentQuestion.assetKey]} alt="Illustration expertise" style={{ maxHeight: "100%", maxWidth: "100%", objectFit: "contain" }} />
+                  </div>
+                )}
 
                 <h2 style={{ margin: "0 0 14px", fontFamily: fonts.serif, fontSize: 21, lineHeight: 1.3 }}>
                   {isFr ? currentQuestion.question : (currentQuestion.questionEn || currentQuestion.question)}
@@ -993,7 +1266,7 @@ const HandbookUS = ({ setScreen, lang }) => {
                       {isFr ? currentQuestion.explanation : (currentQuestion.explanationEn || currentQuestion.explanation)}
                     </div>
                     <button onClick={handleNextQuestion} style={{ width: "100%", padding: "12px 16px", borderRadius: radii.md, background: colors.accent, border: "none", color: "#171714", fontWeight: 700, fontSize: 13.5, cursor: "pointer" }}>
-                      {quizIndex + 1 < EXPERT_QUIZ_US.length ? (isFr ? "Question suivante →" : "Next question →") : (isFr ? "Voir le bilan final" : "See final score")}
+                      {quizIndex + 1 < N.quiz.length ? (isFr ? "Question suivante →" : "Next question →") : (isFr ? "Voir le bilan final" : "See final score")}
                     </button>
                   </div>
                 )}
@@ -1001,13 +1274,13 @@ const HandbookUS = ({ setScreen, lang }) => {
             ) : (
               <div style={{ textAlign: "center", padding: "16px 8px" }}>
                 <Sparkles size={32} color={colors.accentLight} style={{ margin: "0 auto 10px" }} />
-                <h2 style={{ margin: "0 0 6px", fontFamily: fonts.serif, fontSize: 26 }}>Score : {quizScore} / {EXPERT_QUIZ_US.length}</h2>
+                <h2 style={{ margin: "0 0 6px", fontFamily: fonts.serif, fontSize: 26 }}>Score : {quizScore} / {N.quiz.length}</h2>
                 <p style={{ margin: "0 0 18px", fontSize: 13.5, color: colors.textSecondary }}>
-                  {quizScore >= 6
+                  {quizScore >= Math.ceil(N.quiz.length * 0.75)
                     ? "Excellent œil d'expert : vous maîtrisez les matrices industrielles et les pièges forensiques."
-                    : quizScore >= 4
-                    ? "Bon socle technique : revoyez les chapitres 3, 5 et 9 pour déjouer les faux les plus pointus."
-                    : "Parcourez les 10 chapitres et les Fiches Usines puis relancez le quiz."}
+                    : quizScore >= Math.ceil(N.quiz.length * 0.4)
+                    ? "Bon socle technique : revoyez les chapitres les plus techniques pour déjouer les faux les plus pointus."
+                    : "Parcourez les chapitres et les Fiches Usines puis relancez le quiz."}
                 </p>
                 <button onClick={restartQuiz} style={{ padding: "12px 22px", borderRadius: radii.md, background: colors.accent, border: "none", color: "#171714", fontWeight: 700, fontSize: 13.5, cursor: "pointer" }}>
                   {isFr ? "Recommencer le quiz" : "Restart quiz"}
