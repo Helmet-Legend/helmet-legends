@@ -157,7 +157,7 @@ export default function HomeFR({
             <img src={logoHelmetIcon} alt="Helmet Legends" style={{ width: 44, height: 44, objectFit: "contain" }} />
           </div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontFamily: colors.fontSerif, fontSize: "19px", fontWeight: 700, letterSpacing: "0.04em", whiteSpace: "nowrap" }}>
+            <div style={{ fontFamily: colors.fontSerif, fontSize: "19px", fontWeight: 700, letterSpacing: "0.04em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               HELMET LEGENDS
             </div>
             <div

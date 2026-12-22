@@ -152,7 +152,7 @@ export default function Home({
             <img src={logoHelmetIcon} alt="Helmet Legends" style={{ width: 44, height: 44, objectFit: "contain" }} />
           </div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontFamily: colors.fontSerif, fontSize: "19px", fontWeight: 700, letterSpacing: "0.04em", whiteSpace: "nowrap" }}>
+            <div style={{ fontFamily: colors.fontSerif, fontSize: "19px", fontWeight: 700, letterSpacing: "0.04em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               HELMET LEGENDS
             </div>
             <div
@@ -176,44 +176,38 @@ export default function Home({
             onClick={() => setScreen("homeus")}
             title={isFr ? "Casques US" : "US helmets"}
             style={{
+              width: "34px",
+              height: "34px",
+              flexShrink: 0,
               display: "flex",
               alignItems: "center",
-              gap: 5,
-              padding: "6px 10px 6px 7px",
-              borderRadius: "999px",
+              justifyContent: "center",
+              borderRadius: "50%",
               background: "transparent",
               border: `1px dashed ${colors.accent}`,
-              color: colors.accentLight,
-              fontSize: "10.5px",
-              fontWeight: 700,
-              letterSpacing: "0.02em",
-              whiteSpace: "nowrap",
+              fontSize: "15px",
             }}
           >
-            <span style={{ fontSize: "13px" }}>🇺🇸</span>
-            {isFr ? "Casques US" : "US helmets"}
+            🇺🇸
           </button>
           <button
             type="button"
             onClick={() => setScreen("homefr")}
             title={isFr ? "Casques France" : "France helmets"}
             style={{
+              width: "34px",
+              height: "34px",
+              flexShrink: 0,
               display: "flex",
               alignItems: "center",
-              gap: 5,
-              padding: "6px 10px 6px 7px",
-              borderRadius: "999px",
+              justifyContent: "center",
+              borderRadius: "50%",
               background: "transparent",
               border: `1px dashed ${colors.accent}`,
-              color: colors.accentLight,
-              fontSize: "10.5px",
-              fontWeight: 700,
-              letterSpacing: "0.02em",
-              whiteSpace: "nowrap",
+              fontSize: "15px",
             }}
           >
-            <span style={{ fontSize: "13px" }}>🇫🇷</span>
-            {isFr ? "Casques France" : "France helmets"}
+            🇫🇷
           </button>
           <div style={{ width: 1, height: 22, background: colors.border }} />
           <button
