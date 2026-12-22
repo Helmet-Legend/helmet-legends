@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { supabase } from "./supabaseClient";
 import { logEvent } from "./utils/analytics";
 import Home from "./screens/Home";
+import HomeUS from "./screens/HomeUS";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Registry from "./screens/Registry";
 import Stats from "./screens/Stats";
@@ -249,6 +250,20 @@ export default function App() {
       case "home":
         return (
           <Home
+            setScreen={setScreen}
+            lang={lang}
+            setLang={setLang}
+            isUpgraded={isUpgraded}
+            isAdmin={!!profile?.is_admin}
+            collectionCount={collection.length}
+            collection={collection}
+            onAddHelmet={handleAddNew}
+          />
+        );
+
+      case "homeus":
+        return (
+          <HomeUS
             setScreen={setScreen}
             lang={lang}
             setLang={setLang}

@@ -170,28 +170,47 @@ export default function Home({
             </div>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setLang(lang === "fr" ? "en" : "fr")}
-          title={isFr ? "Passer en anglais" : "Switch to French"}
-          style={{
-            width: "34px",
-            height: "34px",
-            borderRadius: "50%",
-            background: colors.surface,
-            border: `1px solid ${colors.border}`,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-            fontSize: "11px",
-            fontWeight: 700,
-            letterSpacing: "0.02em",
-            color: colors.textPrimary,
-          }}
-        >
-          {isFr ? "EN" : "FR"}
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+          <button
+            type="button"
+            onClick={() => setScreen("homeus")}
+            title={isFr ? "Aperçu interne : collection US" : "Internal preview: US collection"}
+            style={{
+              width: "34px",
+              height: "34px",
+              borderRadius: "50%",
+              background: colors.surface,
+              border: `1px solid ${colors.border}`,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "15px",
+            }}
+          >
+            🇺🇸
+          </button>
+          <button
+            type="button"
+            onClick={() => setLang(lang === "fr" ? "en" : "fr")}
+            title={isFr ? "Passer en anglais" : "Switch to French"}
+            style={{
+              width: "34px",
+              height: "34px",
+              borderRadius: "50%",
+              background: colors.surface,
+              border: `1px solid ${colors.border}`,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "11px",
+              fontWeight: 700,
+              letterSpacing: "0.02em",
+              color: colors.textPrimary,
+            }}
+          >
+            {isFr ? "EN" : "FR"}
+          </button>
+        </div>
       </div>
 
       {/* --- HERO BANNER --- */}
