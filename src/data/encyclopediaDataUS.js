@@ -8,7 +8,7 @@
 // ============================================================================
 
 export const ENCYCLOPEDIA_CATEGORIES_US = [
-  { id: "all", labelFr: "Tous (10 ch.)", labelEn: "All (10 ch.)" },
+  { id: "all", labelFr: "Tous (11 ch.)", labelEn: "All (11 ch.)" },
   { id: "coques", labelFr: "Coques & Fabricants", labelEn: "Shells & Makers" },
   { id: "insignes", labelFr: "Casques Spéciaux", labelEn: "Specialized Helmets" },
   { id: "equipement", labelFr: "Liners & Peintures", labelEn: "Liners & Paint" },
@@ -328,6 +328,71 @@ export const ENCYCLOPEDIA_CHAPTERS_US = [
     ],
   },
   {
+    id: "us-ch8",
+    number: "Chapitre 8",
+    category: "insignes",
+    title: "Marquages d'Unités, Grades et Symboles Tactiques",
+    titleEn: "Unit Markings, Ranks and Tactical Symbols",
+    summary: "Insignes divisionnaires, grades, compagnies, armes et services, marquages MP : un marquage observé sur un casque n'est jamais automatiquement réglementaire à l'échelle de toute l'armée — chaque lecture doit être recoupée.",
+    summaryEn: "Divisional insignia, ranks, companies, branches and MP markings: a marking observed on a helmet is never automatically army-wide regulation — every reading must be cross-checked.",
+    tldr: [
+      "3 niveaux de preuve : Attesté (objet/archive documenté), Usage local (pratique d'unité), À confirmer (lecture plausible non universelle).",
+      "101st Airborne : système d'enseignes de jeu de cartes (♠506th PIR, ♥502nd PIR, ♦501st PIR, ♣327th GIR) — cas le mieux attesté.",
+      "Grades de technicien (T/5, T/4, T/3) introduits en 1942 : lettre T sous les chevrons, équivalence de solde seulement.",
+      "Marquages MP (lettres, bandes) : aucune spécification générale WWII identifiée — prudence maximale avant d'attribuer une origine.",
+    ],
+    tldrEn: [
+      "3 levels of evidence: Attested (documented object/archive), Local use (unit practice), To confirm (plausible but non-universal reading).",
+      "101st Airborne: playing-card insignia system (♠506th PIR, ♥502nd PIR, ♦501st PIR, ♣327th GIR) — the best-attested case.",
+      "Technician grades (T/5, T/4, T/3) introduced in 1942: letter T under the chevrons, pay-grade equivalence only.",
+      "MP markings (letters, bands): no general WWII specification identified — maximum caution before attributing an origin.",
+    ],
+    callout: { type: "warning", title: "⚠ Ne jamais généraliser", text: "Le système d'enseignes de la 101st Airborne est un cas attesté et documenté, mais ne doit jamais être projeté sur les autres divisions américaines. De même, les marquages MP (lettres, bandes) ne suivent aucun standard général identifié avant AR 670-5 (septembre 1956)." },
+    calloutEn: { type: "warning", title: "⚠ Never generalize", text: "The 101st Airborne's card-suit system is a well-attested, documented case, but must never be projected onto other US divisions. Likewise, MP markings (letters, bands) follow no identified general standard before AR 670-5 (September 1956)." },
+    sections: [
+      { heading: "8.1 — Méthode et niveaux de preuve", points: [
+        "Un marquage observé sur un casque n'est pas automatiquement réglementaire à l'échelle de toute l'armée : les pratiques pouvaient être décidées au niveau d'une division, d'un régiment, d'un théâtre d'opérations ou d'une unité.",
+        "Attesté = documenté par un objet identifié, une archive ou une source institutionnelle. Usage local = pratique rapportée pour une unité ou un secteur. À confirmer = lecture plausible mais non universelle ou insuffisamment documentée.",
+        "Les insignes de manche et de col (grades, unités) ne doivent pas être confondus avec les marquages peints sur les casques : leur présence sur un casque doit être prouvée séparément.",
+      ]},
+      { heading: "8.2 — Grades militaires de référence", points: [
+        "Officiers commissionnés : Second Lieutenant (1 barre dorée), First Lieutenant (1 barre argentée), Captain (2 barres argentées), Major (feuille de chêne dorée), Lieutenant Colonel (feuille de chêne argentée), Colonel (aigle argenté), puis étoiles pour les officiers généraux (1 à 4).",
+        "Sous-officiers et militaires du rang : PFC (1 chevron), Corporal (2 chevrons), Sergeant (3 chevrons), Staff Sergeant (3 chevrons + 1 rocker), Technical Sergeant (3 chevrons + 2 rockers), Master Sergeant (3 chevrons + 3 rockers), First Sergeant (+ losange).",
+        "Grades de technicien (ajoutés en 1942) : Technician 5th/4th/3rd Grade (T/5, T/4, T/3) — 3 chevrons + 1 à 3 lettres T centrées sous les chevrons. Ce sont des équivalences de solde (corporal/sergeant/staff sergeant), qui ne prouvent pas que l'insigne était peint sur un casque.",
+      ], table: {
+        headers: ["Grade", "Insigne de référence", "Remarque"],
+        rows: [
+          ["Second Lieutenant", "1 barre dorée", "Insigne de grade d'officier"],
+          ["First Lieutenant", "1 barre argentée", "À distinguer de la barre dorée"],
+          ["Captain", "2 barres argentées", "Deux barres parallèles"],
+          ["Major / Lt. Colonel", "Feuille de chêne dorée / argentée", "Grades de field officer"],
+          ["Colonel", "Aigle argenté", "Eagle"],
+          ["Sergeant / Staff Sgt.", "3 chevrons / + 1 rocker", "Grades de sous-officier"],
+          ["Technician 5/4/3", "3 chevrons + 1 à 3 « T »", "Introduit en 1942, équivalence de solde"],
+        ],
+      }},
+      { heading: "8.3 — Le système de la 101st Airborne (jeu de cartes)", points: [
+        "Le système le mieux documenté et le plus reconnaissable : avant le débarquement de Normandie, les quatre régiments d'infanterie de la 101st Airborne Division reçurent chacun une enseigne d'un jeu de cartes, peinte des deux côtés du casque pour faciliter le regroupement après les sauts.",
+        "♠ Pique = 506th PIR, ♥ Cœur = 502nd PIR, ♦ Carreau = 501st PIR, ♣ Trèfle = 327th GIR (Glider Infantry Regiment).",
+        "Repères horaires (« tic marks ») : de petits traits autour du symbole pouvaient préciser le bataillon (positions 3h, 6h, 9h) ou une affectation HQ (12h) — la lecture précise doit toujours être recoupée avec le régiment, la période et un casque documenté.",
+        "Cas documenté : le casque d'Edward Sabo (Easy Company, 506th PIR), conservé au National WWII Museum, montre une pique avec une ancienne marque de trèfle du 327th GIR sous-jacente — le musée précise que l'histoire exacte de cette superposition reste hypothétique.",
+      ], table: {
+        headers: ["Symbole", "Unité", "Désignation"],
+        rows: [
+          ["♠ Pique", "506th PIR", "506th Parachute Infantry Regiment"],
+          ["♥ Cœur", "502nd PIR", "502nd Parachute Infantry Regiment"],
+          ["♦ Carreau", "501st PIR", "501st Parachute Infantry Regiment"],
+          ["♣ Trèfle", "327th GIR", "327th Glider Infantry Regiment"],
+        ],
+      }},
+      { heading: "8.4 — Divisions, armes/services et cas Military Police", points: [
+        "Insignes divisionnaires de référence (shoulder sleeve insignia) : 1st Infantry « Big Red One » (chiffre 1 rouge), 2nd Infantry « Indianhead », 3rd Infantry « Rock of the Marne », 4th Infantry « Ivy », 29th Infantry « Blue and Gray », 82nd Airborne « All American » (double A), 101st Airborne « Screaming Eagles », 2nd Armored « Hell on Wheels ». Leur présence peinte sur un casque doit être démontrée casque par casque.",
+        "Abréviations d'armes et services (pistes d'identification, non des codes de casque universels) : INF (Infantry), ARM (Armor), FA (Field Artillery, canons croisés), ENGR (Engineers), Croix rouge (Medical Corps), MP (Military Police), SC (Signal Corps), QM (Quartermaster), CWS (Chemical Warfare Service), Cav (Cavalry), HQ (Headquarters), TD (Tank Destroyer).",
+        "Cas particulier MP : lettres MP, bandes blanches ou jaunes, peinture claire ou coque entièrement blanche — plusieurs variantes attestées par la photographie, mais aucune spécification générale uniforme identifiée dans les règlements antérieurs à 1956 (AR 670-5, septembre 1956). Un casque marqué MP peut être d'époque, mais la seule présence de lettres ou d'une bande ne suffit jamais à prouver une origine WWII : il faut examiner peinture, patine, provenance et photographies d'unité.",
+      ]},
+    ],
+  },
+  {
     id: "us-ch9",
     number: "Chapitre 9",
     category: "forensique",
@@ -532,6 +597,10 @@ export const ANNEX_C_SOURCES_US = {
     "Encyclopédie et Synthèse d'Expertise des Casques Américains (1917–1975) — Ouvrage de synthèse, édition consolidée.",
     "Mark A. Reynosa (2004) — « U.S. Combat Helmets of the 20th Century », Schiffer Publishing.",
     "Chris Armold (2003) — « Steel Pots: The History of America's Steel Combat Helmets », Schiffer Publishing.",
+    "Encyclopédie des marquages de casques américains 1939–1945, édition de travail illustrée — grades, insignes d'unités, système de la 101st Airborne, marquages MP et de fabrication.",
+    "National WWII Museum — Larry Decuers, « Equipment Ace: Ed Sabo's Helmet » (15 janvier 2020).",
+    "U.S. Army Center of Military History — David Cole, « Survey of U.S. Army Uniforms, Weapons and Accoutrements ».",
+    "U.S. Army Military History Institute / Army Heritage Center Foundation — « Military Police: A Working Bibliography of MHI Sources ».",
   ],
 };
 
@@ -543,6 +612,7 @@ export const BUYER_CHECKLIST_US = [
   { id: "jugulaire", ch: "Ch. 6", title: "Contrôle de la jugulaire", titleEn: "Chinstrap check", desc: "Vérifier la couture d'usine (point de bride), l'absence de clips amovibles T1 (post-1951) et la réaction inerte du fil sous lampe UV.", descEn: "Check the factory bar-tack stitching, the absence of removable T1 clips (post-1951), and the thread's inert reaction under UV." },
   { id: "liner", ch: "Ch. 4 & 9", title: "Inspection du Liner", titleEn: "Liner inspection", desc: "Présence obligatoire de l'œillet frontal, poinçon de fabricant WWII au fond du dôme, toile de suspension HBT OD#3 (jamais OD#7).", descEn: "Mandatory front eyelet, WWII maker's stamp at the bottom of the dome, HBT OD#3 suspension webbing (never OD#7)." },
   { id: "insignes", ch: "Ch. 9", title: "Expertise des insignes peints", titleEn: "Painted insignia expertise", desc: "Rejeter tout insigne peint par-dessus une rouille préexistante, réagissant aux UV ou présentant une usure incohérente avec le reste de la coque.", descEn: "Reject any insignia painted over pre-existing rust, reacting under UV, or showing wear inconsistent with the rest of the shell." },
+  { id: "marquage-unite", ch: "Ch. 8", title: "Niveau de preuve du marquage d'unité", titleEn: "Unit marking evidence level", desc: "Classer tout symbole tactique ou insigne divisionnaire en Attesté / Usage local / À confirmer — ne jamais généraliser le système de la 101st Airborne à une autre division.", descEn: "Rate any tactical symbol or divisional insignia as Attested / Local use / To confirm — never generalize the 101st Airborne's system to another division." },
 ];
 
 export const EXPERT_QUIZ_US = [
@@ -615,5 +685,35 @@ export const EXPERT_QUIZ_US = [
     correct: 1,
     explanation: "Toutes les coques produites durant les années 1960 et 1970 sont obligatoirement à pontets mobiles (Swivel Bails) et à jointure arrière (Rear Seam) en acier au manganèse, avec un profil « low dome ».",
     explanationEn: "All shells made in the 1960s and 1970s have mandatory swivel bails and a manganese-steel rear seam, with a \"low dome\" profile.",
+  },
+  {
+    id: "us-q8", chapter: "Ch. 8",
+    question: "Un casque orné d'un ♠ Pique renvoie à quelle unité dans le système attesté de la 101st Airborne ?",
+    questionEn: "A helmet marked with a ♠ spade refers to which unit in the 101st Airborne's attested system?",
+    options: ["506th PIR", "502nd PIR", "501st PIR", "327th GIR"],
+    optionsEn: ["506th PIR", "502nd PIR", "501st PIR", "327th GIR"],
+    correct: 0,
+    explanation: "Le pique (♠) est l'enseigne attribuée au 506th Parachute Infantry Regiment dans le système de jeu de cartes de la 101st Airborne, peint des deux côtés du casque avant le D-Day pour faciliter le regroupement après les sauts.",
+    explanationEn: "The spade (♠) is the suit assigned to the 506th Parachute Infantry Regiment in the 101st Airborne's playing-card system, painted on both sides of the helmet before D-Day to aid regrouping after the jumps.",
+  },
+  {
+    id: "us-q9", chapter: "Ch. 8",
+    question: "Que peut-on conclure de la seule présence de lettres « MP » peintes sur une coque M1 ?",
+    questionEn: "What can be concluded from the mere presence of painted \"MP\" letters on an M1 shell?",
+    options: [
+      "C'est une preuve certaine d'origine WWII",
+      "Rien de définitif : aucune spécification générale WWII n'a été identifiée, il faut recouper peinture, patine et provenance",
+      "C'est toujours un ajout d'après-guerre",
+      "Seule la Military Police d'Europe utilisait ce marquage",
+    ],
+    optionsEn: [
+      "It is certain proof of a WWII origin",
+      "Nothing definitive: no general WWII specification has been identified, paint, patina and provenance must be cross-checked",
+      "It is always a postwar addition",
+      "Only Military Police in Europe used this marking",
+    ],
+    correct: 1,
+    explanation: "La bibliographie institutionnelle consultée (US Army Military History Institute) indique que la recherche dans les règlements antérieurs à 1956 n'a pas mis en évidence de spécification générale uniforme des marquages MP, malgré des photographies de variantes d'époque. Prudence maximale requise.",
+    explanationEn: "The institutional bibliography consulted (US Army Military History Institute) indicates that research into regulations predating 1956 found no uniform general specification for MP markings, despite period photographs of variants. Maximum caution is required.",
   },
 ];
