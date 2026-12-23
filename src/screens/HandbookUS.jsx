@@ -360,11 +360,14 @@ const NATIONS = {
 
 const CHECKLIST_STORAGE_KEY = "hl_encyclopedia_checklist_nation_preview";
 const QUIZ_BEST_STORAGE_KEY = "hl_encyclopedia_quiz_best_nation_preview";
-// Clés cloisonnées par nation (US/DE/FR/UK) : évite qu'une checklist ou un
-// meilleur score se mélangent entre nations qui partagent parfois les mêmes
-// identifiants d'item (ex. "aimant" existe à la fois côté US et FR).
+const SEARCH_HISTORY_STORAGE_KEY = "hl_handbook_nation_history_preview";
+// Clés cloisonnées par nation (US/DE/FR/UK) : évite qu'une checklist, un
+// meilleur score ou un historique de recherche se mélangent entre nations
+// qui partagent parfois les mêmes identifiants d'item (ex. "aimant" existe
+// à la fois côté US et FR).
 const checklistKeyFor = (nationId) => `${CHECKLIST_STORAGE_KEY}_${nationId}`;
 const quizBestKeyFor = (nationId) => `${QUIZ_BEST_STORAGE_KEY}_${nationId}`;
+const searchHistoryKeyFor = (nationId) => `${SEARCH_HISTORY_STORAGE_KEY}_${nationId}`;
 const loadChecklistFor = (nationId) => {
   try {
     const saved = localStorage.getItem(checklistKeyFor(nationId));
@@ -489,7 +492,7 @@ const HandbookUS = ({ setScreen, lang }) => {
   const [chapterTab, setChapterTab] = useState("essentiel");
   const [factoryBranch, setFactoryBranch] = useState(N.annexABranchId);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
-  const [searchHistory, setSearchHistory] = useState(() => loadSearchHistory("hl_handbook_nation_history_preview", 5));
+  const [searchHistory, setSearchHistory] = useState(() => loadSearchHistory(searchHistoryKeyFor(nation), 5));
 
   const [checklist, setChecklist] = useState(() => loadChecklistFor(nation));
 
@@ -539,6 +542,7 @@ const HandbookUS = ({ setScreen, lang }) => {
     setQuizFinished(false);
     setChecklist(loadChecklistFor(next));
     setBestScore(loadBestScoreFor(next));
+    setSearchHistory(loadSearchHistory(searchHistoryKeyFor(next), 5));
   };
 
   const filteredChapters = useMemo(
@@ -788,7 +792,7 @@ const HandbookUS = ({ setScreen, lang }) => {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && query.trim()) setSearchHistory(saveSearchHistory("hl_handbook_nation_history_preview", query, 5)); }}
+                onKeyDown={(e) => { if (e.key === "Enter" && query.trim()) setSearchHistory(saveSearchHistory(searchHistoryKeyFor(nation), query, 5)); }}
                 placeholder={isFr ? "Rechercher dans ce chapitre..." : "Search this manual..."}
                 style={{
                   width: "100%",
@@ -832,7 +836,7 @@ const HandbookUS = ({ setScreen, lang }) => {
                   type="button"
                   onClick={() => {
                     setSearchHistory([]);
-                    try { localStorage.removeItem("hl_handbook_nation_history_preview"); } catch { /* ignore */ }
+                    try { localStorage.removeItem(searchHistoryKeyFor(nation)); } catch { /* ignore */ }
                   }}
                   style={{ padding: "4px 8px", background: "transparent", border: "none", color: colors.textTertiary, fontSize: 11, whiteSpace: "nowrap", cursor: "pointer" }}
                 >
