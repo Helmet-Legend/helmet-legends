@@ -59,6 +59,10 @@ import ch3BailRimImg from "../assets/ch3-bail-rim-us-generated.png";
 import ch4LinerDomeImg from "../assets/ch4-liner-dome-us-generated.png";
 import ch5PaintCorkImg from "../assets/ch5-paint-cork-us-generated.png";
 import ch6ChinstrapImg from "../assets/ch6-chinstrap-us-generated.png";
+import ch8UnitMarkingsImg from "../assets/ch8-unit-markings-us-generated.png";
+import quiz506thPirImg from "../assets/quiz-506th-pir-us-generated.png";
+import quizMpHelmetImg from "../assets/quiz-mp-helmet-us-generated.png";
+import annexDivisionsImg from "../assets/annex-divisions-us-generated.png";
 import ch9ForensicLoupeImg from "../assets/ch9-forensic-loupe-us-generated.png";
 import ch1M1917VsM1Img from "../assets/ch1-m1917-vs-m1-us-generated.png";
 import ch7M2DbailImg from "../assets/ch7-m2-dbail-us-generated.png";
@@ -99,6 +103,10 @@ const US_ASSET_MAP = {
   ch4LinerDomeImg,
   ch5PaintCorkImg,
   ch6ChinstrapImg,
+  ch8UnitMarkingsImg,
+  quiz506thPirImg,
+  quizMpHelmetImg,
+  annexDivisionsImg,
   ch9ForensicLoupeImg,
   ch1M1917VsM1Img,
   ch7M2DbailImg,
@@ -113,6 +121,7 @@ const US_CHAPTER_IMAGE_KEY = {
   "us-ch5": "ch5PaintCorkImg",
   "us-ch6": "ch6ChinstrapImg",
   "us-ch7": "ch7M2DbailImg",
+  "us-ch8": "ch8UnitMarkingsImg",
   "us-ch9": "ch9ForensicLoupeImg",
   "us-ch10": "ch10MitchellPatternImg",
 };
