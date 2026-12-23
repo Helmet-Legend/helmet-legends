@@ -49,11 +49,15 @@ import linerRivetImg from "../assets/ch3-liner-rivet-generated.png";
 import ch1CombatContextDeImg from "../assets/ch1-combat-context-de-generated.png";
 import ch11BuyerGuideDeImg from "../assets/ch11-buyer-guide-de-generated.png";
 import etKMContextImg from "../assets/et-km-decal-context.png";
+import ch9ChinstrapDeImg from "../assets/ch9-chinstrap-de-generated.png";
+import ch10CamoCoverDeImg from "../assets/ch10-camo-cover-de-generated.png";
 
 const ASSET_MAP = {
   ch1CombatContextDeImg,
   ch11BuyerGuideDeImg,
   etKMContextImg,
+  ch9ChinstrapDeImg,
+  ch10CamoCoverDeImg,
   etHeerImg,
   bigfootImg,
   quistHeerImg,
@@ -86,6 +90,8 @@ const CHAPTER_IMAGE_KEY = {
   ch6: "etKMContextImg",
   ch7: "etSSImg",
   ch8: "nsPolizeiImg",
+  ch9: "ch9ChinstrapDeImg",
+  ch10: "ch10CamoCoverDeImg",
   ch11: "ch11BuyerGuideDeImg",
 };
 

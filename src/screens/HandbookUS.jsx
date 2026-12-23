@@ -73,6 +73,8 @@ import quizChinstrapPortraitImg from "../assets/quiz-chinstrap-portrait-us-gener
 import ch1CombatContextDeImg from "../assets/ch1-combat-context-de-generated.png";
 import ch11BuyerGuideDeImg from "../assets/ch11-buyer-guide-de-generated.png";
 import etKMContextImg from "../assets/et-km-decal-context.png";
+import ch9ChinstrapDeImg from "../assets/ch9-chinstrap-de-generated.png";
+import ch10CamoCoverDeImg from "../assets/ch10-camo-cover-de-generated.png";
 import etHeerImg from "../assets/et-heer-decal.webp";
 import bigfootImg from "../assets/bigfoot-quist.webp";
 import quistHeerImg from "../assets/quist-heer-decal.webp";
@@ -138,6 +140,8 @@ const DE_ASSET_MAP = {
   ch1CombatContextDeImg,
   ch11BuyerGuideDeImg,
   etKMContextImg,
+  ch9ChinstrapDeImg,
+  ch10CamoCoverDeImg,
   etHeerImg,
   bigfootImg,
   quistHeerImg,
@@ -164,6 +168,8 @@ const DE_CHAPTER_IMAGE_KEY = {
   ch6: "etKMContextImg",
   ch7: "etSSImg",
   ch8: "nsPolizeiImg",
+  ch9: "ch9ChinstrapDeImg",
+  ch10: "ch10CamoCoverDeImg",
   ch11: "ch11BuyerGuideDeImg",
 };
 
