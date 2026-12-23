@@ -98,6 +98,7 @@ import ch5PaintStratigraphyImg from "../assets/ch5-paint-stratigraphy-fr-generat
 import ch4InsigniaAttributesImg from "../assets/ch4-insignia-attributes-fr-generated.png";
 import ch6ForeignVariantsImg from "../assets/ch6-foreign-variants-fr-generated.png";
 import ch7AuthenticationMarksImg from "../assets/ch7-authentication-marks-fr-generated.png";
+import quizBlackFinishImg from "../assets/quiz-black-finish-fr-generated.png";
 import annexBInfanterieImg from "../assets/annex-b-infanterie-fr-generated.png";
 import annexBArtillerieImg from "../assets/annex-b-artillerie-fr-generated.png";
 import annexBGenieImg from "../assets/annex-b-genie-fr-generated.png";
@@ -181,6 +182,7 @@ const FR_ASSET_MAP = {
   ch4InsigniaAttributesImg,
   ch6ForeignVariantsImg,
   ch7AuthenticationMarksImg,
+  quizBlackFinishImg,
   annexBInfanterieImg,
   annexBArtillerieImg,
   annexBGenieImg,

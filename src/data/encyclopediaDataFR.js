@@ -704,4 +704,25 @@ export const EXPERT_QUIZ_FR = [
     explanation: "La Marine nationale porte une ancre de marine souvent câblée sur une peinture bleu marine/gris-mer, tandis que les Coloniales portent une ancre sur un casque peint kaki moutarde/brun ou bleu horizon — le référentiel insiste pour ne pas confondre les deux teintes.",
     explanationEn: "The Navy wears a often-cabled naval anchor on navy-blue/sea-grey paint, while Colonial Troops wear an anchor on a mustard/brown khaki or horizon-blue painted shell — the reference stresses not confusing the two shades.",
   },
+  {
+    id: "fr-q9", chapter: "Ch. 5",
+    assetKey: "quizBlackFinishImg",
+    question: "Quels services utilisent la finition noire (émail/satiné) présentée ici, et depuis quelle période ?",
+    questionEn: "Which services use the black (enamel/satin) finish shown here, and since what period?",
+    options: [
+      "Gendarmerie, police, pompiers et DP — entre-deux-guerres à 1950+",
+      "Uniquement l'aviation — 1915-1918",
+      "Uniquement les troupes coloniales — années 1920",
+      "Aucun service réglementaire, toujours une repeinture civile",
+    ],
+    optionsEn: [
+      "Gendarmerie, police, firefighters and DP — interwar period to 1950+",
+      "Only aviation — 1915-1918",
+      "Only colonial troops — 1920s",
+      "No regulation service, always a civilian repaint",
+    ],
+    correct: 0,
+    explanation: "La finition noire (émail ou satinée) est attestée entre-deux-guerres et jusqu'après 1950 sur les casques de Gendarmerie, police, pompiers et Défense passive — une base de repeinture courante qu'il faut savoir distinguer d'un noir délavé de bleu marine sous éclairage artificiel jaune.",
+    explanationEn: "The black finish (enamel or satin) is attested from the interwar period through the post-1950 era on Gendarmerie, police, firefighter and Défense passive helmets — a common repaint base to distinguish from a faded navy blue under yellow artificial light.",
+  },
 ];
