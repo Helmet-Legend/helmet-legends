@@ -514,6 +514,7 @@ export const ANNEX_A_US_SHELLS = [
     factory: "McCord Radiator & Manufacturing Co.",
     style: "Coque Standard McCord",
     branch: "Coque acier",
+    assetKey: "annexAMccordImg",
     eye: "Profil classique bien équilibré, visière légèrement plus longue que Schlueter. Heat Stamp composé uniquement de chiffres suivis d'une lettre — jamais de « S » isolé en dessous.",
     eyeEn: "A well-balanced classic profile, with a slightly longer brim than Schlueter. The Heat Stamp is only digits followed by a letter — never a standalone \"S\" underneath.",
     specs: [

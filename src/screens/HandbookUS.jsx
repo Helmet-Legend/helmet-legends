@@ -129,6 +129,7 @@ import annexBColonialesImg from "../assets/annex-b-coloniales-fr-generated.png";
 import annexBAfriqueImg from "../assets/annex-b-afrique-fr-generated.png";
 import annexBPompiersImg from "../assets/annex-b-pompiers-fr-generated.png";
 import annexALuchaireImg from "../assets/annex-a-luchaire-fr-generated.png";
+import annexAMccordImg from "../assets/annex-a-mccord-us-generated.png";
 
 const US_ASSET_MAP = {
   quizChinstrapPortraitImg,
@@ -145,6 +146,7 @@ const US_ASSET_MAP = {
   ch1M1917VsM1Img,
   ch7M2DbailImg,
   ch10MitchellPatternImg,
+  annexAMccordImg,
 };
 
 const US_CHAPTER_IMAGE_KEY = {
