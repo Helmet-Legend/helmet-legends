@@ -209,6 +209,25 @@ export default function HomeUS({
           >
             🇫🇷
           </button>
+          <button
+            type="button"
+            onClick={() => setScreen("homeuk")}
+            title={isFr ? "Casques Royaume-Uni" : "UK helmets"}
+            style={{
+              width: "34px",
+              height: "34px",
+              flexShrink: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: "50%",
+              background: "transparent",
+              border: `1px dashed ${colors.accent}`,
+              fontSize: "15px",
+            }}
+          >
+            🇬🇧
+          </button>
           <div style={{ width: 1, height: 22, background: colors.border }} />
           <button
             type="button"

@@ -4,6 +4,7 @@ import { logEvent } from "./utils/analytics";
 import Home from "./screens/Home";
 import HomeUS from "./screens/HomeUS";
 import HomeFR from "./screens/HomeFR";
+import HomeUK from "./screens/HomeUK";
 import ExpertUS from "./screens/ExpertUS";
 import ExpertFR from "./screens/ExpertFR";
 import LotSearchUS from "./screens/LotSearchUS";
@@ -281,6 +282,20 @@ export default function App() {
       case "homefr":
         return (
           <HomeFR
+            setScreen={setScreen}
+            lang={lang}
+            setLang={setLang}
+            isUpgraded={isUpgraded}
+            isAdmin={!!profile?.is_admin}
+            collectionCount={collection.length}
+            collection={collection}
+            onAddHelmet={handleAddNew}
+          />
+        );
+
+      case "homeuk":
+        return (
+          <HomeUK
             setScreen={setScreen}
             lang={lang}
             setLang={setLang}

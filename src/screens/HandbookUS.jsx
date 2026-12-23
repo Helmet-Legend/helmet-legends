@@ -53,6 +53,16 @@ import {
   EXPERT_QUIZ_FR,
 } from "../data/encyclopediaDataFR";
 
+import {
+  ENCYCLOPEDIA_CATEGORIES_UK,
+  ENCYCLOPEDIA_CHAPTERS_UK,
+  ANNEX_A_UK_SHELLS,
+  ANNEX_B_UK_DIVISIONS,
+  ANNEX_C_SOURCES_UK,
+  BUYER_CHECKLIST_UK,
+  EXPERT_QUIZ_UK,
+} from "../data/encyclopediaDataUK";
+
 // --- Images US (générées, macro neutres, aucun insigne/décalque) ---
 import ch2HeatstampImg from "../assets/ch2-heatstamp-us-generated.png";
 import ch3BailRimImg from "../assets/ch3-bail-rim-us-generated.png";
@@ -202,6 +212,14 @@ const FR_CHAPTER_IMAGE_KEY = {
   "fr-ch7": "ch7AuthenticationMarksImg",
 };
 
+// Royaume-Uni : nouvelle nation, pas encore d'image réelle fournie par
+// l'utilisateur (les illustrations du PDF source sont explicitement
+// signalées comme génériques/pédagogiques, pas des photos d'archive —
+// on ne les reprend donc pas). Chapitres illustrés par l'icône de
+// catégorie uniquement en attendant de vraies photos.
+const UK_ASSET_MAP = {};
+const UK_CHAPTER_IMAGE_KEY = {};
+
 // Config par nation : rassemble toutes les données + libellés qui changent
 // quand on bascule le chip "Allemagne / USA" (démo de l'Option A).
 const NATIONS = {
@@ -276,6 +294,30 @@ const NATIONS = {
     checklistTitleEn: "Field Buyer Checklist",
     checklist: BUYER_CHECKLIST_FR,
     quiz: EXPERT_QUIZ_FR,
+  },
+  uk: {
+    flag: "🇬🇧",
+    labelFr: "Royaume-Uni",
+    labelEn: "United Kingdom",
+    subtitleFr: "Casques Brodie 1939–1945 • 6 Chapitres • Hors-ligne",
+    subtitleEn: "Brodie Helmets 1939–1945 • 6 Chapters • Offline",
+    categories: ENCYCLOPEDIA_CATEGORIES_UK,
+    chapters: ENCYCLOPEDIA_CHAPTERS_UK,
+    assetMap: UK_ASSET_MAP,
+    chapterImageKey: UK_CHAPTER_IMAGE_KEY,
+    annexA: ANNEX_A_UK_SHELLS,
+    annexB: ANNEX_B_UK_DIVISIONS,
+    annexABranchId: "shells",
+    annexBBranchId: "divisions",
+    annexALabelFr: "Annexe A — Fabricants de Coques",
+    annexALabelEn: "Annex A — Shell Manufacturers",
+    annexBLabelFr: "Annexe B — Divisions & Helmet Flashes",
+    annexBLabelEn: "Annex B — Divisions & Helmet Flashes",
+    annexC: ANNEX_C_SOURCES_UK,
+    checklistTitleFr: "Checklist d'achat terrain",
+    checklistTitleEn: "Field Buyer Checklist",
+    checklist: BUYER_CHECKLIST_UK,
+    quiz: EXPERT_QUIZ_UK,
   },
 };
 
@@ -375,7 +417,7 @@ const HandbookUS = ({ setScreen, lang }) => {
   const [nation, setNation] = useState(() => {
     try {
       const entry = sessionStorage.getItem("hl_handbook_entry_nation");
-      return entry === "us" || entry === "de" || entry === "fr" ? entry : "de";
+      return entry === "us" || entry === "de" || entry === "fr" || entry === "uk" ? entry : "de";
     } catch {
       return "de";
     }
@@ -611,7 +653,7 @@ const HandbookUS = ({ setScreen, lang }) => {
           </div>
 
           {/* SÉLECTEUR DE NATION — Option A */}
-          <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
             {Object.entries(NATIONS).map(([id, cfg]) => {
               const active = nation === id;
               return (
@@ -619,7 +661,8 @@ const HandbookUS = ({ setScreen, lang }) => {
                   key={id}
                   onClick={() => switchNation(id)}
                   style={{
-                    flex: 1,
+                    flex: "1 1 45%",
+                    minWidth: 120,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
