@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import monFondExpertUK from "../assets/helmet-hero-museum.webp";
+import monFondExpertUK from "../assets/helmet-hero-uk-generated.png";
 import galleryHelmetIcon from "../assets/gallery-helmet-icon.webp";
 import logoHelmetIcon from "../assets/logo-helmet-icon.webp";
 import { TexturedButton } from "../components/TexturedButton";
@@ -29,10 +29,9 @@ import { COMPARATOR_ENABLED } from "../config/features";
 
 // Page d'accueil équivalente, côté casques britanniques Brodie. Même
 // composants et même logique que Home.jsx/HomeUS.jsx/HomeFR.jsx, seuls
-// l'image hero et le contenu changent. Hero provisoire (helmet-hero-museum
-// réutilisé) en attendant une vraie photo britannique fournie par
-// l'utilisateur. Pas encore de module d'identification dédié (ExpertUK) :
-// la tuile "Identification" reste désactivée pour cette nation.
+// l'image hero et le contenu changent. Pas encore de module
+// d'identification dédié (ExpertUK) : la tuile "Identification" reste
+// désactivée pour cette nation.
 const WELCOME_SEEN_KEY = "hl_welcome_seen";
 
 function relativeTime(dateStr, isFr) {

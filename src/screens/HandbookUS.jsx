@@ -323,6 +323,27 @@ const NATIONS = {
 
 const CHECKLIST_STORAGE_KEY = "hl_encyclopedia_checklist_nation_preview";
 const QUIZ_BEST_STORAGE_KEY = "hl_encyclopedia_quiz_best_nation_preview";
+// Clés cloisonnées par nation (US/DE/FR/UK) : évite qu'une checklist ou un
+// meilleur score se mélangent entre nations qui partagent parfois les mêmes
+// identifiants d'item (ex. "aimant" existe à la fois côté US et FR).
+const checklistKeyFor = (nationId) => `${CHECKLIST_STORAGE_KEY}_${nationId}`;
+const quizBestKeyFor = (nationId) => `${QUIZ_BEST_STORAGE_KEY}_${nationId}`;
+const loadChecklistFor = (nationId) => {
+  try {
+    const saved = localStorage.getItem(checklistKeyFor(nationId));
+    return saved ? JSON.parse(saved) : {};
+  } catch {
+    return {};
+  }
+};
+const loadBestScoreFor = (nationId) => {
+  try {
+    const v = parseInt(localStorage.getItem(quizBestKeyFor(nationId)) || "0", 10);
+    return Number.isNaN(v) ? 0 : v;
+  } catch {
+    return 0;
+  }
+};
 
 // Code couleur + icône par catégorie — identique au Manuel réel, partagé
 // par les deux nations (mêmes clés de catégorie : coques/insignes/
@@ -433,22 +454,15 @@ const HandbookUS = ({ setScreen, lang }) => {
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [searchHistory, setSearchHistory] = useState(() => loadSearchHistory("hl_handbook_nation_history_preview", 5));
 
-  const [checklist, setChecklist] = useState(() => {
-    try {
-      const saved = localStorage.getItem(CHECKLIST_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
+  const [checklist, setChecklist] = useState(() => loadChecklistFor(nation));
 
   useEffect(() => {
     try {
-      localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(checklist));
+      localStorage.setItem(checklistKeyFor(nation), JSON.stringify(checklist));
     } catch {
       // ignore storage errors
     }
-  }, [checklist]);
+  }, [checklist, nation]);
 
   // Outils US
   const [authState, setAuthState] = useState({ magnet: "no", bails: "fixed", seam: "front", texture: "cork" });
@@ -473,14 +487,7 @@ const HandbookUS = ({ setScreen, lang }) => {
   const [selectedOption, setSelectedOption] = useState(null);
   const [quizScore, setQuizScore] = useState(0);
   const [quizFinished, setQuizFinished] = useState(false);
-  const [bestScore, setBestScore] = useState(() => {
-    try {
-      const v = parseInt(localStorage.getItem(QUIZ_BEST_STORAGE_KEY) || "0", 10);
-      return Number.isNaN(v) ? 0 : v;
-    } catch {
-      return 0;
-    }
-  });
+  const [bestScore, setBestScore] = useState(() => loadBestScoreFor(nation));
 
   const switchNation = (next) => {
     if (next === nation) return;
@@ -493,6 +500,8 @@ const HandbookUS = ({ setScreen, lang }) => {
     setSelectedOption(null);
     setQuizScore(0);
     setQuizFinished(false);
+    setChecklist(loadChecklistFor(next));
+    setBestScore(loadBestScoreFor(next));
   };
 
   const filteredChapters = useMemo(
@@ -521,7 +530,7 @@ const HandbookUS = ({ setScreen, lang }) => {
       if (quizScore > bestScore) {
         setBestScore(quizScore);
         try {
-          localStorage.setItem(QUIZ_BEST_STORAGE_KEY, String(quizScore));
+          localStorage.setItem(quizBestKeyFor(nation), String(quizScore));
         } catch {
           // ignore
         }
