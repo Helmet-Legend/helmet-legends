@@ -72,6 +72,7 @@ import quizChinstrapPortraitImg from "../assets/quiz-chinstrap-portrait-us-gener
 // --- Images Allemagne (déjà utilisées par le Manuel réel, mêmes fichiers) ---
 import ch1CombatContextDeImg from "../assets/ch1-combat-context-de-generated.png";
 import ch11BuyerGuideDeImg from "../assets/ch11-buyer-guide-de-generated.png";
+import etKMContextImg from "../assets/et-km-decal-context.png";
 import etHeerImg from "../assets/et-heer-decal.webp";
 import bigfootImg from "../assets/bigfoot-quist.webp";
 import quistHeerImg from "../assets/quist-heer-decal.webp";
@@ -136,6 +137,7 @@ const US_CHAPTER_IMAGE_KEY = {
 const DE_ASSET_MAP = {
   ch1CombatContextDeImg,
   ch11BuyerGuideDeImg,
+  etKMContextImg,
   etHeerImg,
   bigfootImg,
   quistHeerImg,
@@ -159,7 +161,7 @@ const DE_CHAPTER_IMAGE_KEY = {
   ch2bis: "m40HeroImg",
   ch4: "etHeerImg",
   ch5: "luftDroptailImg",
-  ch6: "etKMImg",
+  ch6: "etKMContextImg",
   ch7: "etSSImg",
   ch8: "nsPolizeiImg",
   ch11: "ch11BuyerGuideDeImg",
