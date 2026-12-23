@@ -20,6 +20,7 @@ import {
 import { colors, fonts, radii } from "../styles/tokens";
 import GlossaryModal from "../components/GlossaryModal";
 import { scoreAndFilterChapters, loadSearchHistory, saveSearchHistory } from "../utils/smartSearch";
+import { COMPARATOR_ENABLED } from "../config/features";
 
 import {
   ENCYCLOPEDIA_CATEGORIES_US,
@@ -62,6 +63,13 @@ import {
   BUYER_CHECKLIST_UK,
   EXPERT_QUIZ_UK,
 } from "../data/encyclopediaDataUK";
+
+import {
+  GLOSSARY_TERMS_DE,
+  GLOSSARY_TERMS_US,
+  GLOSSARY_TERMS_FR,
+  GLOSSARY_TERMS_UK,
+} from "../data/glossaryData";
 
 // --- Images US (générées, macro neutres, aucun insigne/décalque) ---
 import ch2HeatstampImg from "../assets/ch2-heatstamp-us-generated.png";
@@ -259,6 +267,10 @@ const NATIONS = {
     checklistTitleEn: "Field Buyer Checklist",
     checklist: BUYER_CHECKLIST_US,
     quiz: EXPERT_QUIZ_US,
+    glossary: GLOSSARY_TERMS_US,
+    glossarySubtitleFr: "Casques US 1917–1975",
+    glossarySubtitleEn: "US Helmets 1917–1975",
+    hasComparator: false,
   },
   de: {
     flag: "🇩🇪",
@@ -283,6 +295,10 @@ const NATIONS = {
     checklistTitleEn: "Field Buyer Checklist",
     checklist: BUYER_CHECKLIST_DE,
     quiz: EXPERT_QUIZ_DE,
+    glossary: GLOSSARY_TERMS_DE,
+    glossarySubtitleFr: "Encyclopédie 1934–1945",
+    glossarySubtitleEn: "1934–1945 Encyclopedia",
+    hasComparator: true,
   },
   fr: {
     flag: "🇫🇷",
@@ -307,6 +323,10 @@ const NATIONS = {
     checklistTitleEn: "Field Buyer Checklist",
     checklist: BUYER_CHECKLIST_FR,
     quiz: EXPERT_QUIZ_FR,
+    glossary: GLOSSARY_TERMS_FR,
+    glossarySubtitleFr: "Casques Adrian 1915–Après-guerre",
+    glossarySubtitleEn: "Adrian Helmets 1915–Postwar",
+    hasComparator: false,
   },
   uk: {
     flag: "🇬🇧",
@@ -331,6 +351,10 @@ const NATIONS = {
     checklistTitleEn: "Field Buyer Checklist",
     checklist: BUYER_CHECKLIST_UK,
     quiz: EXPERT_QUIZ_UK,
+    glossary: GLOSSARY_TERMS_UK,
+    glossarySubtitleFr: "Casques Brodie 1939–1945",
+    glossarySubtitleEn: "Brodie Helmets 1939–1945",
+    hasComparator: false,
   },
 };
 
@@ -634,44 +658,43 @@ const HandbookUS = ({ setScreen, lang }) => {
               </p>
             </div>
             <button
-              onClick={() => nation === "de" && setGlossaryOpen(true)}
-              disabled={nation !== "de"}
-              title={nation !== "de" ? (isFr ? "Glossaire allemand uniquement — bientôt disponible pour les US" : "German glossary only — US version coming soon") : undefined}
+              onClick={() => setGlossaryOpen(true)}
               style={{
                 padding: "8px 11px",
                 borderRadius: radii.pill,
                 background: colors.surface,
                 border: `1px solid ${colors.border}`,
-                color: nation === "de" ? colors.textPrimary : colors.textTertiary,
+                color: colors.textPrimary,
                 fontSize: 11,
                 fontWeight: 600,
-                cursor: nation === "de" ? "pointer" : "default",
-                opacity: nation === "de" ? 1 : 0.5,
+                cursor: "pointer",
                 flexShrink: 0,
               }}
             >
               {isFr ? "Glossaire" : "Glossary"}
             </button>
-            <button
-              onClick={() => setScreen("compare")}
-              style={{
-                padding: "8px 12px",
-                borderRadius: radii.pill,
-                background: colors.surfaceElevated,
-                border: `1px solid ${colors.accent}`,
-                color: colors.accentLight,
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                flexShrink: 0,
-              }}
-            >
-              <ExternalLink size={13} />
-              {isFr ? "Étalons" : "Refs"}
-            </button>
+            {N.hasComparator && COMPARATOR_ENABLED && (
+              <button
+                onClick={() => setScreen("compare")}
+                style={{
+                  padding: "8px 12px",
+                  borderRadius: radii.pill,
+                  background: colors.surfaceElevated,
+                  border: `1px solid ${colors.accent}`,
+                  color: colors.accentLight,
+                  fontSize: 11,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  flexShrink: 0,
+                }}
+              >
+                <ExternalLink size={13} />
+                {isFr ? "Étalons" : "Refs"}
+              </button>
+            )}
           </div>
 
           {/* SÉLECTEUR DE NATION — Option A */}
@@ -1514,6 +1537,8 @@ const HandbookUS = ({ setScreen, lang }) => {
       <GlossaryModal
         isOpen={glossaryOpen}
         onClose={() => setGlossaryOpen(false)}
+        terms={N.glossary}
+        subtitle={isFr ? N.glossarySubtitleFr : N.glossarySubtitleEn}
         onJumpToChapter={(chapterId) => {
           setActiveTab("chapters");
           setCategory("all");

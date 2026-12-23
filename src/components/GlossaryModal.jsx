@@ -1,22 +1,23 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { X, Search, BookOpen } from "lucide-react";
 import { colors, fonts, radii } from "../styles/tokens";
-import { GLOSSARY_TERMS } from "../data/glossaryData";
+import { GLOSSARY_TERMS_DE } from "../data/glossaryData";
 import { normalizeText } from "../utils/smartSearch";
 
-export default function GlossaryModal({ isOpen, onClose, onJumpToChapter }) {
+export default function GlossaryModal({ isOpen, onClose, onJumpToChapter, terms, subtitle }) {
   const [query, setQuery] = useState("");
+  const glossaryTerms = terms || GLOSSARY_TERMS_DE;
 
   const filtered = useMemo(() => {
     const q = normalizeText(query);
-    if (!q) return GLOSSARY_TERMS;
-    return GLOSSARY_TERMS.filter(
+    if (!q) return glossaryTerms;
+    return glossaryTerms.filter(
       (item) =>
         normalizeText(item.term).includes(q) ||
         normalizeText(item.def).includes(q) ||
         normalizeText(item.ref).includes(q)
     );
-  }, [query]);
+  }, [query, glossaryTerms]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -76,7 +77,7 @@ export default function GlossaryModal({ isOpen, onClose, onJumpToChapter }) {
               Glossaire de l'Expert
             </h2>
             <p style={{ margin: "2px 0 0", fontSize: 11, color: colors.accentLight }}>
-              {GLOSSARY_TERMS.length} termes techniques • Encyclopédie 1934–1945
+              {glossaryTerms.length} termes techniques{subtitle ? ` • ${subtitle}` : ""}
             </p>
           </div>
           <button
