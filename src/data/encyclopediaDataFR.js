@@ -358,6 +358,7 @@ export const ANNEX_A_FR_SHELLS = [
     factory: "Japy Frères",
     style: "Fabricant Historique",
     branch: "Coque",
+    assetKey: "ch3MakerStampImg",
     eye: "Très gros producteur de M15, M26 également attesté. Marquage JAPY / JAPY FRÈRES frappé, suivi de la taille (A-D) et du numéro de lot.",
     eyeEn: "Very large M15 producer, M26 also attested. JAPY / JAPY FRÈRES stamped marking, followed by size (A-D) and lot number.",
     specs: [
