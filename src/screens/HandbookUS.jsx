@@ -69,6 +69,7 @@ import ch7M2DbailImg from "../assets/ch7-m2-dbail-us-generated.png";
 import ch10MitchellPatternImg from "../assets/ch10-mitchell-pattern-us-generated.png";
 
 // --- Images Allemagne (déjà utilisées par le Manuel réel, mêmes fichiers) ---
+import ch1CombatContextDeImg from "../assets/ch1-combat-context-de-generated.png";
 import etHeerImg from "../assets/et-heer-decal.webp";
 import bigfootImg from "../assets/bigfoot-quist.webp";
 import quistHeerImg from "../assets/quist-heer-decal.webp";
@@ -130,6 +131,7 @@ const US_CHAPTER_IMAGE_KEY = {
 };
 
 const DE_ASSET_MAP = {
+  ch1CombatContextDeImg,
   etHeerImg,
   bigfootImg,
   quistHeerImg,
@@ -147,7 +149,7 @@ const DE_ASSET_MAP = {
 };
 
 const DE_CHAPTER_IMAGE_KEY = {
-  ch1: "m35HeroImg",
+  ch1: "ch1CombatContextDeImg",
   ch2: "factoriesStampImg",
   ch3: "linerRivetImg",
   ch2bis: "m40HeroImg",

@@ -46,8 +46,10 @@ import m40HeroImg from "../assets/m40-hero.webp";
 import m42HeroImg from "../assets/m42-hero.webp";
 import factoriesStampImg from "../assets/ch2-factories-generated.png";
 import linerRivetImg from "../assets/ch3-liner-rivet-generated.png";
+import ch1CombatContextDeImg from "../assets/ch1-combat-context-de-generated.png";
 
 const ASSET_MAP = {
+  ch1CombatContextDeImg,
   etHeerImg,
   bigfootImg,
   quistHeerImg,
@@ -71,7 +73,7 @@ const ASSET_MAP = {
 // faute de photo d'archive pertinente déjà disponible. Les chapitres sans
 // visuel restent illustrés par l'icône de catégorie uniquement.
 const CHAPTER_IMAGE_KEY = {
-  ch1: "m35HeroImg",
+  ch1: "ch1CombatContextDeImg",
   ch2: "factoriesStampImg",
   ch3: "linerRivetImg",
   ch2bis: "m40HeroImg",
