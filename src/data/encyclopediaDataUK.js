@@ -415,6 +415,7 @@ export const ANNEX_A_UK_SHELLS = [
     factory: "Briggs Motor Bodies",
     style: "Fabricant Historique",
     branch: "Coque",
+    assetKey: "annexABmbUkImg",
     eye: "L'un des plus gros producteurs de coques et de liners Mk II, basé à Dagenham. Poinçon BMB frappé à l'intérieur de la coque, suivi de l'année de production.",
     eyeEn: "One of the largest producers of Mk II shells and liners, based in Dagenham. BMB stamp struck inside the shell, followed by the year of production.",
     specs: [
