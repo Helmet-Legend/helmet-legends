@@ -67,9 +67,11 @@ import ch9ForensicLoupeImg from "../assets/ch9-forensic-loupe-us-generated.png";
 import ch1M1917VsM1Img from "../assets/ch1-m1917-vs-m1-us-generated.png";
 import ch7M2DbailImg from "../assets/ch7-m2-dbail-us-generated.png";
 import ch10MitchellPatternImg from "../assets/ch10-mitchell-pattern-us-generated.png";
+import quizChinstrapPortraitImg from "../assets/quiz-chinstrap-portrait-us-generated.png";
 
 // --- Images Allemagne (déjà utilisées par le Manuel réel, mêmes fichiers) ---
 import ch1CombatContextDeImg from "../assets/ch1-combat-context-de-generated.png";
+import ch11BuyerGuideDeImg from "../assets/ch11-buyer-guide-de-generated.png";
 import etHeerImg from "../assets/et-heer-decal.webp";
 import bigfootImg from "../assets/bigfoot-quist.webp";
 import quistHeerImg from "../assets/quist-heer-decal.webp";
@@ -102,6 +104,7 @@ import annexBAfriqueImg from "../assets/annex-b-afrique-fr-generated.png";
 import annexBPompiersImg from "../assets/annex-b-pompiers-fr-generated.png";
 
 const US_ASSET_MAP = {
+  quizChinstrapPortraitImg,
   ch2HeatstampImg,
   ch3BailRimImg,
   ch4LinerDomeImg,
@@ -132,6 +135,7 @@ const US_CHAPTER_IMAGE_KEY = {
 
 const DE_ASSET_MAP = {
   ch1CombatContextDeImg,
+  ch11BuyerGuideDeImg,
   etHeerImg,
   bigfootImg,
   quistHeerImg,
@@ -158,6 +162,7 @@ const DE_CHAPTER_IMAGE_KEY = {
   ch6: "etKMImg",
   ch7: "etSSImg",
   ch8: "nsPolizeiImg",
+  ch11: "ch11BuyerGuideDeImg",
 };
 
 const FR_ASSET_MAP = {

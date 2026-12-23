@@ -47,9 +47,11 @@ import m42HeroImg from "../assets/m42-hero.webp";
 import factoriesStampImg from "../assets/ch2-factories-generated.png";
 import linerRivetImg from "../assets/ch3-liner-rivet-generated.png";
 import ch1CombatContextDeImg from "../assets/ch1-combat-context-de-generated.png";
+import ch11BuyerGuideDeImg from "../assets/ch11-buyer-guide-de-generated.png";
 
 const ASSET_MAP = {
   ch1CombatContextDeImg,
+  ch11BuyerGuideDeImg,
   etHeerImg,
   bigfootImg,
   quistHeerImg,
@@ -82,6 +84,7 @@ const CHAPTER_IMAGE_KEY = {
   ch6: "etKMImg",
   ch7: "etSSImg",
   ch8: "nsPolizeiImg",
+  ch11: "ch11BuyerGuideDeImg",
 };
 
 const CHECKLIST_STORAGE_KEY = "hl_encyclopedia_checklist_v2";

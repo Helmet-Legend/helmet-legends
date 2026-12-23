@@ -763,4 +763,25 @@ export const EXPERT_QUIZ_US = [
     explanation: "L'écusson de la 101st Airborne Division (« Screaming Eagles ») représente une tête d'aigle blanc à bec jaune sur fond noir. Le double « A » sur disque bleu appartient à la 82nd Airborne (« All American »), à ne pas confondre malgré la parenté aéroportée des deux divisions.",
     explanationEn: "The 101st Airborne Division's insignia (\"Screaming Eagles\") shows a white eagle head with a yellow beak on a black background. The white double \"A\" on a blue disk belongs to the 82nd Airborne (\"All American\") — not to be confused despite both divisions' airborne lineage.",
   },
+  {
+    id: "us-q11", chapter: "Ch. 6",
+    assetKey: "quizChinstrapPortraitImg",
+    question: "Quelle couleur de sangle et quel type de boucle sont attestés durant la période 1941–mi-1942 ?",
+    questionEn: "Which strap color and buckle type are attested for the 1941–mid-1942 period?",
+    options: [
+      "Sangle OD#3 khaki clair, boucle laiton moulé à barre surélevée",
+      "Sangle OD#7 vert foncé, boucle acier noirci",
+      "Sangle OD#7, clips métalliques amovibles T1",
+      "Sangle OD#3, boucle acier peint embouti",
+    ],
+    optionsEn: [
+      "Khaki OD#3 strap, cast brass buckle with raised bar",
+      "Dark green OD#7 strap, blackened steel buckle",
+      "OD#7 strap, removable metal T1 clips",
+      "OD#3 strap, flat painted steel buckle",
+    ],
+    correct: 0,
+    explanation: "De 1941 à mi-1942, la jugulaire de coque est en sangle OD#3 (khaki clair) avec une boucle en laiton moulé (Cast Brass) à barre surélevée — un repère chronologique clé pour dater une coque et détecter un remplacement anachronique (ex. clips T1, apparus seulement après 1951).",
+    explanationEn: "From 1941 to mid-1942, the shell chinstrap is a khaki OD#3 strap with a cast brass buckle featuring a raised bar — a key chronological marker for dating a shell and spotting an anachronistic replacement (e.g. T1 clips, which only appeared after 1951).",
+  },
 ];
