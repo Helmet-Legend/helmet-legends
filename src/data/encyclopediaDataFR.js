@@ -422,6 +422,7 @@ export const ANNEX_A_FR_SHELLS = [
     factory: "Luchaire",
     style: "Fabricant Historique",
     branch: "Coque",
+    assetKey: "annexALuchaireImg",
     eye: "Industriel majeur de Saint-Ouen, surtout connu pour sa production de M26. Marquage LUCHAIRE ou monogramme en fond de bombe.",
     eyeEn: "Major industrialist from Saint-Ouen, mostly known for its M26 production. LUCHAIRE marking or monogram at the bottom of the shell.",
     specs: [
