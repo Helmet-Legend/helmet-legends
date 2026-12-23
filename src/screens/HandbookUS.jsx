@@ -109,6 +109,9 @@ import ch4InsigniaAttributesImg from "../assets/ch4-insignia-attributes-fr-gener
 import ch6ForeignVariantsImg from "../assets/ch6-foreign-variants-fr-generated.png";
 import ch7AuthenticationMarksImg from "../assets/ch7-authentication-marks-fr-generated.png";
 import ch1Mk1Mk2Mk3UkImg from "../assets/ch1-mk1-mk2-mk3-uk-generated.png";
+import ch2RankInsigniaUkImg from "../assets/ch2-rank-insignia-uk-generated.png";
+import ch3rdInfantryUkImg from "../assets/ch3-3rd-infantry-uk-generated.png";
+import quizLtColInsigniaUkImg from "../assets/quiz-ltcol-insignia-uk-generated.png";
 import quizBlackFinishImg from "../assets/quiz-black-finish-fr-generated.png";
 import annexBInfanterieImg from "../assets/annex-b-infanterie-fr-generated.png";
 import annexBArtillerieImg from "../assets/annex-b-artillerie-fr-generated.png";
@@ -220,9 +223,14 @@ const FR_CHAPTER_IMAGE_KEY = {
 // catégorie uniquement.
 const UK_ASSET_MAP = {
   ch1Mk1Mk2Mk3UkImg,
+  ch2RankInsigniaUkImg,
+  ch3rdInfantryUkImg,
+  quizLtColInsigniaUkImg,
 };
 const UK_CHAPTER_IMAGE_KEY = {
   "uk-ch1": "ch1Mk1Mk2Mk3UkImg",
+  "uk-ch2": "ch2RankInsigniaUkImg",
+  "uk-ch3": "ch3rdInfantryUkImg",
 };
 
 // Config par nation : rassemble toutes les données + libellés qui changent
