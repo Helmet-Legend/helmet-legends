@@ -108,6 +108,7 @@ import ch5PaintStratigraphyImg from "../assets/ch5-paint-stratigraphy-fr-generat
 import ch4InsigniaAttributesImg from "../assets/ch4-insignia-attributes-fr-generated.png";
 import ch6ForeignVariantsImg from "../assets/ch6-foreign-variants-fr-generated.png";
 import ch7AuthenticationMarksImg from "../assets/ch7-authentication-marks-fr-generated.png";
+import ch1Mk1Mk2Mk3UkImg from "../assets/ch1-mk1-mk2-mk3-uk-generated.png";
 import quizBlackFinishImg from "../assets/quiz-black-finish-fr-generated.png";
 import annexBInfanterieImg from "../assets/annex-b-infanterie-fr-generated.png";
 import annexBArtillerieImg from "../assets/annex-b-artillerie-fr-generated.png";
@@ -212,13 +213,17 @@ const FR_CHAPTER_IMAGE_KEY = {
   "fr-ch7": "ch7AuthenticationMarksImg",
 };
 
-// Royaume-Uni : nouvelle nation, pas encore d'image réelle fournie par
-// l'utilisateur (les illustrations du PDF source sont explicitement
-// signalées comme génériques/pédagogiques, pas des photos d'archive —
-// on ne les reprend donc pas). Chapitres illustrés par l'icône de
-// catégorie uniquement en attendant de vraies photos.
-const UK_ASSET_MAP = {};
-const UK_CHAPTER_IMAGE_KEY = {};
+// Royaume-Uni : images réelles fournies progressivement par l'utilisateur
+// (les illustrations des PDF sources sont explicitement signalées comme
+// génériques/pédagogiques, pas des photos d'archive — on ne les reprend
+// donc pas). Chapitres sans photo encore illustrés par l'icône de
+// catégorie uniquement.
+const UK_ASSET_MAP = {
+  ch1Mk1Mk2Mk3UkImg,
+};
+const UK_CHAPTER_IMAGE_KEY = {
+  "uk-ch1": "ch1Mk1Mk2Mk3UkImg",
+};
 
 // Config par nation : rassemble toutes les données + libellés qui changent
 // quand on bascule le chip "Allemagne / USA" (démo de l'Option A).
