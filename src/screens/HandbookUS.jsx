@@ -1029,8 +1029,32 @@ const HandbookUS = ({ setScreen, lang }) => {
                           <div key={sIdx} style={{ marginBottom: sIdx === activeSections.length - 1 ? 0 : 16 }}>
                             <h3 style={{ margin: "0 0 8px", fontSize: 13.5, fontWeight: 700, color: colors.accentLight }}>{sec.heading}</h3>
                             {sec.points && (
-                              <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6, fontSize: 13, lineHeight: 1.5, color: colors.textSecondary }}>
-                                {sec.points.map((pt, pIdx) => (<li key={pIdx}>{pt}</li>))}
+                              <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 10, fontSize: 13, lineHeight: 1.5, color: colors.textSecondary }}>
+                                {sec.points.map((pt, pIdx) => {
+                                  const sepIdx = pt.indexOf(" : ");
+                                  const hasLabel = sepIdx > -1 && sepIdx <= 70;
+                                  const label = hasLabel ? pt.slice(0, sepIdx) : null;
+                                  const rest = hasLabel ? pt.slice(sepIdx + 3) : pt;
+                                  return (
+                                    <li
+                                      key={pIdx}
+                                      style={{
+                                        display: "flex",
+                                        gap: 8,
+                                        paddingBottom: pIdx === sec.points.length - 1 ? 0 : 10,
+                                        borderBottom: pIdx === sec.points.length - 1 ? "none" : `1px solid rgba(68,65,58,0.3)`,
+                                      }}
+                                    >
+                                      <span style={{ color: colors.accentLight, flexShrink: 0, marginTop: 1 }}>•</span>
+                                      <span>
+                                        {hasLabel && (
+                                          <span style={{ color: colors.textPrimary, fontWeight: 700 }}>{label} : </span>
+                                        )}
+                                        {rest}
+                                      </span>
+                                    </li>
+                                  );
+                                })}
                               </ul>
                             )}
                             {sec.table && (
