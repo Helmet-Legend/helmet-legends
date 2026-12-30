@@ -55,13 +55,14 @@ export const ENCYCLOPEDIA_CHAPTERS_UK = [
         "Développé à partir de 1941, introduit au combat le 6 juin 1944 lors du débarquement de Normandie (source : Australian War Memorial) — le Mk II ne disparaît pas immédiatement et les deux modèles coexistent jusqu'à la fin du conflit.",
         "Coque sensiblement plus profonde et à bord plus réduit que le Mk II, offrant une meilleure couverture latérale ; surnommée « Turtle » pour son galbe arrondi.",
         "Les casques spécialisés des troupes aéroportées (HSAT), des équipages blindés (RAC) ou des estafettes motocyclistes (DR), qui utilisent des coques spécifiques, ne sont pas traités en détail dans ce référentiel.",
+        "Volumes de production (Royaume-Uni, hors copies Commonwealth) : environ 12 millions de coques Mk II entre 1938 et 1944, contre environ 500 000 coques Mk III — ce qui explique la rareté relative du Mk III en collection face au Mk II.",
       ], table: {
         headers: ["Modèle", "Période", "Caractéristiques"],
         rows: [
           ["Mk I « Brodie »", "1915-1938", "Bord large plat, aucune coiffe cruciforme"],
           ["Mk I* (reconditionné)", "1939-1940", "Mk I remis en service faute de stocks Mk II"],
-          ["Steel Helmet Mk II", "1938-1945", "Jonc inox/acier, suspension cruciforme, jugulaire à ressorts"],
-          ["Mk III « Turtle »", "1944-1945", "Coque plus profonde, troupes d'assaut (D-Day)"],
+          ["Steel Helmet Mk II", "1938-1945", "Jonc inox/acier, suspension cruciforme, jugulaire à ressorts — ≈ 12 millions produites"],
+          ["Mk III « Turtle »", "1944-1945", "Coque plus profonde, troupes d'assaut (D-Day) — ≈ 500 000 produites"],
         ],
       }},
     ],
