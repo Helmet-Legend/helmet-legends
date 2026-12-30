@@ -19,19 +19,19 @@ function renderHome(props = {}) {
   );
 }
 
-test("renders the welcome screen with the add-first-helmet action when the collection is empty", () => {
+test("renders the welcome screen with the add-first-helmet action when the collection is empty", async () => {
   renderHome();
-  expect(screen.getByText(/Commence ta collection/i)).toBeInTheDocument();
+  expect(await screen.findByText(/Ajouter mon premier casque/i)).toBeInTheDocument();
 });
 
-test("calls onAddHelmet when the add-first-helmet CTA is clicked", () => {
+test("calls onAddHelmet when the add-first-helmet CTA is clicked", async () => {
   const onAddHelmet = jest.fn();
   renderHome({ onAddHelmet });
-  fireEvent.click(screen.getByText(/Commence ta collection/i).closest("button"));
+  fireEvent.click((await screen.findByText(/Ajouter mon premier casque/i)).closest("button"));
   expect(onAddHelmet).toHaveBeenCalled();
 });
 
 test("hides the add-first-helmet CTA once the collection is non-empty", () => {
   renderHome({ collectionCount: 3 });
-  expect(screen.queryByText(/Commence ta collection/i)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Ajouter mon premier casque/i)).not.toBeInTheDocument();
 });

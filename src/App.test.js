@@ -7,6 +7,6 @@ jest.mock("./supabaseClient");
 test("renders the home screen without crashing on startup", async () => {
   render(<App />);
   await waitFor(() => {
-    expect(screen.getByAltText("Logo")).toBeInTheDocument();
+    expect(screen.getByAltText("Helmet Legends")).toBeInTheDocument();
   });
 });

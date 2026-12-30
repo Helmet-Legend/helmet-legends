@@ -9,6 +9,7 @@ jest.mock("../supabaseClient", () => ({
     functions: {
       invoke: (...args) => mockInvoke(...args),
     },
+    rpc: () => Promise.resolve({ data: false, error: null }),
   },
 }));
 
@@ -34,8 +35,10 @@ beforeEach(() => {
     if (body.action === "search") {
       return Promise.resolve({
         data: {
-          results: [
+          status: "TROUVE",
+          exact: [
             {
+              match_type: "exact",
               lot_raw: "124",
               lot_number: "124",
               manufacturer: "ET",
@@ -45,7 +48,8 @@ beforeEach(() => {
               decals: {},
             },
           ],
-          total: 32668,
+          normalized: [],
+          near: [],
         },
         error: null,
       });
@@ -59,7 +63,7 @@ test("fetches stats from the server on mount instead of downloading the full dat
   await waitFor(() =>
     expect(mockInvoke).toHaveBeenCalledWith("search-lot-registry", { body: { action: "stats" } })
   );
-  expect(await screen.findByText(/ENTRÉES RÉPERTORIÉES/)).toBeInTheDocument();
+  expect(await screen.findByText(/32,668 ENTRÉES/)).toBeInTheDocument();
 });
 
 test("delegates the search to the server and renders only the returned matches", async () => {
@@ -83,7 +87,9 @@ test("logs lot_search_performed on a successful search (Phase 15.2 weekly indica
   await waitFor(() =>
     expect(mockLogEvent).toHaveBeenCalledWith("lot_search_performed", {
       manufacturer: "ET",
+      status: "TROUVE",
       result_count: 1,
+      near_count: 0,
     })
   );
 });

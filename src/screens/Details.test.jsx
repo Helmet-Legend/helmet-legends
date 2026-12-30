@@ -49,10 +49,13 @@ function renderDetails(props = {}) {
 
 test("separates the owner's declared observations from the automatic identification hypothesis", () => {
   renderDetails();
-  expect(screen.getByText(/Observations du propriétaire/i)).toBeInTheDocument();
+  // Onglet "Fiche" (actif par défaut) : hypothèse d'identification automatique.
   expect(screen.getByText(/Hypothèse d'identification/i)).toBeInTheDocument();
-  expect(screen.getByText("Observation personnelle du propriétaire.")).toBeInTheDocument();
   expect(screen.getByText("M35 : Standard double insignes.")).toBeInTheDocument();
+  // Onglet "Notes" : observations personnelles déclarées par le propriétaire.
+  fireEvent.click(screen.getByRole("button", { name: "Notes" }));
+  expect(screen.getByText(/Observations du propriétaire/i)).toBeInTheDocument();
+  expect(screen.getByText("Observation personnelle du propriétaire.")).toBeInTheDocument();
 });
 
 test("shows the mandatory authenticity disclaimer once the piece is shared in some form", () => {
@@ -75,7 +78,8 @@ test("loads and displays the private modification history on demand", async () =
     error: null,
   });
   renderDetails();
-  fireEvent.click(screen.getByText(/Historique des modifications/i));
+  fireEvent.click(screen.getByRole("button", { name: "Historique" }));
   await waitFor(() => expect(mockSelect).toHaveBeenCalled());
+  expect(screen.getByText(/Historique des modifications/i)).toBeInTheDocument();
   expect(await screen.findByText(/M40 → M35/)).toBeInTheDocument();
 });
