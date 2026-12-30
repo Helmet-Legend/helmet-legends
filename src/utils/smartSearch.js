@@ -32,11 +32,16 @@ export function tokenMatchesText(token, normalizedText) {
   if (!token) return true;
   if (normalizedText.includes(token)) return true;
   if (token.length < 4) return false;
+  // Tolérance proportionnelle à la longueur du mot : un mot long (ex.
+  // "thermographie") peut comporter une faute de frappe nécessitant 2
+  // modifications (ex. phonétique "f" pour "ph") sans que ce soit pour
+  // autant une faute "grave" ; un mot court reste limité à 1 modification.
+  const maxDist = token.length >= 8 ? 2 : 1;
   const words = normalizedText.split(/[^a-z0-9]+/);
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
-    if (Math.abs(w.length - token.length) > 1) continue;
-    if (levenshtein(token, w) <= 1) return true;
+    if (Math.abs(w.length - token.length) > maxDist) continue;
+    if (levenshtein(token, w) <= maxDist) return true;
   }
   return false;
 }
