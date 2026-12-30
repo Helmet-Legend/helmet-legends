@@ -43,12 +43,14 @@ export const ENCYCLOPEDIA_CHAPTERS_FR = [
       { heading: "1.1 — De la Cervelière au M15 (1915)", points: [
         "Cervelière mod. 1915 (début 1915) : calotte simple sans bord, portée sous le képi, ~700 000 exemplaires, acier embouti mince (~0,5 mm), ~350-450 g, aucune coiffe.",
         "Adrian mod. 1915 / M15 (adopté mai 1915) : 4 éléments assemblés (bombe, visière, couvre-nuque sertis + cimier riveté), acier doux laminé magnétique (~0,6-0,7 mm), ~700-760 g, tailles A/B/C.",
+        "Volumes de production du M15 (Confirmé) : commande initiale de 1 600 000 exemplaires le 5 juin 1915, pour un total d'environ 20 millions de coques produites sur l'ensemble de la Première Guerre mondiale (musées de la Grande Guerre et du Génie).",
         "Protections de tranchée (1916-1918) : ajouts sur M15 (visières Polack, Dunand, masque Daigre), +250 à +500 g.",
       ]},
       { heading: "1.2 — Transition vers le monobloc (1919-1930)", points: [
         "Casque de char M19 (1919-début 1920) : base M15 sans visière longue, bourrelet frontal, coiffe M15 + bourrelet cuir noir matelassé.",
         "Essais/transitions M22/M23 (1919-1925, Probable) : prototypes monoblocs ou semi-modifiés, passage à l'acier au manganèse (~0,8-1 mm).",
         "Adrian M26 — 1er type (1926-milieu 1930) : coque monobloc (bombe/visière/couvre-nuque d'une pièce) + cimier riveté, acier au manganèse (~0,9-1,0 mm, peu/amagnétique), ~900-1000 g, 4 lames-ressorts rivetées, kaki brun (« chocolat ») puis kaki vert.",
+        "Volumes de production du M26 (Probable, source collectionneurs à confirmer) : plus de 3,5 millions d'exemplaires toutes variantes confondues, incluant les productions locales belge (entre-deux-guerres) puis mexicaine (à partir de 1940, après l'arrêt des livraisons françaises).",
       ]},
       { heading: "1.3 — M26 tardif, variantes et successeur", points: [
         "Adrian M26 — 2e type (fin 1930-1940) : coque identique, simplifications de guerre, coiffe cuir 6 dents simplifiée, kaki vert/olive, rondache M37.",
